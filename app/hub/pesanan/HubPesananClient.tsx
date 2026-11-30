@@ -483,7 +483,7 @@ export default function HubPesananClient({
               </button>
             </div>
 
-            <form onSubmit={handleSubmitDispatch} className="space-y-3">
+            <form method="POST" onSubmit={handleSubmitDispatch} className="space-y-3">
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">
                   Nama Kurir / Pengantar

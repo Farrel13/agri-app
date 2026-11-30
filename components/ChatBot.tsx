@@ -353,6 +353,7 @@ export default function ChatBot() {
 
           {/* Input Area */}
           <form
+            method="POST"
             onSubmit={handleSubmit}
             className="px-3 py-3 border-t border-gray-200 bg-white flex items-end gap-2 flex-shrink-0"
           >

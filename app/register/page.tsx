@@ -112,7 +112,7 @@ export default function RegisterPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form method="POST" onSubmit={handleSubmit} className="space-y-6">
           {/* Honeypot Field (Anti-Bot) */}
           <div
             aria-hidden="true"

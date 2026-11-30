@@ -483,7 +483,7 @@ export default function PetaniClient({
                 </p>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-3.5">
+              <form method="POST" onSubmit={handleSubmit} className="space-y-3.5">
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1">
                     Nama Komoditas
@@ -1060,7 +1060,7 @@ export default function PetaniClient({
               </button>
             </div>
 
-            <form onSubmit={handleAddExpense} className="space-y-3">
+            <form method="POST" onSubmit={handleAddExpense} className="space-y-3">
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">
                   Keterangan Pengeluaran
@@ -1221,7 +1221,7 @@ export default function PetaniClient({
               </button>
             </div>
 
-            <form onSubmit={handleUpdate} className="space-y-3">
+            <form method="POST" onSubmit={handleUpdate} className="space-y-3">
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">Nama Komoditas</label>
                 <input

@@ -79,7 +79,7 @@ export default function TambahPanenClient() {
       )}
 
       <div className="bg-white p-5 rounded-lg border border-slate-200 shadow-xs">
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form method="POST" onSubmit={handleSubmit} className="space-y-3">
           <div>
             <label className="block text-xs font-medium text-gray-700 mb-1">
               Nama Produk

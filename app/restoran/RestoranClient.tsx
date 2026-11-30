@@ -626,7 +626,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
               </button>
             </div>
 
-            <form onSubmit={handleCreateAddress} className="space-y-3">
+            <form method="POST" onSubmit={handleCreateAddress} className="space-y-3">
               {/* Label Alamat */}
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">Label Alamat</label>

@@ -434,7 +434,7 @@ export default function HubClient({
                           Rp {item.priceFarmer.toLocaleString("id-ID")}/{item.unit}
                         </td>
                         <td className="py-2.5 px-3">
-                          <form onSubmit={handleVerify} className="flex gap-2 items-end flex-wrap">
+                          <form method="POST" onSubmit={handleVerify} className="flex gap-2 items-end flex-wrap">
                             <input type="hidden" name="productId" value={item.id} />
 
                             {/* Kuantitas yang dibeli pedagang */}
@@ -881,7 +881,7 @@ export default function HubClient({
               </button>
             </div>
 
-            <form onSubmit={handleAddExpense} className="space-y-3">
+            <form method="POST" onSubmit={handleAddExpense} className="space-y-3">
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">
                   Keterangan Biaya
@@ -1002,7 +1002,7 @@ export default function HubClient({
               </button>
             </div>
 
-            <form onSubmit={handleUpdateStore} className="space-y-3 text-xs">
+            <form method="POST" onSubmit={handleUpdateStore} className="space-y-3 text-xs">
               <input type="hidden" name="productId" value={editingProduct.id} />
 
               <div>

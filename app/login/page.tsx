@@ -141,7 +141,7 @@ export default function LoginPage() {
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="space-y-4">
+          <form method="POST" onSubmit={handleLogin} className="space-y-4">
             <div>
               <label htmlFor="username" className="block text-xs font-semibold text-gray-700 mb-1.5">
                 Username

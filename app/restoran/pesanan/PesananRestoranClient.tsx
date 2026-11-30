@@ -690,7 +690,7 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
               </button>
             </div>
 
-            <form onSubmit={handleConfirmReceived} className="space-y-4">
+            <form method="POST" onSubmit={handleConfirmReceived} className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">
                   Foto Bukti Kondisi Bahan (Berlaku 24 Jam)
@@ -754,7 +754,7 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
               </button>
             </div>
 
-            <form onSubmit={handleSubmitReview} className="space-y-4">
+            <form method="POST" onSubmit={handleSubmitReview} className="space-y-4">
               <p className="text-xs font-medium text-slate-800">
                 Produk: <span className="text-[#143628] font-bold">{reviewingProductName}</span>
               </p>
