@@ -99,7 +99,7 @@ export default function PetaniClient({
   const [finishTarget, setFinishTarget] = useState<{ id: string; name: string } | null>(null);
   const [harvestFilter, setHarvestFilter] = useState<"SEMUA" | "AKTIF" | "HABIS">("SEMUA");
 
-  // Catatan Pengeluaran (Opsi B)
+  // Catatan Pengeluaran 
   const [isAddingExpense, setIsAddingExpense] = useState(false);
   const [expenseTitle, setExpenseTitle] = useState("");
   const [expenseAmount, setExpenseAmount] = useState("");
@@ -461,7 +461,7 @@ export default function PetaniClient({
                 <span className="text-xs font-bold text-[#143628] uppercase tracking-wide block">
                   Estimasi Omzet Penjualan
                 </span>
-                <span className="text-[#143628] text-sm">🌾</span>
+                <span className="text-[#143628] text-sm"></span>
               </div>
               <p className="text-2xl font-black text-[#143628] mt-1">
                 Rp {stats.totalRevenue.toLocaleString("id-ID")}
@@ -846,7 +846,7 @@ export default function PetaniClient({
               onClick={() => setIsAddingExpense(true)}
               className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#143628] hover:bg-[#0e271d] text-white text-xs font-medium rounded-md shadow-xs transition cursor-pointer"
             >
-              <span>+</span> Catat Pengeluaran Baru (Opsi B)
+              <span>+</span> Catat Pengeluaran Baru 
             </button>
           </div>
 
@@ -881,10 +881,10 @@ export default function PetaniClient({
               </p>
               <div className="text-xs text-gray-500 mt-1 flex flex-col gap-0.5">
                 <span>
-                  Modal Panen (Opsi A): Rp {filteredData.totalAutoCost.toLocaleString("id-ID")}
+                  Modal Panen : Rp {filteredData.totalAutoCost.toLocaleString("id-ID")}
                 </span>
                 <span>
-                  Catatan Biaya (Opsi B): Rp {filteredData.totalManualExpense.toLocaleString("id-ID")}
+                  Catatan Biaya : Rp {filteredData.totalManualExpense.toLocaleString("id-ID")}
                 </span>
               </div>
             </div>
@@ -971,11 +971,11 @@ export default function PetaniClient({
               )}
             </div>
 
-            {/* Tabel Catatan Pengeluaran Biaya (Opsi B) */}
+            {/* Tabel Catatan Pengeluaran Biaya  */}
             <div className="bg-white rounded-lg border border-gray-200 shadow-xs p-4 space-y-3">
               <div className="flex justify-between items-center border-b border-gray-100 pb-2">
                 <h3 className="text-sm font-bold text-gray-900 flex items-center gap-1.5">
-                  <span className="text-rose-600 font-bold">↓</span> Catatan Pengeluaran Tani (Opsi B)
+                  <span className="text-rose-600 font-bold">↓</span> Catatan Pengeluaran Tani
                 </h3>
                 <span className="text-xs text-gray-500 font-medium">
                   {filteredData.manualExpenses.length} catatan
@@ -1045,7 +1045,7 @@ export default function PetaniClient({
         </div>
       )}
 
-      {/* Modal Tambah Catatan Pengeluaran (Opsi B) */}
+      {/* Modal Tambah Catatan Pengeluaran*/}
       {isAddingExpense && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-lg border border-gray-200 w-full max-w-md p-5 space-y-4">
@@ -1277,7 +1277,7 @@ export default function PetaniClient({
 
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">
-                    Modal Tani (Rp) <span className="text-gray-400 font-normal">(Opsi A)</span>
+                    Modal Tani (Rp) <span className="text-gray-400 font-normal"></span>
                   </label>
                   <input
                     type="number"
