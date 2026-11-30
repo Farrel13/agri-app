@@ -63,23 +63,32 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!username.trim() || !password) {
+      setError("Username dan kata sandi wajib diisi.");
+      return;
+    }
     setError("");
     setLoading(true);
 
-    const res = await signIn("credentials", {
-      username,
-      password,
-      redirect: false,
-    });
+    try {
+      const res = await signIn("credentials", {
+        username: username.trim(),
+        password,
+        redirect: false,
+      });
 
-    setLoading(false);
-
-    if (res?.error) {
-      setError("Login gagal. Periksa kembali username dan password Anda.");
-    } else {
-      const params = new URLSearchParams(window.location.search);
-      const safeCallback = getSafeCallbackUrl(params.get("callbackUrl"));
-      router.replace(safeCallback || "/");
+      if (res?.error) {
+        setError("Login gagal. Periksa kembali username dan password Anda.");
+        setLoading(false);
+      } else {
+        const params = new URLSearchParams(window.location.search);
+        const safeCallback = getSafeCallbackUrl(params.get("callbackUrl"));
+        window.location.href = safeCallback || "/";
+      }
+    } catch (err) {
+      console.error("Login error:", err);
+      setError("Terjadi kesalahan jaringan saat mencoba masuk.");
+      setLoading(false);
     }
   };
 
@@ -213,8 +222,7 @@ export default function LoginPage() {
             </div>
 
             <button
-              type="button"
-              onClick={handleLogin}
+              type="submit"
               disabled={loading}
               className="w-full bg-[#143628] text-white font-semibold py-2.5 px-4 rounded-lg hover:bg-[#0e271d] transition-colors shadow-xs disabled:opacity-50 cursor-pointer text-sm mt-2"
             >

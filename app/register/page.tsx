@@ -50,6 +50,11 @@ export default function RegisterPage() {
     e.preventDefault();
     setError("");
 
+    if (!formData.name.trim() || !formData.username.trim() || !formData.email.trim()) {
+      setError("Nama lengkap, username, dan email wajib diisi.");
+      return;
+    }
+
     if (!isPasswordStrong) {
       setError("Pastikan password memenuhi semua kriteria keamanan.");
       return;
@@ -73,11 +78,12 @@ export default function RegisterPage() {
         }),
       });
 
+      const data = await res.json().catch(() => ({}));
+
       if (res.ok) {
-        router.push("/login?registered=true");
+        window.location.href = "/login?registered=true";
       } else {
-        const data = await res.json();
-        setError(data.message || "Gagal mendaftar");
+        setError(data.message || "Gagal mendaftar. Silakan periksa kembali data Anda.");
         if (data.message && data.message.includes("tiket")) {
           loadTicket();
         }
@@ -358,8 +364,7 @@ export default function RegisterPage() {
           </div>
 
           <button
-            type="button"
-            onClick={handleSubmit}
+            type="submit"
             disabled={loading}
             className="w-full bg-[#143628] text-white font-semibold py-3 px-4 rounded-lg hover:bg-[#0e271d] transition-colors shadow-xs disabled:opacity-50 cursor-pointer text-sm mt-4"
           >
