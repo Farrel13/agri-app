@@ -81,7 +81,7 @@ export default function RegisterPage() {
       const data = await res.json().catch(() => ({}));
 
       if (res.ok) {
-        window.location.href = "/login?registered=true";
+        router.push("/login?registered=true");
       } else {
         setError(data.message || "Gagal mendaftar. Silakan periksa kembali data Anda.");
         if (data.message && data.message.includes("tiket")) {
