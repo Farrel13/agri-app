@@ -390,7 +390,7 @@ export default function PetaniClient({
             onClick={() => setActiveTab("PANEN")}
             className={`px-3 py-1.5 text-xs font-medium rounded-md transition cursor-pointer ${
               activeTab === "PANEN"
-                ? "bg-white text-emerald-700 shadow-xs"
+                ? "bg-white text-[#143628] font-bold shadow-xs"
                 : "text-gray-600 hover:text-gray-900"
             }`}
           >
@@ -401,7 +401,7 @@ export default function PetaniClient({
             onClick={() => setActiveTab("KEUANGAN")}
             className={`px-3 py-1.5 text-xs font-medium rounded-md transition cursor-pointer ${
               activeTab === "KEUANGAN"
-                ? "bg-white text-emerald-700 shadow-xs"
+                ? "bg-white text-[#143628] font-bold shadow-xs"
                 : "text-gray-600 hover:text-gray-900"
             }`}
           >
@@ -415,7 +415,7 @@ export default function PetaniClient({
         <div
           className={`p-3.5 rounded-md text-xs font-medium border flex items-center justify-between gap-3 animate-in fade-in duration-150 ${
             message.type === "success"
-              ? "bg-emerald-50/70 text-emerald-800 border-emerald-200"
+              ? "bg-lime-50/70 text-[#143628] border-lime-300"
               : "bg-rose-50/70 text-rose-800 border-rose-200"
           }`}
         >
@@ -456,17 +456,17 @@ export default function PetaniClient({
               <p className="text-[11px] text-gray-400 mt-0.5">Telah terserap pasar</p>
             </div>
 
-            <div className="bg-gradient-to-br from-white to-emerald-50/50 p-4 rounded-xl border-2 border-emerald-800 shadow-xs relative overflow-hidden">
+            <div className="bg-linear-to-br from-white to-lime-50/40 p-4 rounded-xl border-2 border-[#143628] shadow-xs relative overflow-hidden">
               <div className="flex justify-between items-start">
-                <span className="text-xs font-bold text-emerald-800 uppercase tracking-wide block">
+                <span className="text-xs font-bold text-[#143628] uppercase tracking-wide block">
                   Estimasi Omzet Penjualan
                 </span>
-                <span className="text-emerald-700 text-sm"></span>
+                <span className="text-[#143628] text-sm">🌾</span>
               </div>
-              <p className="text-2xl font-black text-emerald-800 mt-1">
+              <p className="text-2xl font-black text-[#143628] mt-1">
                 Rp {stats.totalRevenue.toLocaleString("id-ID")}
               </p>
-              <p className="text-[11px] text-emerald-700/80 font-medium mt-0.5">
+              <p className="text-[11px] text-[#143628]/80 font-medium mt-0.5">
                 Total bruto omzet dari Toko Hub
               </p>
             </div>
@@ -494,7 +494,7 @@ export default function PetaniClient({
                     placeholder="cth: Cabai Rawit Merah"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg p-2.5 outline-none focus:border-emerald-800 focus:ring-1 focus:ring-emerald-800 text-sm transition"
+                    className="w-full border border-gray-300 rounded-lg p-2.5 outline-none focus:border-[#143628] focus:ring-1 focus:ring-[#143628] text-sm transition"
                   />
                 </div>
 
@@ -510,7 +510,7 @@ export default function PetaniClient({
                       placeholder="100"
                       value={stock}
                       onChange={(e) => setStock(e.target.value)}
-                      className="w-full border border-gray-300 rounded-lg p-2.5 outline-none focus:border-emerald-800 focus:ring-1 focus:ring-emerald-800 text-sm transition"
+                      className="w-full border border-gray-300 rounded-lg p-2.5 outline-none focus:border-[#143628] focus:ring-1 focus:ring-[#143628] text-sm transition"
                     />
                   </div>
 
@@ -521,7 +521,7 @@ export default function PetaniClient({
                     <select
                       value={unit}
                       onChange={(e) => setUnit(e.target.value)}
-                      className="w-full border border-gray-300 rounded-lg p-2.5 outline-none focus:border-emerald-800 bg-white text-sm transition cursor-pointer"
+                      className="w-full border border-gray-300 rounded-lg p-2.5 outline-none focus:border-[#143628] bg-white text-sm transition cursor-pointer"
                     >
                       <option value="kg">kg (Kilogram)</option>
                       <option value="ton">ton</option>
@@ -543,7 +543,7 @@ export default function PetaniClient({
                       placeholder="25000"
                       value={priceFarmer}
                       onChange={(e) => setPriceFarmer(e.target.value)}
-                      className="w-full border border-gray-300 rounded-lg p-2.5 outline-none focus:border-emerald-800 focus:ring-1 focus:ring-emerald-800 text-sm transition"
+                      className="w-full border border-gray-300 rounded-lg p-2.5 outline-none focus:border-[#143628] focus:ring-1 focus:ring-[#143628] text-sm transition"
                     />
                   </div>
 
@@ -559,7 +559,7 @@ export default function PetaniClient({
                       value={costFarmer}
                       onChange={(e) => setCostFarmer(e.target.value)}
                       title="Estimasi modal bibit & pupuk per satuan (opsional)"
-                      className="w-full border border-gray-300 rounded-lg p-2.5 outline-none focus:border-emerald-800 focus:ring-1 focus:ring-emerald-800 text-sm transition"
+                      className="w-full border border-gray-300 rounded-lg p-2.5 outline-none focus:border-[#143628] focus:ring-1 focus:ring-[#143628] text-sm transition"
                     />
                   </div>
                 </div>
@@ -576,7 +576,7 @@ export default function PetaniClient({
                     className="w-full text-xs text-gray-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 cursor-pointer"
                   />
                   {selectedImage && (
-                    <p className="text-[11px] text-emerald-800 font-medium mt-1 truncate">
+                    <p className="text-[11px] text-[#143628] font-semibold mt-1 truncate">
                       File terpilih: {selectedImage.name}
                     </p>
                   )}
@@ -597,7 +597,7 @@ export default function PetaniClient({
                 <button
                   type="submit"
                   disabled={loading || compressing}
-                  className="w-full bg-emerald-800 hover:bg-emerald-900 text-white font-bold py-2.5 rounded-lg transition-colors shadow-xs disabled:opacity-50 text-sm cursor-pointer mt-2"
+                  className="w-full bg-[#143628] hover:bg-[#0e271d] text-white font-bold py-2.5 rounded-lg transition-colors shadow-xs disabled:opacity-50 text-sm cursor-pointer mt-2"
                 >
                   {loading ? "Menyimpan Panen..." : "Daftarkan Panen"}
                 </button>
@@ -621,7 +621,7 @@ export default function PetaniClient({
                     onClick={() => setHarvestFilter("SEMUA")}
                     className={`px-3 py-1.5 rounded-md transition cursor-pointer ${
                       harvestFilter === "SEMUA"
-                        ? "bg-white text-emerald-800 font-bold shadow-2xs"
+                        ? "bg-white text-[#143628] font-bold shadow-2xs"
                         : "text-gray-600 hover:text-gray-900"
                     }`}
                   >
@@ -632,7 +632,7 @@ export default function PetaniClient({
                     onClick={() => setHarvestFilter("AKTIF")}
                     className={`px-3 py-1.5 rounded-md transition cursor-pointer ${
                       harvestFilter === "AKTIF"
-                        ? "bg-white text-emerald-800 font-bold shadow-2xs"
+                        ? "bg-white text-[#143628] font-bold shadow-2xs"
                         : "text-gray-600 hover:text-gray-900"
                     }`}
                   >
@@ -643,7 +643,7 @@ export default function PetaniClient({
                     onClick={() => setHarvestFilter("HABIS")}
                     className={`px-3 py-1.5 rounded-md transition cursor-pointer ${
                       harvestFilter === "HABIS"
-                        ? "bg-white text-emerald-800 font-bold shadow-2xs"
+                        ? "bg-white text-[#143628] font-bold shadow-2xs"
                         : "text-gray-600 hover:text-gray-900"
                     }`}
                   >
@@ -698,7 +698,7 @@ export default function PetaniClient({
                             {/* Badge Status Verifikasi */}
                             <div className="absolute top-2.5 left-2.5 z-10">
                               {item.isVerified ? (
-                                <span className="bg-emerald-800 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-2xs">
+                                <span className="bg-[#143628] text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-2xs">
                                   Diverifikasi Hub
                                 </span>
                               ) : (
@@ -711,7 +711,7 @@ export default function PetaniClient({
                             {/* Badge Status Stok */}
                             <div className="absolute top-2.5 right-2.5 z-10">
                               {item.stock > 0 ? (
-                                <span className="bg-emerald-700 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow-2xs">
+                                <span className="bg-[#84cc16] text-[#143628] text-[10px] font-bold px-2 py-0.5 rounded-full shadow-2xs">
                                   Stok Tersedia
                                 </span>
                               ) : (
@@ -726,7 +726,7 @@ export default function PetaniClient({
                           <div className="p-4 space-y-2.5">
                             <div className="flex justify-between items-start gap-2">
                               <h3 className="font-bold text-gray-900 text-sm line-clamp-1">{item.name}</h3>
-                              <span className="text-xs font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded shrink-0">
+                              <span className="text-xs font-extrabold text-[#143628] bg-lime-50 border border-lime-200 px-2 py-0.5 rounded shrink-0">
                                 Rp {item.priceFarmer.toLocaleString("id-ID")}/{item.unit}
                               </span>
                             </div>
@@ -737,7 +737,7 @@ export default function PetaniClient({
                                 <strong
                                   className={
                                     item.stock > 0
-                                      ? "text-emerald-800 font-bold"
+                                      ? "text-[#143628] font-bold"
                                       : "text-rose-600 font-bold"
                                   }
                                 >
@@ -833,7 +833,7 @@ export default function PetaniClient({
                   onClick={() => setTimeFilter(filter)}
                   className={`px-3 py-1 text-xs font-medium rounded-md transition cursor-pointer ${
                     timeFilter === filter
-                      ? "bg-emerald-600 text-white"
+                      ? "bg-[#143628] text-white"
                       : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                   }`}
                 >
@@ -844,7 +844,7 @@ export default function PetaniClient({
 
             <button
               onClick={() => setIsAddingExpense(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-md shadow-xs transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#143628] hover:bg-[#0e271d] text-white text-xs font-medium rounded-md shadow-xs transition cursor-pointer"
             >
               <span>+</span> Catat Pengeluaran Baru (Opsi B)
             </button>
@@ -853,12 +853,12 @@ export default function PetaniClient({
           {/* 3 Kartu Ringkasan Keuangan Sederhana */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {/* 1. Total Pendapatan */}
-            <div className="bg-white p-5 rounded-lg border border-emerald-200 shadow-xs relative overflow-hidden">
+            <div className="bg-white p-5 rounded-lg border border-lime-300 shadow-xs relative overflow-hidden">
               <div className="flex justify-between items-start">
-                <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#143628]">
                   1. Total Pendapatan
                 </span>
-                <span className="text-emerald-600 text-base">🟢</span>
+                <span className="text-[#84cc16] text-base">🟢</span>
               </div>
               <p className="text-2xl font-black text-gray-900 mt-2">
                 Rp {filteredData.totalRevenue.toLocaleString("id-ID")}
@@ -890,18 +890,18 @@ export default function PetaniClient({
             </div>
 
             {/* 3. Keuntungan Bersih */}
-            <div className="bg-white p-5 rounded-lg border-2 border-emerald-500 shadow-xs relative overflow-hidden bg-gradient-to-br from-white to-emerald-50/40">
+            <div className="bg-white p-5 rounded-lg border-2 border-[#143628] shadow-xs relative overflow-hidden bg-linear-to-br from-white to-lime-50/40">
               <div className="flex justify-between items-start">
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#143628]">
                   3. Untung Bersih (Laba)
                 </span>
-                <span className="text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                <span className="text-xs font-bold px-2 py-0.5 rounded bg-lime-100 text-[#143628] border border-lime-300">
                   Margin {filteredData.profitMarginPercent}%
                 </span>
               </div>
               <p
                 className={`text-2xl font-black mt-2 ${
-                  filteredData.netProfit >= 0 ? "text-emerald-700" : "text-rose-600"
+                  filteredData.netProfit >= 0 ? "text-[#143628]" : "text-rose-600"
                 }`}
               >
                 Rp {filteredData.netProfit.toLocaleString("id-ID")}
@@ -916,7 +916,7 @@ export default function PetaniClient({
             <div className="bg-white rounded-lg border border-gray-200 shadow-xs p-4 space-y-3">
               <div className="flex justify-between items-center border-b border-gray-100 pb-2">
                 <h3 className="text-sm font-bold text-gray-900 flex items-center gap-1.5">
-                  <span className="text-emerald-600 font-bold">↑</span> Riwayat Penjualan Panen
+                  <span className="text-[#143628] font-bold">↑</span> Riwayat Penjualan Panen
                 </h3>
                 <span className="text-xs text-gray-500 font-medium">
                   {filteredData.incomes.length} item
@@ -928,7 +928,7 @@ export default function PetaniClient({
                   Belum ada transaksi penjualan pada periode ini.
                 </div>
               ) : (
-                <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1">
+                <div className="space-y-2 max-h-90 overflow-y-auto pr-1">
                   {filteredData.incomes.map((inc) => (
                     <div
                       key={inc.id}
@@ -958,7 +958,7 @@ export default function PetaniClient({
                       </div>
 
                       <div className="text-right shrink-0">
-                        <div className="font-bold text-emerald-600">
+                        <div className="font-bold text-[#143628]">
                           + Rp {inc.revenue.toLocaleString("id-ID")}
                         </div>
                         <div className="text-[10px] text-gray-500">
@@ -987,14 +987,14 @@ export default function PetaniClient({
                   Belum ada catatan pengeluaran mandiri. Klik{" "}
                   <button
                     onClick={() => setIsAddingExpense(true)}
-                    className="text-emerald-600 font-medium underline"
+                    className="text-[#143628] font-bold underline"
                   >
                     + Catat Pengeluaran
                   </button>{" "}
                   untuk menambah bon pupuk/bibit.
                 </div>
               ) : (
-                <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1">
+                <div className="space-y-2 max-h-90 overflow-y-auto pr-1">
                   {filteredData.manualExpenses.map((exp) => (
                     <div
                       key={exp.id}
@@ -1071,7 +1071,7 @@ export default function PetaniClient({
                   placeholder="cth: Beli Pupuk NPK 50kg / Bibit Cabai"
                   value={expenseTitle}
                   onChange={(e) => setExpenseTitle(e.target.value)}
-                  className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-emerald-500"
+                  className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628]"
                 />
               </div>
 
@@ -1087,7 +1087,7 @@ export default function PetaniClient({
                     placeholder="cth: 250000"
                     value={expenseAmount}
                     onChange={(e) => setExpenseAmount(e.target.value)}
-                    className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-emerald-500"
+                    className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628]"
                   />
                 </div>
 
@@ -1096,7 +1096,7 @@ export default function PetaniClient({
                   <select
                     value={expenseCategory}
                     onChange={(e) => setExpenseCategory(e.target.value)}
-                    className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-emerald-500 bg-white"
+                    className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628] bg-white"
                   >
                     <option value="BIBIT_PUPUK">Bibit & Pupuk</option>
                     <option value="OPERASIONAL">Upah & Operasional</option>
@@ -1113,7 +1113,7 @@ export default function PetaniClient({
                   required
                   value={expenseDate}
                   onChange={(e) => setExpenseDate(e.target.value)}
-                  className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-emerald-500 bg-white"
+                  className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628] bg-white"
                 />
               </div>
 
@@ -1126,7 +1126,7 @@ export default function PetaniClient({
                   placeholder="cth: Bon toko pertanian Berkah Makmur"
                   value={expenseNotes}
                   onChange={(e) => setExpenseNotes(e.target.value)}
-                  className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-emerald-500"
+                  className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628]"
                 />
               </div>
 
@@ -1141,7 +1141,7 @@ export default function PetaniClient({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 py-2 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-md disabled:opacity-50"
+                  className="flex-1 py-2 text-xs font-medium text-white bg-[#143628] hover:bg-[#0e271d] rounded-md disabled:opacity-50"
                 >
                   {loading ? "Menyimpan..." : "Simpan Pengeluaran"}
                 </button>
@@ -1229,7 +1229,7 @@ export default function PetaniClient({
                   name="name"
                   required
                   defaultValue={editingProduct.name}
-                  className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-emerald-500 text-sm"
+                  className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-[#143628] text-sm"
                 />
               </div>
 
@@ -1242,7 +1242,7 @@ export default function PetaniClient({
                     required
                     min="0"
                     defaultValue={editingProduct.stock}
-                    className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-emerald-500 text-sm"
+                    className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-[#143628] text-sm"
                   />
                 </div>
                 <div>
@@ -1250,7 +1250,7 @@ export default function PetaniClient({
                   <select
                     name="unit"
                     defaultValue={editingProduct.unit}
-                    className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-emerald-500 bg-white text-sm"
+                    className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-[#143628] bg-white text-sm"
                   >
                     <option value="kg">kg (Kilogram)</option>
                     <option value="ton">ton</option>
@@ -1271,7 +1271,7 @@ export default function PetaniClient({
                     required
                     min="100"
                     defaultValue={editingProduct.priceFarmer}
-                    className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-emerald-500 text-sm"
+                    className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-[#143628] text-sm"
                   />
                 </div>
 
@@ -1284,7 +1284,7 @@ export default function PetaniClient({
                     name="costFarmer"
                     min="0"
                     defaultValue={editingProduct.costFarmer || 0}
-                    className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-emerald-500 text-sm"
+                    className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-[#143628] text-sm"
                   />
                 </div>
               </div>
@@ -1317,7 +1317,7 @@ export default function PetaniClient({
                 <button
                   type="submit"
                   disabled={loading || compressing}
-                  className="flex-1 py-2 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-md disabled:opacity-50"
+                  className="flex-1 py-2 text-xs font-medium text-white bg-[#143628] hover:bg-[#0e271d] rounded-md disabled:opacity-50"
                 >
                   {loading ? "Menyimpan..." : "Simpan Perubahan"}
                 </button>

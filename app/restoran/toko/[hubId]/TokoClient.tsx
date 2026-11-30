@@ -117,7 +117,7 @@ export default function TokoClient({ hubUser, products }: TokoClientProps) {
         <div
           className={`fixed top-4 right-4 z-50 rounded-xl shadow-lg px-4 py-3 text-sm font-medium flex items-center gap-3 min-w-64 ${
             message.type === "success"
-              ? "bg-emerald-600 text-white"
+              ? "bg-[#143628] text-white"
               : "bg-rose-600 text-white"
           }`}
         >
@@ -138,14 +138,14 @@ export default function TokoClient({ hubUser, products }: TokoClientProps) {
         <div className="max-w-7xl mx-auto px-4 py-6 flex justify-between items-center gap-4">
           {/* Info Toko */}
           <div>
-            <span className="text-xs text-emerald-600 font-semibold uppercase tracking-wide">
+            <span className="text-xs text-[#143628] font-bold uppercase tracking-wide">
               Toko Hub Terverifikasi
             </span>
             <h1 className="text-2xl font-bold text-gray-900 mt-1">{hubUser.name}</h1>
             <p className="text-sm text-gray-500 mt-1">
               {products.length} produk segar tersedia
             </p>
-            <span className="inline-flex mt-2 text-xs bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-100 font-medium">
+            <span className="inline-flex mt-2 text-xs bg-lime-50 text-[#143628] px-2 py-0.5 rounded-full border border-lime-200 font-semibold">
               Dikurasi Hub
             </span>
           </div>
@@ -185,7 +185,7 @@ export default function TokoClient({ hubUser, products }: TokoClientProps) {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={`Cari bahan di Toko ${hubUser.name}...`}
-                className="pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm w-full focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-400 transition"
+                className="pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm w-full focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] transition"
               />
               {searchQuery && (
                 <button
@@ -284,7 +284,7 @@ export default function TokoClient({ hubUser, products }: TokoClientProps) {
 
                         {/* Harga */}
                         <div className="mt-2 flex items-baseline gap-1">
-                          <span className="text-lg font-bold text-emerald-600">
+                          <span className="text-lg font-bold text-[#143628]">
                             Rp {(item.priceHub || 0).toLocaleString("id-ID")}
                           </span>
                           <span className="text-xs text-gray-400">/ {item.unit}</span>
@@ -311,7 +311,7 @@ export default function TokoClient({ hubUser, products }: TokoClientProps) {
                         ) : (
                           <button
                             onClick={() => addToCart(item)}
-                            className="w-full mt-3 py-2.5 rounded-xl text-sm font-semibold transition bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                            className="w-full mt-3 py-2.5 rounded-xl text-sm font-semibold transition bg-[#143628] hover:bg-[#0e271d] text-white cursor-pointer"
                           >
                             + Tambah ke Keranjang
                           </button>
@@ -330,7 +330,7 @@ export default function TokoClient({ hubUser, products }: TokoClientProps) {
               {/* Header Keranjang */}
               <div className="flex justify-between items-center">
                 <span className="font-semibold text-gray-900">Keranjang</span>
-                <span className="bg-emerald-50 text-emerald-700 text-xs font-bold px-2 py-0.5 rounded-full">
+                <span className="bg-lime-100 text-[#143628] text-xs font-bold px-2 py-0.5 rounded-full">
                   {cart.reduce((sum, i) => sum + i.quantity, 0)} item
                 </span>
               </div>
@@ -353,7 +353,7 @@ export default function TokoClient({ hubUser, products }: TokoClientProps) {
                           <p className="text-sm font-medium text-gray-800 truncate">
                             {item.product.name}
                           </p>
-                          <p className="text-xs text-emerald-600 font-semibold">
+                          <p className="text-xs text-[#143628] font-semibold">
                             Rp {((item.product.priceHub || 0) * item.quantity).toLocaleString("id-ID")}
                           </p>
                         </div>
@@ -370,7 +370,7 @@ export default function TokoClient({ hubUser, products }: TokoClientProps) {
                                 item.product.stock
                               )
                             }
-                            className="w-12 text-center text-xs border border-gray-200 rounded-lg p-1 focus:outline-none focus:border-emerald-400"
+                            className="w-12 text-center text-xs border border-gray-200 rounded-lg p-1 focus:outline-none focus:border-[#143628]"
                           />
                           <button
                             onClick={() => removeFromCart(item.product.id)}
@@ -388,7 +388,7 @@ export default function TokoClient({ hubUser, products }: TokoClientProps) {
                   <div className="border-t border-gray-100 pt-3">
                     <div className="flex justify-between font-bold text-base">
                       <span className="text-gray-900">Total</span>
-                      <span className="text-emerald-600">
+                      <span className="text-[#143628]">
                         Rp {totalAmount.toLocaleString("id-ID")}
                       </span>
                     </div>
@@ -398,7 +398,7 @@ export default function TokoClient({ hubUser, products }: TokoClientProps) {
                   <button
                     onClick={handleCheckout}
                     disabled={loading}
-                    className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold text-sm transition disabled:opacity-50 cursor-pointer"
+                    className="w-full py-3 bg-[#143628] hover:bg-[#0e271d] text-white rounded-xl font-semibold text-sm transition disabled:opacity-50 cursor-pointer"
                   >
                     {loading ? "Memproses..." : "Pesan Sekarang"}
                   </button>

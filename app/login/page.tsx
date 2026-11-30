@@ -70,27 +70,27 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-slate-50 font-sans">
-      <div className="hidden md:flex md:w-1/2 lg:w-5/12 bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-950 text-white p-8 lg:p-12 flex-col justify-between relative overflow-hidden">
-        <div className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none" />
-        <div className="absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-teal-400/10 blur-2xl pointer-events-none" />
+    <div className="min-h-screen flex flex-col md:flex-row bg-[#F8FAFC] font-sans">
+      <div className="hidden md:flex md:w-1/2 lg:w-5/12 bg-linear-to-br from-[#143628] via-[#0e271d] to-[#081711] text-white p-8 lg:p-12 flex-col justify-between relative overflow-hidden">
+        <div className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-[#84cc16]/10 blur-2xl pointer-events-none" />
+        <div className="absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-[#84cc16]/5 blur-2xl pointer-events-none" />
 
         <div className="relative z-10 space-y-6">
           <Link href="/" className="inline-flex items-center gap-2">
             <span className="w-9 h-9 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-lg font-bold text-white shadow-xs">
-              
+              🌾
             </span>
             <span className="text-xl font-bold tracking-tight text-white">AgriApp</span>
           </Link>
 
           <div className="pt-8 space-y-3">
-            <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-emerald-700/60 border border-emerald-500/30 text-emerald-200">
+            <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-[#84cc16]/15 border border-[#84cc16]/30 text-[#84cc16]">
               Jaringan Rantai Pasok Pangan Terpadu
             </span>
             <h2 className="text-2xl lg:text-3xl font-extrabold text-white leading-tight">
               Masuk ke ruang kerja rantai pasok
             </h2>
-            <p className="text-emerald-100/80 text-sm leading-relaxed">
+            <p className="text-stone-200/80 text-sm leading-relaxed">
               Integrasi langsung komoditas pertanian segar antara Petani Pemasok, Toko Hub, dan Restoran dengan transparansi stok serta efisiensi harga pangan.
             </p>
           </div>
@@ -99,31 +99,31 @@ export default function LoginPage() {
         {/* 3 Pilar Rantai Pasok */}
         <div className="relative z-10 space-y-3 my-8">
           <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs flex items-center gap-3">
-            <span className="text-lg"></span>
+            <span className="text-lg">🧑‍🌾</span>
             <div>
               <p className="text-xs font-bold text-white">Petani Pemasok</p>
-              <p className="text-[11px] text-emerald-100/70">Daftarkan panen, lacak penjualan, dan kelola modal tani.</p>
+              <p className="text-[11px] text-stone-200/70">Daftarkan panen, lacak penjualan, dan kelola modal tani.</p>
             </div>
           </div>
           <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs flex items-center gap-3">
-            <span className="text-lg"></span>
+            <span className="text-lg">🏪</span>
             <div>
               <p className="text-xs font-bold text-white">Toko Hub Agregator</p>
-              <p className="text-[11px] text-emerald-100/70">Verifikasi kualitas fisik pangan & pantau margin keuntungan bersih.</p>
+              <p className="text-[11px] text-stone-200/70">Verifikasi kualitas fisik pangan & pantau margin keuntungan bersih.</p>
             </div>
           </div>
           <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs flex items-center gap-3">
-            <span className="text-lg"></span>
+            <span className="text-lg">🍽️</span>
             <div>
               <p className="text-xs font-bold text-white">Restoran & Pembeli</p>
-              <p className="text-[11px] text-emerald-100/70">Pesan bahan baku segar terverifikasi dengan surat jalan pengiriman.</p>
+              <p className="text-[11px] text-stone-200/70">Pesan bahan baku segar terverifikasi dengan surat jalan pengiriman.</p>
             </div>
           </div>
         </div>
 
-        <div className="relative z-10 pt-4 border-t border-emerald-700/40 text-xs text-emerald-200/60 flex justify-between items-center">
+        <div className="relative z-10 pt-4 border-t border-white/10 text-xs text-stone-300/60 flex justify-between items-center">
           <span>&copy; {new Date().getFullYear()} AgriApp Digital Hub</span>
-          <span className="text-[11px] text-emerald-300">v2.1 Stable</span>
+          <span className="text-[11px] text-[#84cc16] font-medium">v2.1 Stable</span>
         </div>
       </div>
 
@@ -159,7 +159,7 @@ export default function LoginPage() {
                 placeholder="cth: padangsari12"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15 transition"
+                className="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-[#143628] focus:ring-2 focus:ring-[#143628]/15 transition"
                 disabled={loading}
               />
             </div>
@@ -178,7 +178,7 @@ export default function LoginPage() {
                   placeholder="Masukkan kata sandi akun Anda"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg pl-3.5 pr-11 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15 transition"
+                  className="w-full border border-gray-300 rounded-lg pl-3.5 pr-11 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-[#143628] focus:ring-2 focus:ring-[#143628]/15 transition"
                   disabled={loading}
                 />
                 <button
@@ -206,7 +206,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-emerald-800 text-white font-semibold py-2.5 px-4 rounded-lg hover:bg-emerald-900 transition-colors shadow-xs disabled:opacity-50 cursor-pointer text-sm mt-2"
+              className="w-full bg-[#143628] text-white font-semibold py-2.5 px-4 rounded-lg hover:bg-[#0e271d] transition-colors shadow-xs disabled:opacity-50 cursor-pointer text-sm mt-2"
             >
               {loading ? "Memproses Masuk..." : "Masuk"}
             </button>
@@ -214,7 +214,7 @@ export default function LoginPage() {
 
           <div className="pt-2 text-center text-xs sm:text-sm text-gray-600 border-t border-gray-100">
             Belum punya akun?{" "}
-            <Link href="/register" className="text-emerald-800 font-semibold hover:underline">
+            <Link href="/register" className="text-[#143628] font-semibold hover:underline">
               Daftar di sini
             </Link>
           </div>

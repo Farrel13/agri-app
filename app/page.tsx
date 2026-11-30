@@ -27,8 +27,8 @@ export default async function HomePage() {
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
           {/* Logo & Badge */}
           <div className="flex items-center gap-2.5">
-            <span className="text-lg font-bold text-emerald-600">AgriApp</span>
-            <span className="hidden sm:inline-block text-[11px] bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-full border border-emerald-100">
+            <span className="text-lg font-bold text-[#143628]">AgriApp</span>
+            <span className="hidden sm:inline-block text-[11px] bg-lime-50 text-lime-800 font-semibold px-2 py-0.5 rounded-full border border-lime-200">
               Farm-to-Table B2B
             </span>
           </div>
@@ -43,7 +43,7 @@ export default async function HomePage() {
             </Link>
             <Link
               href="/register"
-              className="text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg transition"
+              className="text-sm font-semibold bg-[#143628] hover:bg-[#0e271d] text-white px-4 py-2 rounded-lg transition"
             >
               Daftar Sekarang
             </Link>
@@ -74,7 +74,7 @@ export default async function HomePage() {
             <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center items-center">
               <Link
                 href="/register"
-                className="w-full sm:w-auto px-7 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl transition text-sm"
+                className="w-full sm:w-auto px-7 py-2.5 bg-[#143628] hover:bg-[#0e271d] text-white font-semibold rounded-xl transition text-sm shadow-sm"
               >
                 Mulai Berbelanja
               </Link>

@@ -314,7 +314,7 @@ export default function HubClient({
             onClick={() => setActiveTab("VERIFIKASI")}
             className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
               activeTab === "VERIFIKASI"
-                ? "bg-white text-emerald-800 font-bold shadow-2xs"
+                ? "bg-white text-[#143628] font-bold shadow-2xs"
                 : "text-gray-600 hover:text-gray-900"
             }`}
           >
@@ -326,7 +326,7 @@ export default function HubClient({
             onClick={() => setActiveTab("ETALASE")}
             className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
               activeTab === "ETALASE"
-                ? "bg-white text-emerald-800 font-bold shadow-2xs"
+                ? "bg-white text-[#143628] font-bold shadow-2xs"
                 : "text-gray-600 hover:text-gray-900"
             }`}
           >
@@ -338,7 +338,7 @@ export default function HubClient({
             onClick={() => setActiveTab("KEUANGAN")}
             className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
               activeTab === "KEUANGAN"
-                ? "bg-white text-emerald-800 font-bold shadow-2xs"
+                ? "bg-white text-[#143628] font-bold shadow-2xs"
                 : "text-gray-600 hover:text-gray-900"
             }`}
           >
@@ -351,7 +351,7 @@ export default function HubClient({
         <div
           className={`p-3.5 rounded-md text-xs font-medium border flex items-center justify-between gap-3 animate-in fade-in duration-150 ${
             message.type === "success"
-              ? "bg-emerald-50/70 text-emerald-800 border-emerald-200"
+              ? "bg-lime-50/70 text-[#143628] border-lime-300"
               : "bg-rose-50/70 text-rose-800 border-rose-200"
           }`}
         >
@@ -426,7 +426,7 @@ export default function HubClient({
                         <td className="py-2.5 px-3 font-medium text-gray-900">{item.name}</td>
                         <td className="py-2.5 px-3 text-gray-700">{item.user?.name || "Petani"}</td>
                         <td className="py-2.5 px-3">
-                          <span className="font-semibold text-emerald-700">
+                          <span className="font-semibold text-[#143628]">
                             {item.stock} {item.unit}
                           </span>
                         </td>
@@ -451,7 +451,7 @@ export default function HubClient({
                                   max={item.stock}
                                   defaultValue={item.stock}
                                   title={`Tentukan jumlah yang ingin Anda beli (1 - ${item.stock} ${item.unit})`}
-                                  className="w-24 pl-2 pr-7 py-1.5 border border-gray-300 rounded text-xs focus:border-emerald-500 outline-none font-semibold text-gray-900"
+                                  className="w-24 pl-2 pr-7 py-1.5 border border-gray-300 rounded text-xs focus:border-[#143628] outline-none font-semibold text-gray-900"
                                 />
                                 <span className="absolute inset-y-0 right-0 pr-1.5 flex items-center text-[10px] text-gray-400 pointer-events-none">
                                   {item.unit}
@@ -475,7 +475,7 @@ export default function HubClient({
                                   required
                                   min={item.priceFarmer}
                                   title={`Harga jual minimal modal petani (Rp ${item.priceFarmer.toLocaleString("id-ID")})`}
-                                  className="w-28 pl-7 pr-2 py-1.5 border border-gray-300 rounded text-xs focus:border-emerald-500 outline-none"
+                                  className="w-28 pl-7 pr-2 py-1.5 border border-gray-300 rounded text-xs focus:border-[#143628] outline-none"
                                 />
                               </div>
                             </div>
@@ -489,14 +489,14 @@ export default function HubClient({
                                 type="text"
                                 name="description"
                                 placeholder="cth: Kualitas Super..."
-                                className="w-36 px-2 py-1.5 border border-gray-300 rounded text-xs focus:border-emerald-500 outline-none"
+                                className="w-36 px-2 py-1.5 border border-gray-300 rounded text-xs focus:border-[#143628] outline-none"
                               />
                             </div>
 
                             <button
                               type="submit"
                               disabled={loading}
-                              className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-3.5 py-1.5 rounded transition cursor-pointer text-xs disabled:opacity-50 shrink-0 mb-0.5"
+                              className="bg-[#143628] hover:bg-[#0e271d] text-white font-medium px-3.5 py-1.5 rounded transition cursor-pointer text-xs disabled:opacity-50 shrink-0 mb-0.5"
                               title="Beli jumlah ini dan pasang di etalase tokomu"
                             >
                               {loading ? "Memproses..." : "Beli & Pasang"}
@@ -534,7 +534,7 @@ export default function HubClient({
                 placeholder="Cari bahan etalase..."
                 value={searchMyStore}
                 onChange={(e) => setSearchMyStore(e.target.value)}
-                className="w-full text-xs border border-gray-300 rounded-md px-3 py-1.5 outline-none focus:border-emerald-500"
+                className="w-full text-xs border border-gray-300 rounded-md px-3 py-1.5 outline-none focus:border-[#143628]"
               />
             </div>
           </div>
@@ -568,7 +568,7 @@ export default function HubClient({
                             className="object-cover"
                             unoptimized
                           />
-                          <div className="absolute top-2 left-2 bg-emerald-800/80 text-white text-[10px] font-medium px-2 py-0.5 rounded shadow-xs z-10">
+                          <div className="absolute top-2 left-2 bg-[#143628]/90 text-white text-[10px] font-medium px-2 py-0.5 rounded shadow-xs z-10">
                             Etalase Harian Aktif
                           </div>
                         </>
@@ -604,7 +604,7 @@ export default function HubClient({
                           </div>
                         </div>
 
-                        <p className="text-emerald-600 font-bold text-base pt-1">
+                        <p className="text-[#143628] font-bold text-base pt-1">
                           Rp {(item.priceHub || 0).toLocaleString("id-ID")}{" "}
                           <span className="text-xs font-normal text-gray-500">/ {item.unit}</span>
                         </p>
@@ -654,7 +654,7 @@ export default function HubClient({
                   onClick={() => setTimeFilter(filter)}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
                     timeFilter === filter
-                      ? "bg-emerald-800 text-white shadow-2xs"
+                      ? "bg-[#143628] text-white shadow-2xs"
                       : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                   }`}
                 >
@@ -666,7 +666,7 @@ export default function HubClient({
             <button
               type="button"
               onClick={() => setIsAddingExpense(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-semibold rounded-lg shadow-xs transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#143628] hover:bg-[#0e271d] text-white text-xs font-semibold rounded-lg shadow-xs transition cursor-pointer"
             >
               <span className="font-bold">+</span> Catat Biaya Operasional Toko
             </button>
@@ -675,12 +675,12 @@ export default function HubClient({
           {/* 3 Kartu Metrik Keuangan (1 -> 2 -> 3) */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {/* 1. TOTAL PENDAPATAN (OMZET) */}
-            <div className="bg-white p-5 rounded-xl border border-emerald-300 shadow-2xs relative overflow-hidden">
+            <div className="bg-white p-5 rounded-xl border border-lime-300 shadow-2xs relative overflow-hidden">
               <div className="flex justify-between items-start">
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#143628]">
                   1. TOTAL PENDAPATAN (OMZET)
                 </span>
-                <span className="text-emerald-700 text-sm">🟢</span>
+                <span className="text-[#84cc16] text-sm">🟢</span>
               </div>
               <p className="text-2xl font-black text-gray-900 mt-2">
                 Rp {filteredFinancialData.totalRevenue.toLocaleString("id-ID")}
@@ -712,23 +712,23 @@ export default function HubClient({
             </div>
 
             {/* 3. UNTUNG BERSIH (MARGIN TOKO) */}
-            <div className="bg-gradient-to-br from-white to-emerald-50/50 p-5 rounded-xl border-2 border-emerald-800 shadow-xs relative overflow-hidden">
+            <div className="bg-linear-to-br from-white to-lime-50/50 p-5 rounded-xl border-2 border-[#143628] shadow-xs relative overflow-hidden">
               <div className="flex justify-between items-start">
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-900">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#143628]">
                   3. UNTUNG BERSIH (MARGIN TOKO)
                 </span>
-                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-lime-100 text-[#143628] border border-lime-300">
                   Margin {filteredFinancialData.profitMarginPercent}%
                 </span>
               </div>
               <p
                 className={`text-2xl font-black mt-2 ${
-                  filteredFinancialData.netProfit >= 0 ? "text-emerald-800" : "text-rose-600"
+                  filteredFinancialData.netProfit >= 0 ? "text-[#143628]" : "text-rose-600"
                 }`}
               >
                 Rp {filteredFinancialData.netProfit.toLocaleString("id-ID")}
               </p>
-              <p className="text-xs text-emerald-700/80 font-medium mt-1">
+              <p className="text-xs text-[#143628]/80 font-medium mt-1">
                 Keuntungan bersih yang diperoleh Toko Hub
               </p>
             </div>
@@ -740,7 +740,7 @@ export default function HubClient({
             <div className="bg-white rounded-lg border border-gray-200 shadow-xs p-4 space-y-3">
               <div className="flex justify-between items-center border-b border-gray-100 pb-2">
                 <h3 className="text-sm font-bold text-gray-900 flex items-center gap-1.5">
-                  <span className="text-emerald-600 font-bold">↑</span> Rincian Penjualan Bahan ke Restoran
+                  <span className="text-[#143628] font-bold">↑</span> Rincian Penjualan Bahan ke Restoran
                 </h3>
                 <span className="text-xs text-gray-500 font-medium">
                   {filteredFinancialData.sales.length} item
@@ -752,7 +752,7 @@ export default function HubClient({
                   Belum ada transaksi penjualan pada periode ini.
                 </div>
               ) : (
-                <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1">
+                <div className="space-y-2 max-h-90 overflow-y-auto pr-1">
                   {filteredFinancialData.sales.map((item) => (
                     <div
                       key={item.id}
@@ -780,7 +780,7 @@ export default function HubClient({
                       </div>
 
                       <div className="text-right shrink-0">
-                        <div className="font-bold text-emerald-600">
+                        <div className="font-bold text-[#143628]">
                           + Rp {item.revenue.toLocaleString("id-ID")}
                         </div>
                         <div className="text-[10px] text-gray-500">
@@ -810,14 +810,14 @@ export default function HubClient({
                   <button
                     type="button"
                     onClick={() => setIsAddingExpense(true)}
-                    className="text-emerald-800 font-bold underline cursor-pointer hover:text-emerald-900"
+                    className="text-[#143628] font-bold underline cursor-pointer hover:text-[#0e271d]"
                   >
                     + Catat Biaya Operasional
                   </button>{" "}
                   untuk mencatat bensin armada atau plastik packing.
                 </div>
               ) : (
-                <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1">
+                <div className="space-y-2 max-h-90 overflow-y-auto pr-1">
                   {filteredFinancialData.manualExpenses.map((exp) => (
                     <div
                       key={exp.id}
@@ -892,7 +892,7 @@ export default function HubClient({
                   placeholder="cth: Bensin Kurir Armada / Plastik Packing"
                   value={expenseTitle}
                   onChange={(e) => setExpenseTitle(e.target.value)}
-                  className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-emerald-500"
+                  className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628]"
                 />
               </div>
 
@@ -908,7 +908,7 @@ export default function HubClient({
                     placeholder="cth: 50000"
                     value={expenseAmount}
                     onChange={(e) => setExpenseAmount(e.target.value)}
-                    className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-emerald-500"
+                    className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628]"
                   />
                 </div>
 
@@ -917,7 +917,7 @@ export default function HubClient({
                   <select
                     value={expenseCategory}
                     onChange={(e) => setExpenseCategory(e.target.value)}
-                    className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-emerald-500 bg-white"
+                    className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628] bg-white"
                   >
                     <option value="LOGISTIK">Bensin & Kurir</option>
                     <option value="OPERASIONAL">Operasional & Packing</option>
@@ -933,7 +933,7 @@ export default function HubClient({
                   required
                   value={expenseDate}
                   onChange={(e) => setExpenseDate(e.target.value)}
-                  className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-emerald-500 bg-white"
+                  className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628] bg-white"
                 />
               </div>
 
@@ -946,7 +946,7 @@ export default function HubClient({
                   placeholder="cth: Pengantaran pesanan ke resto Senopati"
                   value={expenseNotes}
                   onChange={(e) => setExpenseNotes(e.target.value)}
-                  className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-emerald-500"
+                  className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628]"
                 />
               </div>
 
@@ -961,7 +961,7 @@ export default function HubClient({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 py-2 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-md disabled:opacity-50"
+                  className="flex-1 py-2 text-xs font-medium text-white bg-[#143628] hover:bg-[#0e271d] rounded-md disabled:opacity-50"
                 >
                   {loading ? "Menyimpan..." : "Simpan Biaya"}
                 </button>
@@ -1015,7 +1015,7 @@ export default function HubClient({
                   defaultValue={editingProduct.priceHub || editingProduct.priceFarmer}
                   min={editingProduct.priceFarmer}
                   required
-                  className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-emerald-500"
+                  className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-[#143628]"
                 />
                 <span className="text-[10px] text-gray-400 mt-0.5 block">
                   Harga beli modal petani: Rp {editingProduct.priceFarmer.toLocaleString("id-ID")}
@@ -1032,7 +1032,7 @@ export default function HubClient({
                   defaultValue={editingProduct.stock}
                   min="0"
                   required
-                  className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-emerald-500"
+                  className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-[#143628]"
                 />
               </div>
 
@@ -1044,7 +1044,7 @@ export default function HubClient({
                   name="description"
                   defaultValue={editingProduct.description || ""}
                   rows={2}
-                  className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-emerald-500 text-xs"
+                  className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-[#143628] text-xs"
                   placeholder="Keterangan kondisi komoditas..."
                 />
               </div>
@@ -1087,7 +1087,7 @@ export default function HubClient({
                 <button
                   type="submit"
                   disabled={loading || compressing}
-                  className="flex-1 py-2 rounded-md bg-emerald-600 text-white font-medium hover:bg-emerald-700 transition cursor-pointer disabled:opacity-50"
+                  className="flex-1 py-2 rounded-md bg-[#143628] text-white font-medium hover:bg-[#0e271d] transition cursor-pointer disabled:opacity-50"
                 >
                   {loading ? "Menyimpan..." : compressing ? "Mengompres..." : "Simpan Perubahan"}
                 </button>

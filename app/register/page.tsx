@@ -90,11 +90,11 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-100 py-10 px-4 font-sans">
+    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] py-10 px-4 font-sans">
       <div className="bg-white p-6 sm:p-10 rounded-2xl w-full max-w-2xl border border-slate-200 shadow-sm space-y-6">
         {/* Judul & Subjudul */}
         <div className="text-center md:text-left border-b border-gray-100 pb-4">
-          <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 hover:text-emerald-900 mb-2">
+          <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#143628] hover:text-[#0e271d] mb-2">
             ← Kembali ke Beranda
           </Link>
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Daftar Akun AgriApp</h1>
@@ -116,7 +116,7 @@ export default function RegisterPage() {
           {/* Honeypot Field (Anti-Bot) */}
           <div
             aria-hidden="true"
-            className="absolute -left-[9999px] -top-[9999px] opacity-0 pointer-events-none select-none"
+            className="absolute left-[-9999px] top-[-9999px] opacity-0 pointer-events-none select-none"
             tabIndex={-1}
           >
             <label htmlFor="hp_fax_number">Nomor Fax Kantor</label>
@@ -134,7 +134,7 @@ export default function RegisterPage() {
           {/* Kelompok 1 — Identitas & Peran */}
           <div className="space-y-4">
             <div className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center">
+              <span className="w-6 h-6 rounded-full bg-[#143628] text-white text-xs font-bold flex items-center justify-center">
                 1
               </span>
               <h2 className="text-sm font-bold text-gray-900">Identitas & Peran Akun</h2>
@@ -153,7 +153,7 @@ export default function RegisterPage() {
                   placeholder="contoh: Restoran Padang Sari"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15 transition"
+                  className="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-[#143628] focus:ring-2 focus:ring-[#143628]/15 transition"
                 />
               </div>
 
@@ -169,7 +169,7 @@ export default function RegisterPage() {
                   placeholder="contoh: padangsari12"
                   value={formData.username}
                   onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15 transition"
+                  className="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-[#143628] focus:ring-2 focus:ring-[#143628]/15 transition"
                 />
               </div>
             </div>
@@ -187,7 +187,7 @@ export default function RegisterPage() {
                   placeholder="nama@domain.com"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15 transition"
+                  className="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-[#143628] focus:ring-2 focus:ring-[#143628]/15 transition"
                 />
               </div>
 
@@ -202,7 +202,7 @@ export default function RegisterPage() {
                   placeholder="081234567890"
                   value={formData.phoneNumber}
                   onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15 transition"
+                  className="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-[#143628] focus:ring-2 focus:ring-[#143628]/15 transition"
                 />
               </div>
             </div>
@@ -215,7 +215,7 @@ export default function RegisterPage() {
               <select
                 value={formData.role}
                 onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                className="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 bg-white outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15 transition cursor-pointer"
+                className="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 bg-white outline-none focus:border-[#143628] focus:ring-2 focus:ring-[#143628]/15 transition cursor-pointer"
               >
                 <option value="PETANI">Petani (Pemasok Panen)</option>
                 <option value="HUB">Toko Hub (Pengepul / Verifikator Panen)</option>
@@ -230,7 +230,7 @@ export default function RegisterPage() {
           {/* Kelompok 2 — Alamat Operasional */}
           <div className="pt-5 border-t border-gray-200 space-y-4">
             <div className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center">
+              <span className="w-6 h-6 rounded-full bg-[#143628] text-white text-xs font-bold flex items-center justify-center">
                 2
               </span>
               <h2 className="text-sm font-bold text-gray-900">Alamat Operasional</h2>
@@ -247,7 +247,7 @@ export default function RegisterPage() {
                 placeholder="Jl. Melati No. 45 RT 02/RW 05, Kelurahan Cibinong"
                 value={formData.street}
                 onChange={(e) => setFormData({ ...formData, street: e.target.value })}
-                className="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15 transition"
+                className="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-[#143628] focus:ring-2 focus:ring-[#143628]/15 transition"
               />
             </div>
 
@@ -261,7 +261,7 @@ export default function RegisterPage() {
                   placeholder="cth: Bogor"
                   value={formData.city}
                   onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15 transition"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-[#143628] focus:ring-2 focus:ring-[#143628]/15 transition"
                 />
               </div>
 
@@ -273,7 +273,7 @@ export default function RegisterPage() {
                   placeholder="cth: Jawa Barat"
                   value={formData.province}
                   onChange={(e) => setFormData({ ...formData, province: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15 transition"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-[#143628] focus:ring-2 focus:ring-[#143628]/15 transition"
                 />
               </div>
 
@@ -284,7 +284,7 @@ export default function RegisterPage() {
                   placeholder="cth: 16911"
                   value={formData.postalCode}
                   onChange={(e) => setFormData({ ...formData, postalCode: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15 transition"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-[#143628] focus:ring-2 focus:ring-[#143628]/15 transition"
                 />
               </div>
             </div>
@@ -293,7 +293,7 @@ export default function RegisterPage() {
           {/* Kelompok 3 — Keamanan */}
           <div className="pt-5 border-t border-gray-200 space-y-4">
             <div className="flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold flex items-center justify-center">
+              <span className="w-6 h-6 rounded-full bg-[#143628] text-white text-xs font-bold flex items-center justify-center">
                 3
               </span>
               <h2 className="text-sm font-bold text-gray-900">Keamanan Akun</h2>
@@ -310,7 +310,7 @@ export default function RegisterPage() {
                   autoComplete="new-password"
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg pl-3.5 pr-11 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15 transition"
+                  className="w-full border border-gray-300 rounded-lg pl-3.5 pr-11 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-[#143628] focus:ring-2 focus:ring-[#143628]/15 transition"
                   placeholder="Minimal 8 karakter kombinasi huruf besar, kecil, angka, simbol"
                 />
                 <button
@@ -336,19 +336,19 @@ export default function RegisterPage() {
                 <div className="mt-2.5 p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs space-y-1.5">
                   <p className="font-semibold text-gray-700">Syarat Minimal Karakter:</p>
                   <div className="grid grid-cols-2 gap-1 text-[11px]">
-                    <div className={`flex items-center gap-1.5 ${hasMinLen ? "text-emerald-700 font-semibold" : "text-gray-400"}`}>
+                    <div className={`flex items-center gap-1.5 ${hasMinLen ? "text-[#143628] font-bold" : "text-gray-400"}`}>
                       <span>{hasMinLen ? "✓" : "○"}</span> Minimal 8 karakter
                     </div>
-                    <div className={`flex items-center gap-1.5 ${hasUpper ? "text-emerald-700 font-semibold" : "text-gray-400"}`}>
+                    <div className={`flex items-center gap-1.5 ${hasUpper ? "text-[#143628] font-bold" : "text-gray-400"}`}>
                       <span>{hasUpper ? "✓" : "○"}</span> Huruf besar (A-Z)
                     </div>
-                    <div className={`flex items-center gap-1.5 ${hasLower ? "text-emerald-700 font-semibold" : "text-gray-400"}`}>
+                    <div className={`flex items-center gap-1.5 ${hasLower ? "text-[#143628] font-bold" : "text-gray-400"}`}>
                       <span>{hasLower ? "✓" : "○"}</span> Huruf kecil (a-z)
                     </div>
-                    <div className={`flex items-center gap-1.5 ${hasNumber ? "text-emerald-700 font-semibold" : "text-gray-400"}`}>
+                    <div className={`flex items-center gap-1.5 ${hasNumber ? "text-[#143628] font-bold" : "text-gray-400"}`}>
                       <span>{hasNumber ? "✓" : "○"}</span> Angka (0-9)
                     </div>
-                    <div className={`flex items-center gap-1.5 ${hasSpecial ? "text-emerald-700 font-semibold" : "text-gray-400"} col-span-2`}>
+                    <div className={`flex items-center gap-1.5 ${hasSpecial ? "text-[#143628] font-bold" : "text-gray-400"} col-span-2`}>
                       <span>{hasSpecial ? "✓" : "○"}</span> Simbol khusus (@, #, $, %, dll)
                     </div>
                   </div>
@@ -360,7 +360,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-emerald-800 text-white font-semibold py-3 px-4 rounded-lg hover:bg-emerald-900 transition-colors shadow-xs disabled:opacity-50 cursor-pointer text-sm mt-4"
+            className="w-full bg-[#143628] text-white font-semibold py-3 px-4 rounded-lg hover:bg-[#0e271d] transition-colors shadow-xs disabled:opacity-50 cursor-pointer text-sm mt-4"
           >
             {loading ? "Sedang Mendaftarkan..." : "Daftar Akun Baru"}
           </button>
@@ -368,7 +368,7 @@ export default function RegisterPage() {
 
         <div className="pt-2 text-center text-xs sm:text-sm text-gray-600 border-t border-gray-100">
           Sudah memiliki akun?{" "}
-          <Link href="/login" className="text-emerald-800 font-semibold hover:underline">
+          <Link href="/login" className="text-[#143628] font-semibold hover:underline">
             Masuk di sini
           </Link>
         </div>

@@ -89,7 +89,7 @@ export default function ConfirmDialog({
           className={`px-3.5 py-1.5 text-xs font-medium text-white rounded-md transition cursor-pointer disabled:opacity-50 ${
             isDanger
               ? "bg-rose-600 hover:bg-rose-700"
-              : "bg-emerald-600 hover:bg-emerald-700"
+              : "bg-[#143628] hover:bg-[#0e271d]"
           }`}
         >
           {isLoading ? "Memproses..." : confirmText}

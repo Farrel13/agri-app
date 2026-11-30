@@ -46,8 +46,8 @@ export default function Navbar() {
             )}
           </button>
 
-          <Link href="/" className="font-extrabold text-emerald-800 text-lg flex items-center gap-2 tracking-tight">
-            <span className="w-8 h-8 rounded-lg bg-emerald-800 text-white flex items-center justify-center text-sm shadow-xs">
+          <Link href="/" className="font-extrabold text-[#143628] text-lg flex items-center gap-2 tracking-tight">
+            <span className="w-8 h-8 rounded-lg bg-[#143628] text-white flex items-center justify-center text-sm shadow-xs">
               🌾
             </span>
             <span>AgriApp</span>
@@ -60,7 +60,7 @@ export default function Navbar() {
                 href="/restoran"
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname === "/restoran"
-                    ? "bg-emerald-50 text-emerald-800 font-bold border border-emerald-200"
+                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
                     : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                 }`}
               >
@@ -70,7 +70,7 @@ export default function Navbar() {
                 href="/restoran/pesanan"
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname === "/restoran/pesanan"
-                    ? "bg-emerald-50 text-emerald-800 font-bold border border-emerald-200"
+                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
                     : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                 }`}
               >
@@ -86,7 +86,7 @@ export default function Navbar() {
                 href="/hub"
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname === "/hub"
-                    ? "bg-emerald-50 text-emerald-800 font-bold border border-emerald-200"
+                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
                     : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                 }`}
               >
@@ -96,7 +96,7 @@ export default function Navbar() {
                 href="/hub/pesanan"
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname === "/hub/pesanan"
-                    ? "bg-emerald-50 text-emerald-800 font-bold border border-emerald-200"
+                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
                     : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                 }`}
               >
@@ -112,7 +112,7 @@ export default function Navbar() {
                 href="/petani"
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname === "/petani"
-                    ? "bg-emerald-50 text-emerald-800 font-bold border border-emerald-200"
+                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
                     : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                 }`}
               >
@@ -120,7 +120,7 @@ export default function Navbar() {
               </Link>
               <Link
                 href="/petani/tambah"
-                className="bg-emerald-800 text-white px-3 py-1.5 rounded-lg hover:bg-emerald-900 transition font-medium shadow-xs flex items-center gap-1"
+                className="bg-[#143628] text-white px-3 py-1.5 rounded-lg hover:bg-[#0e271d] transition font-medium shadow-xs flex items-center gap-1"
               >
                 <span>+</span> Upload Panen
               </Link>
@@ -134,7 +134,7 @@ export default function Navbar() {
                 href="/admin"
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname === "/admin"
-                    ? "bg-emerald-50 text-emerald-800 font-bold border border-emerald-200"
+                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
                     : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                 }`}
               >
@@ -155,7 +155,7 @@ export default function Navbar() {
               {username}
             </span>
             <span className="text-gray-400 font-light">/</span>
-            <span className="font-bold text-emerald-800 uppercase text-[11px] tracking-wide">
+            <span className="font-bold text-[#143628] uppercase text-[11px] tracking-wide">
               {role}
             </span>
           </div>
@@ -175,7 +175,7 @@ export default function Navbar() {
         <div className="sm:hidden border-t border-gray-100 bg-white px-4 py-3 space-y-2 animate-in slide-in-from-top-1">
           <div className="text-[11px] text-gray-500 font-medium px-2 py-1.5 bg-gray-50 rounded-lg border border-gray-100 flex justify-between items-center">
             <span>Masuk: <strong className="text-gray-800">{username}</strong></span>
-            <span className="bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded text-[10px]">{role}</span>
+            <span className="bg-lime-100 text-[#143628] font-bold px-1.5 py-0.5 rounded text-[10px]">{role}</span>
           </div>
 
           {role === "RESTAURANT" && (
@@ -184,7 +184,7 @@ export default function Navbar() {
                 href="/restoran"
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                   pathname === "/restoran"
-                    ? "bg-emerald-50 text-emerald-800 font-bold border border-emerald-200"
+                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
                     : "text-gray-600 hover:bg-gray-50"
                 }`}
               >
@@ -194,7 +194,7 @@ export default function Navbar() {
                 href="/restoran/pesanan"
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                   pathname === "/restoran/pesanan"
-                    ? "bg-emerald-50 text-emerald-800 font-bold border border-emerald-200"
+                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
                     : "text-gray-600 hover:bg-gray-50"
                 }`}
               >
@@ -209,7 +209,7 @@ export default function Navbar() {
                 href="/hub"
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                   pathname === "/hub"
-                    ? "bg-emerald-50 text-emerald-800 font-bold border border-emerald-200"
+                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
                     : "text-gray-600 hover:bg-gray-50"
                 }`}
               >
@@ -219,7 +219,7 @@ export default function Navbar() {
                 href="/hub/pesanan"
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                   pathname === "/hub/pesanan"
-                    ? "bg-emerald-50 text-emerald-800 font-bold border border-emerald-200"
+                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
                     : "text-gray-600 hover:bg-gray-50"
                 }`}
               >
@@ -234,7 +234,7 @@ export default function Navbar() {
                 href="/petani"
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                   pathname === "/petani"
-                    ? "bg-emerald-50 text-emerald-800 font-bold border border-emerald-200"
+                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
                     : "text-gray-600 hover:bg-gray-50"
                 }`}
               >
@@ -242,7 +242,7 @@ export default function Navbar() {
               </Link>
               <Link
                 href="/petani/tambah"
-                className="bg-emerald-800 text-white px-3 py-2 rounded-lg font-semibold text-xs shadow-xs text-center"
+                className="bg-[#143628] text-white px-3 py-2 rounded-lg font-semibold text-xs shadow-xs text-center"
               >
                 + Upload Panen Baru
               </Link>
@@ -255,7 +255,7 @@ export default function Navbar() {
                 href="/admin"
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                   pathname === "/admin"
-                    ? "bg-emerald-50 text-emerald-800 font-bold border border-emerald-200"
+                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
                     : "text-gray-600 hover:bg-gray-50"
                 }`}
               >

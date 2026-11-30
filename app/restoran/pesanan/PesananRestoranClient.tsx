@@ -256,7 +256,7 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
 
         <Link
           href="/restoran"
-          className="px-4 py-2 bg-emerald-600 text-white font-medium rounded-md text-xs hover:bg-emerald-700"
+          className="px-4 py-2 bg-[#143628] text-white font-medium rounded-md text-xs hover:bg-[#0e271d]"
         >
           Kembali Belanja
         </Link>
@@ -266,7 +266,7 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
         <div
           className={`p-3.5 rounded-md text-xs font-medium border flex items-center justify-between gap-3 animate-in fade-in duration-150 ${
             msg.success
-              ? "bg-emerald-50/70 text-emerald-800 border-emerald-200"
+              ? "bg-lime-50/70 text-[#143628] border-lime-300"
               : "bg-rose-50/70 text-rose-800 border-rose-200"
           }`}
         >
@@ -331,7 +331,7 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
                             setPaymentMethod("QRIS");
                           }
                         }}
-                        className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-md text-xs cursor-pointer"
+                        className="px-4 py-1.5 bg-[#143628] hover:bg-[#0e271d] text-white font-medium rounded-md text-xs cursor-pointer"
                       >
                         Bayar Sekarang
                       </button>
@@ -427,7 +427,7 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
                     <span>
                       Ongkir: Rp {ord.deliveryFee.toLocaleString("id-ID")} | Total:{" "}
                     </span>
-                    <strong className="text-sm text-emerald-700 font-bold">
+                    <strong className="text-sm text-[#143628] font-bold">
                       Rp {ord.finalAmount.toLocaleString("id-ID")}
                     </strong>
                   </div>
@@ -435,7 +435,7 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
                   {isDelivering && (
                     <button
                       onClick={() => setCompletingOrder(ord)}
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-md text-xs cursor-pointer"
+                      className="px-4 py-2 bg-[#143628] hover:bg-[#0e271d] text-white font-medium rounded-md text-xs cursor-pointer"
                     >
                       Konfirmasi Barang Diterima
                     </button>
@@ -479,7 +479,7 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
               </div>
               <div className="flex justify-between text-slate-900 font-bold text-sm pt-2 border-t border-gray-200">
                 <span>Total Tagihan:</span>
-                <span className="text-emerald-700">Rp {payingOrder.finalAmount.toLocaleString("id-ID")}</span>
+                <span className="text-[#143628]">Rp {payingOrder.finalAmount.toLocaleString("id-ID")}</span>
               </div>
             </div>
 
@@ -494,7 +494,7 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
                     onClick={() => setPaymentMethod(m)}
                     className={`py-2 rounded-md font-medium border text-center ${
                       paymentMethod === m
-                        ? "bg-white border-emerald-600 text-emerald-700"
+                        ? "bg-white border-[#143628] text-[#143628]"
                         : "bg-white border-gray-200 text-slate-600"
                     }`}
                   >
@@ -543,7 +543,7 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
                 type="button"
                 onClick={handlePayOrder}
                 disabled={isProcessingPayment}
-                className="flex-2 py-2 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-md disabled:opacity-50"
+                className="flex-2 py-2 text-xs font-medium text-white bg-[#143628] hover:bg-[#0e271d] rounded-md disabled:opacity-50"
               >
                 {isProcessingPayment ? "Memverifikasi..." : "Simulasi Bayar Berhasil (Sandbox)"}
               </button>
@@ -652,7 +652,7 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
               </p>
               <p className="text-sm font-bold text-slate-900 pt-2 border-t border-gray-200">
                 Total Tagihan:{" "}
-                <span className="text-emerald-700">
+                <span className="text-[#143628]">
                   Rp {invoiceOrder.finalAmount.toLocaleString("id-ID")}
                 </span>
               </p>
@@ -715,7 +715,7 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
                   value={receiveNotes}
                   onChange={(e) => setReceiveNotes(e.target.value)}
                   placeholder="Bahan diterima dalam keadaan segar dan lengkap."
-                  className="w-full border border-gray-300 rounded-md p-2.5 text-xs outline-none focus:border-emerald-500 h-20"
+                  className="w-full border border-gray-300 rounded-md p-2.5 text-xs outline-none focus:border-[#143628] h-20"
                 />
               </div>
 
@@ -730,7 +730,7 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
                 <button
                   type="submit"
                   disabled={submittingComplete || compressing}
-                  className="flex-1 py-2 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-md disabled:opacity-50"
+                  className="flex-1 py-2 text-xs font-medium text-white bg-[#143628] hover:bg-[#0e271d] rounded-md disabled:opacity-50"
                 >
                   {submittingComplete ? "Menyimpan..." : "Konfirmasi Selesai"}
                 </button>
@@ -756,7 +756,7 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
 
             <form onSubmit={handleSubmitReview} className="space-y-4">
               <p className="text-xs font-medium text-slate-800">
-                Produk: <span className="text-emerald-700">{reviewingProductName}</span>
+                Produk: <span className="text-[#143628] font-bold">{reviewingProductName}</span>
               </p>
 
               <div>
@@ -783,7 +783,7 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                   placeholder="Tulis ulasan Anda di sini."
-                  className="w-full border border-gray-300 rounded-md p-2.5 text-xs outline-none focus:border-emerald-500 h-20"
+                  className="w-full border border-gray-300 rounded-md p-2.5 text-xs outline-none focus:border-[#143628] h-20"
                 />
               </div>
 
@@ -798,7 +798,7 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
                 <button
                   type="submit"
                   disabled={isSubmittingReview}
-                  className="flex-1 py-2 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-md disabled:opacity-50"
+                  className="flex-1 py-2 text-xs font-medium text-white bg-[#143628] hover:bg-[#0e271d] rounded-md disabled:opacity-50"
                 >
                   {isSubmittingReview ? "Mengirim..." : "Kirim Ulasan"}
                 </button>

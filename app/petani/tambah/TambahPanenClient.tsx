@@ -89,7 +89,7 @@ export default function TambahPanenClient() {
               name="name"
               required
               placeholder="Contoh: Wortel Organik"
-              className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-emerald-500 text-gray-900 bg-white"
+              className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628] text-gray-900 bg-white"
             />
           </div>
 
@@ -104,7 +104,7 @@ export default function TambahPanenClient() {
                 required
                 min="1"
                 placeholder="Contoh: 100"
-                className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-emerald-500 text-gray-900 bg-white"
+                className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628] text-gray-900 bg-white"
               />
             </div>
             <div>
@@ -113,7 +113,7 @@ export default function TambahPanenClient() {
               </label>
               <select
                 name="unit"
-                className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-emerald-500 text-gray-900 bg-white"
+                className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628] text-gray-900 bg-white"
               >
                 <option value="kg">Kilogram (kg)</option>
                 <option value="ikat">Ikat</option>
@@ -134,7 +134,7 @@ export default function TambahPanenClient() {
                 required
                 min="100"
                 placeholder="Contoh: 15000"
-                className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-emerald-500 text-gray-900 bg-white"
+                className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628] text-gray-900 bg-white"
               />
             </div>
             <div>
@@ -147,7 +147,7 @@ export default function TambahPanenClient() {
                 required
                 min="0"
                 placeholder="cth: 10000 (bibit/pupuk)"
-                className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-emerald-500 text-gray-900 bg-white"
+                className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628] text-gray-900 bg-white"
               />
             </div>
           </div>
@@ -194,7 +194,7 @@ export default function TambahPanenClient() {
           <button
             type="submit"
             disabled={loading || compressing}
-            className="w-full bg-emerald-600 text-white font-medium py-2 rounded-md mt-2 hover:bg-emerald-700 transition disabled:opacity-50 cursor-pointer text-xs"
+            className="w-full bg-[#143628] text-white font-medium py-2 rounded-md mt-2 hover:bg-[#0e271d] transition disabled:opacity-50 cursor-pointer text-xs"
           >
             {loading ? "Menyimpan..." : compressing ? "Mengompres..." : "Simpan dan Ajukan ke Hub"}
           </button>

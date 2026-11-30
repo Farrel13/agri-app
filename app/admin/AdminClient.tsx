@@ -310,8 +310,8 @@ export default function AdminClient({
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-lime-50 text-[#143628] border border-lime-300">
+            <span className="w-2 h-2 rounded-full bg-[#84cc16] animate-pulse"></span>
             WAF & Server Online
           </span>
         </div>
@@ -321,7 +321,7 @@ export default function AdminClient({
         <div
           className={`p-3.5 rounded-md text-xs font-medium border flex items-center justify-between gap-3 animate-in fade-in duration-150 ${
             msg.success
-              ? "bg-emerald-50/70 text-emerald-800 border-emerald-200"
+              ? "bg-lime-50/70 text-[#143628] border-lime-300"
               : "bg-rose-50/70 text-rose-800 border-rose-200"
           }`}
         >
@@ -355,9 +355,9 @@ export default function AdminClient({
           <span className="text-xs font-medium text-gray-500 block">Restoran Mitra</span>
           <p className="text-lg font-bold text-gray-900 mt-1">{stats.restaurantCount}</p>
         </div>
-        <div className="bg-white p-3.5 rounded-md border border-gray-200 border-l-4 border-l-emerald-500 col-span-2 lg:col-span-1">
+        <div className="bg-white p-3.5 rounded-md border border-gray-200 border-l-4 border-l-[#84cc16] col-span-2 lg:col-span-1">
           <span className="text-xs font-medium text-gray-500 block">Perputaran GMV</span>
-          <p className="text-base font-bold text-emerald-600 mt-1">
+          <p className="text-base font-bold text-[#143628] mt-1">
             Rp {stats.totalGMV.toLocaleString("id-ID")}
           </p>
         </div>
@@ -369,7 +369,7 @@ export default function AdminClient({
           onClick={() => setActiveTab("USERS")}
           className={`py-2.5 px-4 font-medium text-xs border-b-2 transition whitespace-nowrap cursor-pointer ${
             activeTab === "USERS"
-              ? "border-emerald-600 text-emerald-700 font-bold"
+              ? "border-[#143628] text-[#143628] font-bold"
               : "border-transparent text-gray-500 hover:text-gray-700"
           }`}
         >
@@ -379,7 +379,7 @@ export default function AdminClient({
           onClick={() => setActiveTab("ORDERS")}
           className={`py-2.5 px-4 font-medium text-xs border-b-2 transition whitespace-nowrap cursor-pointer ${
             activeTab === "ORDERS"
-              ? "border-emerald-600 text-emerald-700 font-bold"
+              ? "border-[#143628] text-[#143628] font-bold"
               : "border-transparent text-gray-500 hover:text-gray-700"
           }`}
         >
@@ -392,7 +392,7 @@ export default function AdminClient({
           }}
           className={`py-2.5 px-4 font-medium text-xs border-b-2 transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
             activeTab === "WAF"
-              ? "border-emerald-600 text-emerald-700 font-bold"
+              ? "border-[#143628] text-[#143628] font-bold"
               : "border-transparent text-gray-500 hover:text-gray-700"
           }`}
         >
@@ -408,7 +408,7 @@ export default function AdminClient({
           }}
           className={`py-2.5 px-4 font-medium text-xs border-b-2 transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
             activeTab === "SERVER"
-              ? "border-emerald-600 text-emerald-700 font-bold"
+              ? "border-[#143628] text-[#143628] font-bold"
               : "border-transparent text-gray-500 hover:text-gray-700"
           }`}
         >
@@ -430,7 +430,7 @@ export default function AdminClient({
               placeholder="Cari user (nama, username, email)..."
               value={searchUser}
               onChange={(e) => setSearchUser(e.target.value)}
-              className="w-full max-w-sm border border-gray-300 rounded-md px-3 py-2 text-xs outline-none focus:border-emerald-500"
+              className="w-full max-w-sm border border-gray-300 rounded-md px-3 py-2 text-xs outline-none focus:border-[#143628]"
             />
           </div>
 
@@ -458,7 +458,7 @@ export default function AdminClient({
                         value={u.role}
                         disabled={loading}
                         onChange={(e) => handleRoleChange(u.id, e.target.value as Role)}
-                        className="text-xs font-medium rounded-md px-2 py-1 border border-gray-300 outline-none bg-white text-gray-700 focus:border-emerald-500 cursor-pointer"
+                        className="text-xs font-medium rounded-md px-2 py-1 border border-gray-300 outline-none bg-white text-gray-700 focus:border-[#143628] cursor-pointer"
                       >
                         <option value="PETANI">PETANI</option>
                         <option value="HUB">HUB</option>
@@ -549,8 +549,8 @@ export default function AdminClient({
             <div className="bg-white p-3.5 rounded-md border border-gray-200">
               <span className="text-xs font-medium text-gray-500 block">Status Mesin WAF</span>
               <div className="flex items-center gap-1.5 mt-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span className="text-xs font-bold text-emerald-700">PROTEKSI AKTIF</span>
+                <span className="w-2.5 h-2.5 rounded-full bg-[#84cc16] animate-pulse"></span>
+                <span className="text-xs font-bold text-[#143628]">PROTEKSI AKTIF</span>
               </div>
               <span className="text-[11px] text-gray-400">Inspeksi Lapis Middleware & API</span>
             </div>
@@ -559,7 +559,7 @@ export default function AdminClient({
               <p className="text-xs font-semibold text-gray-800 mt-1">
                 SQLi, XSS, Path Traversal, SSRF, Magic Bytes, Rate Limiter
               </p>
-              <span className="text-[11px] text-emerald-600">OWASP Top 10 Terlindungi</span>
+              <span className="text-[11px] text-[#143628] font-semibold">OWASP Top 10 Terlindungi</span>
             </div>
           </div>
 
@@ -646,7 +646,7 @@ export default function AdminClient({
                       fetchWafLogs(wafSeverityFilter, wafSearch);
                     }
                   }}
-                  className="border border-gray-300 rounded-md px-3 py-1.5 text-xs outline-none focus:border-emerald-500 w-full sm:w-64"
+                  className="border border-gray-300 rounded-md px-3 py-1.5 text-xs outline-none focus:border-[#143628] w-full sm:w-64"
                 />
 
                 <select
@@ -655,7 +655,7 @@ export default function AdminClient({
                     setWafSeverityFilter(e.target.value);
                     fetchWafLogs(e.target.value, wafSearch);
                   }}
-                  className="border border-gray-300 rounded-md px-2.5 py-1.5 text-xs outline-none bg-white text-gray-700 focus:border-emerald-500 cursor-pointer"
+                  className="border border-gray-300 rounded-md px-2.5 py-1.5 text-xs outline-none bg-white text-gray-700 focus:border-[#143628] cursor-pointer"
                 >
                   <option value="ALL">Semua Severity</option>
                   <option value="CRITICAL">CRITICAL</option>
@@ -741,7 +741,7 @@ export default function AdminClient({
                             <button
                               type="button"
                               onClick={() => setSelectedMetaLog(log)}
-                              className="text-emerald-600 hover:text-emerald-700 font-medium text-[11px] underline cursor-pointer"
+                              className="text-[#143628] hover:text-[#0e271d] font-semibold text-[11px] underline cursor-pointer"
                             >
                               Detail Payload
                             </button>
@@ -769,7 +769,7 @@ export default function AdminClient({
             <div className="bg-white p-3.5 rounded-md border border-gray-200">
               <span className="text-xs font-medium text-gray-500 block">Status Runtime Server</span>
               <div className="flex items-center gap-1.5 mt-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <span className="w-2.5 h-2.5 rounded-full bg-[#84cc16]"></span>
                 <span className="text-sm font-bold text-gray-900">
                   {metrics.server.environment.toUpperCase()}
                 </span>
@@ -782,10 +782,10 @@ export default function AdminClient({
             <div className="bg-white p-3.5 rounded-md border border-gray-200">
               <span className="text-xs font-medium text-gray-500 block">Basis Data PostgreSQL</span>
               <div className="flex items-center justify-between mt-1">
-                <span className="text-sm font-bold text-emerald-700">
+                <span className="text-sm font-bold text-[#143628]">
                   {metrics.database.status}
                 </span>
-                <span className="text-xs font-mono bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded border border-emerald-200">
+                <span className="text-xs font-mono bg-lime-50 text-[#143628] px-2 py-0.5 rounded border border-lime-200 font-bold">
                   {metrics.database.latencyMs} ms
                 </span>
               </div>
@@ -797,7 +797,7 @@ export default function AdminClient({
               <p className="text-xs font-bold text-gray-800 mt-1">
                 {metrics.rateLimiter.backend}
               </p>
-              <span className="text-[11px] text-emerald-600">
+              <span className="text-[11px] text-[#143628] font-semibold">
                 Status: {metrics.rateLimiter.status}
               </span>
             </div>
@@ -828,7 +828,7 @@ export default function AdminClient({
                   type="button"
                   onClick={handleManualCron}
                   disabled={loading}
-                  className="px-3 py-1.5 text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-md transition shadow-sm cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-medium bg-[#143628] hover:bg-[#0e271d] text-white rounded-md transition shadow-sm cursor-pointer"
                 >
                   🧹 Jalankan Cron Cleanup Manual
                 </button>
@@ -855,7 +855,7 @@ export default function AdminClient({
                     fetchServerLogsAndMetrics(serverSearch);
                   }
                 }}
-                className="border border-gray-300 rounded-md px-3 py-1.5 text-xs outline-none focus:border-emerald-500 w-full max-w-sm"
+                className="border border-gray-300 rounded-md px-3 py-1.5 text-xs outline-none focus:border-[#143628] w-full max-w-sm"
               />
               <button
                 type="button"
@@ -931,7 +931,7 @@ export default function AdminClient({
                             <button
                               type="button"
                               onClick={() => setSelectedMetaLog(log)}
-                              className="text-emerald-600 hover:text-emerald-700 font-medium text-[11px] underline cursor-pointer"
+                              className="text-[#143628] hover:text-[#0e271d] font-semibold text-[11px] underline cursor-pointer"
                             >
                               Metadata
                             </button>
@@ -1013,7 +1013,7 @@ export default function AdminClient({
 
               <div>
                 <span className="font-semibold text-gray-700">Raw Metadata / Sanitized Payload:</span>
-                <pre className="bg-slate-900 text-emerald-400 p-3 rounded text-[11px] font-mono overflow-x-auto max-h-56 mt-1">
+                <pre className="bg-slate-900 text-lime-400 p-3 rounded text-[11px] font-mono overflow-x-auto max-h-56 mt-1">
                   {JSON.stringify(selectedMetaLog.metadata, null, 2)}
                 </pre>
               </div>

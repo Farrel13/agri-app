@@ -212,13 +212,13 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#F8FAFC]">
       {/* Toast / Feedback Notifikasi */}
       {message && (
         <div
           className={`fixed top-4 right-4 z-50 rounded-xl shadow-lg px-4 py-3 text-sm font-medium flex items-center gap-3 min-w-64 ${
             message.type === "success"
-              ? "bg-emerald-600 text-white"
+              ? "bg-[#143628] text-white"
               : "bg-rose-600 text-white"
           }`}
         >
@@ -300,7 +300,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                 placeholder="Cari nama bahan, toko hub, atau petani..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm w-full focus:outline-none focus:ring-2 focus:ring-emerald-700/20 focus:border-emerald-700 shadow-2xs transition"
+                className="pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm w-full focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs transition"
               />
               {searchQuery && (
                 <button
@@ -354,7 +354,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                             unoptimized
                           />
                         ) : (
-                          <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-gradient-to-br from-emerald-50/50 to-gray-50 text-gray-400">
+                          <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-linear-to-br from-lime-50/50 to-gray-50 text-gray-400">
                             <span className="text-2xl">🌱</span>
                             <span className="text-[11px] font-medium text-gray-500">Belum ada foto</span>
                           </div>
@@ -368,7 +368,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                         )}
 
                         {/* Badge lokasi Hub (overlay kanan atas) */}
-                        <span className="absolute top-2.5 right-2.5 bg-emerald-800/90 backdrop-blur-xs text-white text-[10px] px-2 py-0.5 rounded-full font-semibold shadow-2xs z-10">
+                        <span className="absolute top-2.5 right-2.5 bg-[#143628]/90 backdrop-blur-xs text-white text-[10px] px-2 py-0.5 rounded-full font-semibold shadow-2xs z-10">
                           {p.verifiedBy?.name ? `Sentra Hub ${p.verifiedBy.name}` : "Mitra Hub Mitra"}
                         </span>
                       </div>
@@ -393,7 +393,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
 
                           {/* Baris Harga Tebal & Hijau Tua */}
                           <div className="mt-2.5 flex items-baseline gap-1">
-                            <span className="text-lg font-extrabold text-emerald-800">
+                            <span className="text-lg font-extrabold text-[#143628]">
                               Rp {(p.priceHub || 0).toLocaleString("id-ID")}
                             </span>
                             <span className="text-xs font-medium text-gray-500">/ {p.unit}</span>
@@ -401,7 +401,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
 
                           {/* Meta: Nama Petani & Sisa Stok */}
                           <div className="mt-1.5 flex justify-between items-center text-xs text-gray-500 border-t border-gray-100 pt-2">
-                            <span className="truncate max-w-[130px]" title={p.user?.name || "Petani"}>
+                            <span className="truncate max-w-32.5" title={p.user?.name || "Petani"}>
                               Petani: <strong className="text-gray-700">{p.user?.name || "Petani"}</strong>
                             </span>
                             <span className="shrink-0 bg-gray-100 text-gray-700 px-1.5 py-0.5 rounded text-[11px] font-semibold">
@@ -421,7 +421,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                         <button
                           type="button"
                           onClick={() => addToCart(p)}
-                          className="w-full py-2.5 rounded-xl text-xs font-bold transition bg-emerald-800 hover:bg-emerald-900 text-white cursor-pointer shadow-xs active:scale-[0.99] mt-3"
+                          className="w-full py-2.5 rounded-xl text-xs font-bold transition bg-[#143628] hover:bg-[#0e271d] text-white cursor-pointer shadow-xs active:scale-[0.99] mt-3"
                         >
                           + Tambah ke Keranjang
                         </button>
@@ -442,7 +442,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                   <span className="text-base">🛒</span>
                   <span className="font-bold text-gray-900 text-sm">Keranjang Pesanan</span>
                 </div>
-                <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full">
+                <span className="bg-lime-100 text-[#143628] text-xs font-bold px-2.5 py-0.5 rounded-full">
                   {cart.length} item
                 </span>
               </div>
@@ -454,7 +454,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                     🧺
                   </div>
                   <p className="text-xs font-semibold text-gray-700">Belum ada item di keranjang</p>
-                  <p className="text-[11px] text-gray-400 max-w-[200px] mx-auto">
+                  <p className="text-[11px] text-gray-400 max-w-50 mx-auto">
                     Pilih bahan pangan segar di katalog sebelah kiri untuk mulai memesan.
                   </p>
                 </div>
@@ -483,7 +483,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                             <p className="text-sm font-medium text-gray-800 truncate">
                               {item.product.name}
                             </p>
-                            <p className="text-xs text-emerald-600 font-semibold">
+                            <p className="text-xs text-[#143628] font-semibold">
                               Rp {((item.product.priceHub || 0) * item.quantity).toLocaleString("id-ID")}
                             </p>
                           </div>
@@ -500,7 +500,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                                   item.product.stock
                                 )
                               }
-                              className="w-12 text-center text-xs border border-gray-200 rounded-lg p-1 focus:outline-none focus:border-emerald-400"
+                              className="w-12 text-center text-xs border border-gray-200 rounded-lg p-1 focus:outline-none focus:border-[#143628]"
                             />
                             <button
                               onClick={() => removeFromCart(item.product.id)}
@@ -526,7 +526,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                       <button
                         type="button"
                         onClick={() => setShowAddressModal(true)}
-                        className="text-xs text-emerald-600 hover:underline"
+                        className="text-xs text-[#143628] font-semibold hover:underline"
                       >
                         + Tambah Alamat
                       </button>
@@ -535,7 +535,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                       <button
                         type="button"
                         onClick={() => setShowAddressModal(true)}
-                        className="w-full text-xs text-center p-2.5 border border-dashed border-gray-300 rounded-xl text-emerald-600 bg-white font-medium hover:bg-emerald-50 transition"
+                        className="w-full text-xs text-center p-2.5 border border-dashed border-gray-300 rounded-xl text-[#143628] bg-white font-medium hover:bg-lime-50 transition"
                       >
                         + Tambah Alamat
                       </button>
@@ -543,7 +543,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                       <select
                         value={selectedAddressId}
                         onChange={(e) => setSelectedAddressId(e.target.value)}
-                        className="w-full border border-gray-200 rounded-xl p-2 text-xs bg-white focus:outline-none focus:border-emerald-400"
+                        className="w-full border border-gray-200 rounded-xl p-2 text-xs bg-white focus:outline-none focus:border-[#143628]"
                       >
                         {addresses.map((a) => (
                           <option key={a.id} value={a.id}>
@@ -567,7 +567,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                           onClick={() => setPaymentMethod(m)}
                           className={`py-2 rounded-xl text-xs font-semibold transition text-center ${
                             paymentMethod === m
-                              ? "bg-emerald-600 text-white"
+                              ? "bg-[#143628] text-white"
                               : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                           }`}
                         >
@@ -590,7 +590,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                     <hr className="border-gray-100 my-1" />
                     <div className="flex justify-between font-bold text-base">
                       <span className="text-gray-900">Total</span>
-                      <span className="text-emerald-600">
+                      <span className="text-[#143628]">
                         Rp {grandTotal.toLocaleString("id-ID")}
                       </span>
                     </div>
@@ -600,7 +600,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                   <button
                     onClick={handleCheckout}
                     disabled={loading}
-                    className="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl font-bold text-sm transition shadow-xs disabled:opacity-50 cursor-pointer"
+                    className="w-full py-3 bg-[#143628] hover:bg-[#0e271d] text-white rounded-xl font-bold text-sm transition shadow-xs disabled:opacity-50 cursor-pointer"
                   >
                     {loading ? "Membuat Pesanan..." : "Pesan dan Lanjut Pembayaran"}
                   </button>
@@ -635,7 +635,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                   name="label"
                   required
                   placeholder="cth: Dapur Cabang Kemang"
-                  className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-emerald-400"
+                  className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-[#143628]"
                 />
               </div>
 
@@ -648,7 +648,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                     name="recipientName"
                     required
                     placeholder="Chef / Manager"
-                    className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-emerald-400"
+                    className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-[#143628]"
                   />
                 </div>
                 <div>
@@ -658,7 +658,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                     name="phoneNumber"
                     required
                     placeholder="08123456789"
-                    className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-emerald-400"
+                    className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-[#143628]"
                   />
                 </div>
               </div>
@@ -671,7 +671,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                   name="street"
                   required
                   placeholder="Jl. Raya Kemang No. 18"
-                  className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-emerald-400"
+                  className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-[#143628]"
                 />
               </div>
 
@@ -684,7 +684,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                     name="city"
                     required
                     placeholder="Jakarta Selatan"
-                    className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-emerald-400"
+                    className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-[#143628]"
                   />
                 </div>
                 <div>
@@ -694,7 +694,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                     name="province"
                     required
                     defaultValue="DKI Jakarta"
-                    className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-emerald-400"
+                    className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-[#143628]"
                   />
                 </div>
               </div>
@@ -711,7 +711,7 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                 <button
                   type="submit"
                   disabled={savingAddress}
-                  className="flex-1 py-2 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl disabled:opacity-50 transition"
+                  className="flex-1 py-2 text-xs font-medium text-white bg-[#143628] hover:bg-[#0e271d] rounded-xl disabled:opacity-50 transition"
                 >
                   {savingAddress ? "Menyimpan..." : "Simpan Alamat"}
                 </button>

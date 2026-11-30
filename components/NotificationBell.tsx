@@ -94,7 +94,7 @@ export default function NotificationBell() {
         popoverTarget="notification-popover"
         onClick={fetchNotifs}
         aria-label="Notifikasi"
-        className="notif-trigger relative p-2 rounded-md text-gray-600 hover:text-emerald-600 hover:bg-gray-100 transition cursor-pointer"
+        className="notif-trigger relative p-2 rounded-md text-gray-600 hover:text-[#143628] hover:bg-gray-100 transition cursor-pointer"
       >
         <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
           <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zm0 16a2 2 0 01-2-2h4a2 2 0 01-2 2z" />
@@ -125,7 +125,7 @@ export default function NotificationBell() {
             <button
               type="button"
               onClick={handleMarkAll}
-              className="text-xs text-emerald-600 hover:text-emerald-700 font-medium cursor-pointer"
+              className="text-xs text-[#143628] hover:underline font-medium cursor-pointer"
             >
               Tandai semua dibaca
             </button>
@@ -155,7 +155,7 @@ export default function NotificationBell() {
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-medium text-gray-900 truncate">{notif.title}</p>
                     {!notif.isRead && (
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0 ml-2" />
+                      <span className="w-2 h-2 rounded-full bg-[#84cc16] shrink-0 ml-2" />
                     )}
                   </div>
                   <p className="text-xs text-gray-500 line-clamp-2 mt-0.5">{notif.message}</p>
