@@ -278,6 +278,15 @@ export async function middleware(req: NextRequest) {
 
   const role = token?.role;
 
+  // Sanitasi URL /login jika terdapat query parameter kredensial (username/password)
+  if (url === "/login") {
+    const searchParams = req.nextUrl.searchParams;
+    if (searchParams.has("username") || searchParams.has("password")) {
+      const callbackUrl = searchParams.get("callbackUrl");
+      return createRedirect(callbackUrl ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/login");
+    }
+  }
+
   // 1. Jika belum login dan mencoba mengakses protected routes
   const isProtected =
     matchRoutePrefix(url, "/petani") ||

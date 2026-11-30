@@ -29,6 +29,20 @@ export default function LoginPage() {
     return null;
   };
 
+  // Bersihkan parameter sensitif di URL jika terbawa dari riwayat/cache peramban
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has("username") || params.has("password")) {
+        params.delete("username");
+        params.delete("password");
+        const newSearch = params.toString();
+        const cleanUrl = window.location.pathname + (newSearch ? `?${newSearch}` : "");
+        window.history.replaceState(null, "", cleanUrl);
+      }
+    }
+  }, []);
+
   // Jika sudah terotentikasi, otomatis alihkan ke halaman callbackUrl atau dashboard role
   useEffect(() => {
     if (status === "authenticated" && session) {
@@ -141,14 +155,13 @@ export default function LoginPage() {
             </div>
           )}
 
-          <form method="POST" onSubmit={handleLogin} className="space-y-4">
+          <form method="POST" action="#" onSubmit={handleLogin} className="space-y-4">
             <div>
               <label htmlFor="username" className="block text-xs font-semibold text-gray-700 mb-1.5">
                 Username
               </label>
               <input
                 id="username"
-                name="username"
                 type="text"
                 autoComplete="username"
                 spellCheck={false}
@@ -168,7 +181,6 @@ export default function LoginPage() {
               <div className="relative">
                 <input
                   id="password"
-                  name="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
                   required
