@@ -112,7 +112,7 @@ export default function RegisterPage() {
           </div>
         )}
 
-        <form method="POST" onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-6">
           {/* Honeypot Field (Anti-Bot) */}
           <div
             aria-hidden="true"
@@ -358,7 +358,8 @@ export default function RegisterPage() {
           </div>
 
           <button
-            type="submit"
+            type="button"
+            onClick={handleSubmit}
             disabled={loading}
             className="w-full bg-[#143628] text-white font-semibold py-3 px-4 rounded-lg hover:bg-[#0e271d] transition-colors shadow-xs disabled:opacity-50 cursor-pointer text-sm mt-4"
           >

@@ -155,7 +155,7 @@ export default function LoginPage() {
             </div>
           )}
 
-          <form method="POST" action="#" onSubmit={handleLogin} className="space-y-4">
+          <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label htmlFor="username" className="block text-xs font-semibold text-gray-700 mb-1.5">
                 Username
@@ -213,7 +213,8 @@ export default function LoginPage() {
             </div>
 
             <button
-              type="submit"
+              type="button"
+              onClick={handleLogin}
               disabled={loading}
               className="w-full bg-[#143628] text-white font-semibold py-2.5 px-4 rounded-lg hover:bg-[#0e271d] transition-colors shadow-xs disabled:opacity-50 cursor-pointer text-sm mt-2"
             >

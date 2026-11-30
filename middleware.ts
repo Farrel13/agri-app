@@ -278,6 +278,11 @@ export async function middleware(req: NextRequest) {
 
   const role = token?.role;
 
+  // Cegah error 405 Method Not Allowed jika ada native POST langsung ke halaman /register atau /login
+  if (req.method === "POST" && (url === "/register" || url === "/login")) {
+    return createRedirect(url);
+  }
+
   // Sanitasi URL /login jika terdapat query parameter kredensial (username/password)
   if (url === "/login") {
     const searchParams = req.nextUrl.searchParams;
