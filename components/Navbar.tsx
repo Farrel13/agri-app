@@ -47,9 +47,6 @@ export default function Navbar() {
           </button>
 
           <Link href="/" className="font-extrabold text-[#143628] text-lg flex items-center gap-2 tracking-tight">
-            <span className="w-8 h-8 rounded-lg bg-[#143628] text-white flex items-center justify-center text-sm shadow-xs">
-              🌾
-            </span>
             <span>AgriApp</span>
           </Link>
 
