@@ -19,6 +19,8 @@ export interface ExpenseItem {
   amount: number;
   notes: string | null;
   date: Date | string;
+  productId?: string | null;
+  productName?: string | null;
 }
 
 export interface IncomeEventItem {
@@ -35,6 +37,18 @@ export interface IncomeEventItem {
   date: Date | string;
 }
 
+export interface BenchmarkItem {
+  id: string;
+  commodityName: string;
+  category: string;
+  unit: string;
+  priceFarmer: number;
+  priceConsumer: number;
+  source: string;
+  region?: string | null;
+  notes?: string | null;
+}
+
 interface Product {
   id: string;
   name: string;
@@ -42,6 +56,7 @@ interface Product {
   unit: string;
   priceFarmer: number;
   costFarmer?: number;
+  costDetails?: unknown;
   isVerified: boolean;
   imageUrl?: string | null;
   imageExpiresAt?: Date | string | null;
@@ -68,6 +83,7 @@ interface PetaniClientProps {
   };
   expenses: ExpenseItem[];
   incomeEvents: IncomeEventItem[];
+  benchmarkPrices?: BenchmarkItem[];
 }
 
 export default function PetaniClient({
@@ -75,6 +91,7 @@ export default function PetaniClient({
   stats,
   expenses,
   incomeEvents,
+  benchmarkPrices = [],
 }: PetaniClientProps) {
   const [activeTab, setActiveTab] = useState<"PANEN" | "KEUANGAN">("PANEN");
   const [timeFilter, setTimeFilter] = useState<"SEMUA" | "BULAN_INI" | "HARI_INI">("SEMUA");
@@ -107,6 +124,123 @@ export default function PetaniClient({
   const [expenseDate, setExpenseDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [expenseNotes, setExpenseNotes] = useState("");
   const [deleteExpenseTarget, setDeleteExpenseTarget] = useState<ExpenseItem | null>(null);
+
+  // State Kalkulator Kebutuhan Tanaman
+  const [showCalculator, setShowCalculator] = useState(false);
+  const [seedCost, setSeedCost] = useState("");
+  const [fertilizerCost, setFertilizerCost] = useState("");
+  const [pesticideCost, setPesticideCost] = useState("");
+  const [laborCost, setLaborCost] = useState("");
+  const [otherCost, setOtherCost] = useState("");
+  const [calculatedDetails, setCalculatedDetails] = useState<{
+    seedCost: number;
+    fertilizerCost: number;
+    pesticideCost: number;
+    laborCost: number;
+    otherCost: number;
+    totalCropCost: number;
+    costPerUnit: number;
+  } | null>(null);
+
+  // Relasi Pengeluaran ke Produk
+  const [expenseProductId, setExpenseProductId] = useState<string>("");
+
+  // Temukan acuan harga pemerintah yang cocok
+  const matchedBenchmark = useMemo(() => {
+    if (!name.trim()) return null;
+    const q = name.toLowerCase().trim();
+    return (
+      benchmarkPrices.find((b) => b.commodityName.toLowerCase() === q) ||
+      benchmarkPrices.find((b) => q.includes(b.commodityName.toLowerCase())) ||
+      benchmarkPrices.find((b) => b.commodityName.toLowerCase().includes(q)) ||
+      null
+    );
+  }, [name, benchmarkPrices]);
+
+  // Kalkulasi total pengeluaran kebutuhan tanaman
+  const cropCostCalc = useMemo(() => {
+    const sCost = Math.max(0, Number(seedCost) || 0);
+    const fCost = Math.max(0, Number(fertilizerCost) || 0);
+    const pCost = Math.max(0, Number(pesticideCost) || 0);
+    const lCost = Math.max(0, Number(laborCost) || 0);
+    const oCost = Math.max(0, Number(otherCost) || 0);
+
+    const totalCropCost = sCost + fCost + pCost + lCost + oCost;
+    const stockQty = Math.max(0, Number(stock) || 0);
+    const costPerUnit = stockQty > 0 ? Math.round(totalCropCost / stockQty) : 0;
+
+    const sellPrice = Math.max(0, Number(priceFarmer) || 0);
+    const totalOmzet = stockQty * sellPrice;
+    const netProfit = totalOmzet - totalCropCost;
+    const profitMargin = totalOmzet > 0 ? Math.round((netProfit / totalOmzet) * 100) : 0;
+
+    return {
+      sCost,
+      fCost,
+      pCost,
+      lCost,
+      oCost,
+      totalCropCost,
+      costPerUnit,
+      totalOmzet,
+      netProfit,
+      profitMargin,
+    };
+  }, [seedCost, fertilizerCost, pesticideCost, laborCost, otherCost, stock, priceFarmer]);
+
+  // Evaluasi harga jual vs acuan BPS/Pemerintah
+  const priceEvaluation = useMemo(() => {
+    if (!matchedBenchmark || !priceFarmer) return null;
+    const userPrice = Number(priceFarmer);
+    const refPrice = matchedBenchmark.priceFarmer;
+    const consumerRef = matchedBenchmark.priceConsumer;
+
+    if (userPrice < refPrice * 0.85) {
+      return {
+        status: "LOW",
+        badge: "Di Bawah Acuan Pemerintah",
+        color: "bg-amber-50 text-amber-800 border-amber-300",
+        message: `Harga jual Anda (Rp ${userPrice.toLocaleString("id-ID")}) jauh di bawah acuan petani ${matchedBenchmark.source} (Rp ${refPrice.toLocaleString("id-ID")}). Pastikan modal tertutup!`,
+      };
+    }
+    if (userPrice > consumerRef) {
+      return {
+        status: "HIGH",
+        badge: "Melebihi Batas Restoran/Konsumen",
+        color: "bg-rose-50 text-rose-800 border-rose-300",
+        message: `Harga Anda (Rp ${userPrice.toLocaleString("id-ID")}) melebihi acuan konsumen/HET (Rp ${consumerRef.toLocaleString("id-ID")}). Toko Hub atau restoran mungkin akan menolak.`,
+      };
+    }
+    return {
+      status: "FAIR",
+      badge: "Harga Wajar & Sesuai Acuan",
+      color: "bg-lime-50 text-[#143628] border-lime-300",
+      message: `Harga Anda kompetitif dan sesuai rentang acuan resmi ${matchedBenchmark.source} (Rp ${refPrice.toLocaleString("id-ID")} - Rp ${consumerRef.toLocaleString("id-ID")}).`,
+    };
+  }, [matchedBenchmark, priceFarmer]);
+
+  const handleApplyCropCalculation = () => {
+    if (cropCostCalc.totalCropCost <= 0) {
+      alert("Masukkan rincian biaya kebutuhan tanaman terlebih dahulu.");
+      return;
+    }
+    if (!stock || Number(stock) <= 0) {
+      alert("Masukkan jumlah stok panen terlebih dahulu agar modal per satuan dapat dihitung.");
+      return;
+    }
+
+    setCostFarmer(cropCostCalc.costPerUnit.toString());
+    setCalculatedDetails({
+      seedCost: cropCostCalc.sCost,
+      fertilizerCost: cropCostCalc.fCost,
+      pesticideCost: cropCostCalc.pCost,
+      laborCost: cropCostCalc.lCost,
+      otherCost: cropCostCalc.oCost,
+      totalCropCost: cropCostCalc.totalCropCost,
+      costPerUnit: cropCostCalc.costPerUnit,
+    });
+    setShowCalculator(false);
+  };
 
   useEffect(() => {
     if (message) {
@@ -165,6 +299,9 @@ export default function PetaniClient({
       if (costFarmer) {
         formData.append("costFarmer", costFarmer);
       }
+      if (calculatedDetails) {
+        formData.append("costDetails", JSON.stringify(calculatedDetails));
+      }
       if (selectedImage) {
         formData.append("image", selectedImage);
       }
@@ -179,6 +316,12 @@ export default function PetaniClient({
         setCostFarmer("");
         setSelectedImage(null);
         setPreviewUrl(null);
+        setCalculatedDetails(null);
+        setSeedCost("");
+        setFertilizerCost("");
+        setPesticideCost("");
+        setLaborCost("");
+        setOtherCost("");
       } else {
         setMessage({ type: "error", text: res.message });
       }
@@ -275,6 +418,7 @@ export default function PetaniClient({
         category: expenseCategory,
         date: expenseDate,
         notes: expenseNotes,
+        productId: expenseProductId || undefined,
       });
 
       if (res.success) {
@@ -283,6 +427,7 @@ export default function PetaniClient({
         setExpenseTitle("");
         setExpenseAmount("");
         setExpenseNotes("");
+        setExpenseProductId("");
       } else {
         setMessage({ type: "error", text: res.message });
       }
@@ -483,6 +628,35 @@ export default function PetaniClient({
                 </p>
               </div>
 
+              {/* Quick Chips Acuan Pemerintah */}
+              {benchmarkPrices.length > 0 && (
+                <div className="space-y-1">
+                  <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">
+                    Pilih Komoditas Standar Pemerintah:
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {benchmarkPrices.slice(0, 6).map((b) => (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={() => {
+                          setName(b.commodityName);
+                          setUnit(b.unit);
+                          setPriceFarmer(b.priceFarmer.toString());
+                        }}
+                        className={`text-[11px] px-2 py-0.5 rounded-full border transition cursor-pointer ${
+                          name.toLowerCase() === b.commodityName.toLowerCase()
+                            ? "bg-[#143628] text-white border-[#143628] font-bold"
+                            : "bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200 font-medium"
+                        }`}
+                      >
+                        {b.commodityName}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <form method="POST" onSubmit={handleSubmit} className="space-y-3.5">
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1">
@@ -497,6 +671,47 @@ export default function PetaniClient({
                     className="w-full border border-gray-300 rounded-lg p-2.5 outline-none focus:border-[#143628] focus:ring-1 focus:ring-[#143628] text-sm transition"
                   />
                 </div>
+
+                {/* Kartu Acuan Resmi Pemerintah Jika Ada Kecocokan */}
+                {matchedBenchmark && (
+                  <div className="bg-linear-to-r from-lime-50/70 to-emerald-50/50 border border-lime-300 p-2.5 rounded-xl space-y-1.5 animate-in fade-in duration-150">
+                    <div className="flex justify-between items-start gap-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-sm">🏛️</span>
+                        <div>
+                          <span className="text-xs font-bold text-[#143628] block">
+                            Acuan Resmi {matchedBenchmark.source} ({matchedBenchmark.commodityName})
+                          </span>
+                          <span className="text-[10px] text-gray-500">
+                            {matchedBenchmark.region || "Nasional"} • {matchedBenchmark.notes || "Panel Harga"}
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPriceFarmer(matchedBenchmark.priceFarmer.toString())}
+                        className="px-2 py-0.5 text-[11px] font-bold bg-[#143628] text-white hover:bg-[#0e271d] rounded transition cursor-pointer shrink-0"
+                      >
+                        Pakai Acuan
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-1 border-t border-lime-200/60 text-[11px]">
+                      <div>
+                        <span className="text-gray-500 block text-[10px]">Acuan Beli di Petani:</span>
+                        <span className="font-bold text-[#143628]">
+                          Rp {matchedBenchmark.priceFarmer.toLocaleString("id-ID")} / {matchedBenchmark.unit}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-gray-500 block text-[10px]">Acuan Restoran (HET):</span>
+                        <span className="font-bold text-blue-900">
+                          Rp {matchedBenchmark.priceConsumer.toLocaleString("id-ID")} / {matchedBenchmark.unit}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
@@ -545,12 +760,26 @@ export default function PetaniClient({
                       onChange={(e) => setPriceFarmer(e.target.value)}
                       className="w-full border border-gray-300 rounded-lg p-2.5 outline-none focus:border-[#143628] focus:ring-1 focus:ring-[#143628] text-sm transition"
                     />
+                    {priceEvaluation && (
+                      <div className={`mt-1 p-1.5 rounded border text-[10px] ${priceEvaluation.color}`}>
+                        <span className="font-bold block">{priceEvaluation.badge}</span>
+                      </div>
+                    )}
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">
-                      Modal Tani (Rp)
-                    </label>
+                    <div className="flex justify-between items-center mb-1">
+                      <label className="text-xs font-semibold text-gray-700">
+                        Modal per {unit}
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowCalculator(!showCalculator)}
+                        className="text-[10px] font-bold text-[#143628] hover:underline cursor-pointer"
+                      >
+                        {showCalculator ? "✕ Tutup" : "🌱 Hitung"}
+                      </button>
+                    </div>
                     <input
                       type="number"
                       required
@@ -558,11 +787,113 @@ export default function PetaniClient({
                       placeholder="cth: 15000"
                       value={costFarmer}
                       onChange={(e) => setCostFarmer(e.target.value)}
-                      title="Estimasi modal bibit & pupuk per satuan (opsional)"
+                      title="Estimasi modal bibit & pupuk per satuan"
                       className="w-full border border-gray-300 rounded-lg p-2.5 outline-none focus:border-[#143628] focus:ring-1 focus:ring-[#143628] text-sm transition"
                     />
                   </div>
                 </div>
+
+                {/* Panel Kalkulator Kebutuhan Tanaman */}
+                {showCalculator && (
+                  <div className="bg-lime-50/60 rounded-xl border border-lime-300 p-3 space-y-2 text-xs animate-in fade-in duration-150">
+                    <div className="flex justify-between items-center border-b border-lime-200 pb-1">
+                      <span className="font-bold text-[#143628] text-[11px] flex items-center gap-1">
+                        <span>🌱</span> Kalkulator Biaya Tanaman & Laba
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowCalculator(false)}
+                        className="text-gray-400 hover:text-gray-600 text-xs"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-[11px]">
+                      <div>
+                        <label className="block text-gray-600 mb-0.5">Bibit/Benih (Rp)</label>
+                        <input
+                          type="number"
+                          placeholder="200000"
+                          value={seedCost}
+                          onChange={(e) => setSeedCost(e.target.value)}
+                          className="w-full border border-gray-300 rounded p-1.5 bg-white text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-gray-600 mb-0.5">Pupuk & Kompos (Rp)</label>
+                        <input
+                          type="number"
+                          placeholder="450000"
+                          value={fertilizerCost}
+                          onChange={(e) => setFertilizerCost(e.target.value)}
+                          className="w-full border border-gray-300 rounded p-1.5 bg-white text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-gray-600 mb-0.5">Obat/Pestisida (Rp)</label>
+                        <input
+                          type="number"
+                          placeholder="150000"
+                          value={pesticideCost}
+                          onChange={(e) => setPesticideCost(e.target.value)}
+                          className="w-full border border-gray-300 rounded p-1.5 bg-white text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-gray-600 mb-0.5">Upah Buruh/Lahan (Rp)</label>
+                        <input
+                          type="number"
+                          placeholder="500000"
+                          value={laborCost}
+                          onChange={(e) => setLaborCost(e.target.value)}
+                          className="w-full border border-gray-300 rounded p-1.5 bg-white text-xs"
+                        />
+                      </div>
+                      <div className="col-span-2">
+                        <label className="block text-gray-600 mb-0.5">BBM Pompa / Lainnya (Rp)</label>
+                        <input
+                          type="number"
+                          placeholder="100000"
+                          value={otherCost}
+                          onChange={(e) => setOtherCost(e.target.value)}
+                          className="w-full border border-gray-300 rounded p-1.5 bg-white text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="bg-white p-2 rounded-lg border border-lime-200 text-[11px] space-y-1">
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">Total Biaya Tanaman:</span>
+                        <strong className="text-gray-900">
+                          Rp {cropCostCalc.totalCropCost.toLocaleString("id-ID")}
+                        </strong>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">Modal HPP per {unit}:</span>
+                        <strong className="text-[#143628]">
+                          Rp {cropCostCalc.costPerUnit.toLocaleString("id-ID")}
+                        </strong>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-500">Simulasi Laba Bersih:</span>
+                        <strong
+                          className={cropCostCalc.netProfit >= 0 ? "text-[#143628]" : "text-rose-600"}
+                        >
+                          Rp {cropCostCalc.netProfit.toLocaleString("id-ID")} ({cropCostCalc.profitMargin}%)
+                        </strong>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleApplyCropCalculation}
+                      className="w-full py-1.5 bg-[#143628] hover:bg-[#0e271d] text-white text-xs font-bold rounded-lg cursor-pointer"
+                    >
+                      ✓ Pasang Modal (Rp {cropCostCalc.costPerUnit.toLocaleString("id-ID")}/{unit})
+                    </button>
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1">
@@ -910,6 +1241,139 @@ export default function PetaniClient({
             </div>
           </div>
 
+          {/* Tabel Analisis Laba Kebutuhan Tanaman per Komoditas */}
+          <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-xs space-y-3">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-gray-100 pb-2">
+              <div>
+                <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
+                  <span>🌾 Analisis Biaya Tanaman & Keuntungan Bersih per Panen</span>
+                  <span className="text-[10px] bg-lime-100 text-[#143628] font-bold px-2 py-0.5 rounded-full">
+                    Kalkulasi Transparan
+                  </span>
+                </h3>
+                <p className="text-[11px] text-gray-500 mt-0.5">
+                  Perbandingan biaya modal kebutuhan tanaman (bibit, pupuk, upah) terhadap omzet dan pendapatan bersih yang Anda terima dari Toko Hub.
+                </p>
+              </div>
+            </div>
+
+            {products.length === 0 ? (
+              <div className="text-center py-6 text-gray-400 text-xs">
+                Belum ada komoditas panen yang didaftarkan.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-gray-50 text-gray-600 border-b border-gray-200">
+                    <tr>
+                      <th className="p-2.5 font-semibold">Komoditas Panen</th>
+                      <th className="p-2.5 font-semibold text-center">Stok / Terjual</th>
+                      <th className="p-2.5 font-semibold text-right">Modal Kebutuhan</th>
+                      <th className="p-2.5 font-semibold text-right">Harga Jual / Omzet</th>
+                      <th className="p-2.5 font-semibold text-right">Pendapatan Bersih</th>
+                      <th className="p-2.5 font-semibold text-center">Status & Margin</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {products.map((p) => {
+                      const costPerUnit = p.costFarmer || 0;
+                      const soldQty = p.soldQuantity || 0;
+                      const earned = p.totalEarned || 0;
+                      const totalCostOfSold = soldQty * costPerUnit;
+                      const netCropProfit = earned - totalCostOfSold;
+                      const marginPct = earned > 0 ? Math.round((netCropProfit / earned) * 100) : 0;
+                      const bench = benchmarkPrices.find(
+                        (b) => b.commodityName.toLowerCase() === p.name.toLowerCase()
+                      );
+
+                      return (
+                        <tr key={p.id} className="hover:bg-gray-50/50 transition">
+                          <td className="p-2.5">
+                            <div className="font-bold text-gray-900">{p.name}</div>
+                            {bench && (
+                              <span className="text-[10px] text-blue-700 bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200 inline-block mt-0.5">
+                                Acuan {bench.source}: Rp {bench.priceFarmer.toLocaleString("id-ID")}/{bench.unit}
+                              </span>
+                            )}
+                          </td>
+                          <td className="p-2.5 text-center">
+                            <div className="font-semibold text-gray-800">
+                              {soldQty} / {p.stock + soldQty} {p.unit}
+                            </div>
+                            <span className="text-[10px] text-gray-400">
+                              Sisa: {p.stock} {p.unit}
+                            </span>
+                          </td>
+                          <td className="p-2.5 text-right">
+                            <div className="font-semibold text-gray-700">
+                              Rp {costPerUnit.toLocaleString("id-ID")} / {p.unit}
+                            </div>
+                            {soldQty > 0 && (
+                              <div className="text-[10px] text-gray-400">
+                                Modal Terjual: Rp {totalCostOfSold.toLocaleString("id-ID")}
+                              </div>
+                            )}
+                          </td>
+                          <td className="p-2.5 text-right">
+                            <div className="font-bold text-gray-900">
+                              Rp {p.priceFarmer.toLocaleString("id-ID")} / {p.unit}
+                            </div>
+                            <div className="text-[10px] text-emerald-700 font-semibold">
+                              Omzet: Rp {earned.toLocaleString("id-ID")}
+                            </div>
+                          </td>
+                          <td className="p-2.5 text-right">
+                            {soldQty > 0 ? (
+                              <div>
+                                <span
+                                  className={`font-black text-sm ${
+                                    netCropProfit >= 0 ? "text-[#143628]" : "text-rose-600"
+                                  }`}
+                                >
+                                  Rp {netCropProfit.toLocaleString("id-ID")}
+                                </span>
+                                <div className="text-[10px] text-gray-500">
+                                  {netCropProfit >= 0 ? "Untung Bersih" : "Rugi Bersih"}
+                                </div>
+                              </div>
+                            ) : (
+                              <span className="text-[11px] text-gray-400 italic">
+                                Belum ada pembelian
+                              </span>
+                            )}
+                          </td>
+                          <td className="p-2.5 text-center">
+                            {soldQty > 0 ? (
+                              <span
+                                className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
+                                  netCropProfit > 0
+                                    ? "bg-lime-100 text-[#143628] border border-lime-300"
+                                    : netCropProfit === 0
+                                    ? "bg-gray-100 text-gray-700"
+                                    : "bg-rose-100 text-rose-700 border border-rose-300"
+                                }`}
+                              >
+                                {netCropProfit > 0
+                                  ? `Untung (+${marginPct}%)`
+                                  : netCropProfit === 0
+                                  ? "Balik Modal (0%)"
+                                  : `Rugi (${marginPct}%)`}
+                              </span>
+                            ) : (
+                              <span className="inline-block px-2 py-0.5 rounded text-[10px] bg-amber-50 text-amber-700 border border-amber-200">
+                                Menunggu Pembelian Hub
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
           {/* Rincian Arus Kas: Tabel Pemasukan & Tabel Pengeluaran */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Tabel Pemasukan dari Panen Terjual */}
@@ -1060,6 +1524,34 @@ export default function PetaniClient({
               </button>
             </div>
 
+            {/* Template Cepat Pengeluaran Tani */}
+            <div className="space-y-1">
+              <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">
+                Pilih Cepat Kategori Pengeluaran:
+              </span>
+              <div className="flex flex-wrap gap-1">
+                {[
+                  { label: "Beli Pupuk Urea/NPK", cat: "BIBIT_PUPUK" },
+                  { label: "Beli Benih/Bibit", cat: "BIBIT_PUPUK" },
+                  { label: "Upah Harian Cangkul/Buruh", cat: "OPERASIONAL" },
+                  { label: "Beli Pestisida/Obat Hama", cat: "OPERASIONAL" },
+                  { label: "BBM Pompa Irigasi", cat: "LOGISTIK" },
+                ].map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={() => {
+                      setExpenseTitle(item.label);
+                      setExpenseCategory(item.cat);
+                    }}
+                    className="text-[11px] px-2 py-0.5 rounded bg-gray-100 hover:bg-gray-200 text-gray-700 transition cursor-pointer"
+                  >
+                    + {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <form method="POST" onSubmit={handleAddExpense} className="space-y-3">
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">
@@ -1073,6 +1565,24 @@ export default function PetaniClient({
                   onChange={(e) => setExpenseTitle(e.target.value)}
                   className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628]"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Tautkan ke Komoditas Panen <span className="text-gray-400 font-normal">(Opsional)</span>
+                </label>
+                <select
+                  value={expenseProductId}
+                  onChange={(e) => setExpenseProductId(e.target.value)}
+                  className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628] bg-white cursor-pointer"
+                >
+                  <option value="">Kebun Umum / Seluruh Tanaman</option>
+                  {products.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} (Sisa Stok: {p.stock} {p.unit})
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="grid grid-cols-2 gap-3">

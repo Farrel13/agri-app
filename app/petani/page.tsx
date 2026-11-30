@@ -17,8 +17,8 @@ export default async function DashboardPetani() {
     redirect("/");
   }
 
-  // Ambil data produk petani dan catatan pengeluaran secara paralel
-  const [rawProducts, rawExpenses] = await Promise.all([
+  // Ambil data produk petani, catatan pengeluaran, dan harga acuan pemerintah secara paralel
+  const [rawProducts, rawExpenses, rawBenchmarks] = await Promise.all([
     prisma.product.findMany({
       where: {
         userId: session.user.id,
@@ -26,6 +26,9 @@ export default async function DashboardPetani() {
       include: {
         verifiedBy: {
           select: { id: true, name: true, username: true },
+        },
+        expenses: {
+          select: { id: true, title: true, amount: true, category: true, date: true },
         },
         orderItems: {
           include: {
@@ -57,9 +60,15 @@ export default async function DashboardPetani() {
       where: {
         userId: session.user.id,
       },
+      include: {
+        product: { select: { id: true, name: true } },
+      },
       orderBy: {
         date: "desc",
       },
+    }),
+    prisma.benchmarkPrice.findMany({
+      orderBy: { commodityName: "asc" },
     }),
   ]);
 
@@ -144,11 +153,25 @@ export default async function DashboardPetani() {
     amount: e.amount,
     notes: e.notes,
     date: e.date.toISOString(),
+    productId: e.productId,
+    productName: e.product?.name || null,
   }));
 
   const serializedIncomeEvents = sortedIncomeEvents.map((it) => ({
     ...it,
     date: it.date.toISOString(),
+  }));
+
+  const benchmarks = rawBenchmarks.map((b) => ({
+    id: b.id,
+    commodityName: b.commodityName,
+    category: b.category,
+    unit: b.unit,
+    priceFarmer: b.priceFarmer,
+    priceConsumer: b.priceConsumer,
+    source: b.source,
+    region: b.region,
+    notes: b.notes,
   }));
 
   return (
@@ -157,6 +180,7 @@ export default async function DashboardPetani() {
       stats={stats}
       expenses={expenses}
       incomeEvents={serializedIncomeEvents}
+      benchmarkPrices={benchmarks}
     />
   );
 }

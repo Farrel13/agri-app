@@ -11,6 +11,7 @@ import {
   getServerSystemMetrics,
 } from "@/lib/system-logger";
 import { cleanupExpiredImages } from "@/lib/cleanup";
+import { STANDARD_BENCHMARKS } from "@/lib/benchmark-presets";
 
 async function verifyAdminSession() {
   const session = await getServerSession(authOptions);
@@ -327,5 +328,222 @@ export async function simulateWafAttackAction(attackType: string) {
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Gagal memicu simulasi.";
     return { success: false, message: msg };
+  }
+}
+
+// ==========================================
+// PENGELOLAAN HARGA ACUAN PANGAN PEMERINTAH (BPS / BAPANAS / KEMENDAG)
+// ==========================================
+
+export interface BenchmarkPriceInput {
+  commodityName: string;
+  category: string;
+  unit: string;
+  priceFarmer: number;
+  priceConsumer: number;
+  source: string;
+  region?: string;
+  notes?: string;
+}
+
+export async function createBenchmarkPriceAction(data: BenchmarkPriceInput) {
+  try {
+    const session = await verifyAdminSession();
+
+    const commodityName = (data.commodityName || "").trim().slice(0, 100);
+    const category = (data.category || "SAYURAN").trim().toUpperCase();
+    const unit = (data.unit || "kg").trim().slice(0, 20);
+    const priceFarmer = Math.floor(Number(data.priceFarmer));
+    const priceConsumer = Math.floor(Number(data.priceConsumer));
+    const source = (data.source || "BPS").trim().toUpperCase();
+    const region = (data.region || "Nasional").trim().slice(0, 50);
+    const notes = (data.notes || "").trim().slice(0, 250);
+
+    if (!commodityName || isNaN(priceFarmer) || isNaN(priceConsumer) || priceFarmer <= 0 || priceConsumer <= 0) {
+      return { success: false, message: "Nama komoditas, harga acuan petani, dan harga konsumen harus diisi dengan angka positif yang valid." };
+    }
+
+    if (priceConsumer < priceFarmer) {
+      return { success: false, message: "Harga acuan konsumen/eceran tidak boleh lebih rendah dari harga acuan tingkat petani." };
+    }
+
+    const created = await prisma.benchmarkPrice.create({
+      data: {
+        commodityName,
+        category,
+        unit,
+        priceFarmer,
+        priceConsumer,
+        source,
+        region,
+        notes: notes || null,
+        createdById: session.user.id,
+      },
+    });
+
+    await logServerEvent({
+      severity: "INFO",
+      action: "ADMIN_CREATE_BENCHMARK",
+      message: `Admin '${session.user.username}' menambahkan harga acuan '${commodityName}' (Petani: Rp ${priceFarmer.toLocaleString("id-ID")}, Konsumen: Rp ${priceConsumer.toLocaleString("id-ID")}) sumber ${source}`,
+      endpoint: "ServerAction:createBenchmarkPriceAction",
+      userId: session.user.id,
+      metadata: { benchmarkId: created.id, commodityName, priceFarmer, priceConsumer, source },
+    });
+
+    revalidatePath("/admin");
+    revalidatePath("/petani");
+    revalidatePath("/hub");
+    revalidatePath("/restoran");
+
+    return { success: true, message: `Harga acuan pemerintah untuk "${commodityName}" berhasil disimpan!` };
+  } catch (error: unknown) {
+    console.error("Gagal menambah harga acuan:", error);
+    return { success: false, message: "Terjadi kesalahan saat menyimpan harga acuan." };
+  }
+}
+
+export async function updateBenchmarkPriceAction(id: string, data: BenchmarkPriceInput) {
+  try {
+    const session = await verifyAdminSession();
+
+    const commodityName = (data.commodityName || "").trim().slice(0, 100);
+    const category = (data.category || "SAYURAN").trim().toUpperCase();
+    const unit = (data.unit || "kg").trim().slice(0, 20);
+    const priceFarmer = Math.floor(Number(data.priceFarmer));
+    const priceConsumer = Math.floor(Number(data.priceConsumer));
+    const source = (data.source || "BPS").trim().toUpperCase();
+    const region = (data.region || "Nasional").trim().slice(0, 50);
+    const notes = (data.notes || "").trim().slice(0, 250);
+
+    if (!id || !commodityName || isNaN(priceFarmer) || isNaN(priceConsumer) || priceFarmer <= 0 || priceConsumer <= 0) {
+      return { success: false, message: "Data tidak valid atau belum lengkap." };
+    }
+
+    if (priceConsumer < priceFarmer) {
+      return { success: false, message: "Harga acuan konsumen/eceran tidak boleh lebih rendah dari harga acuan petani." };
+    }
+
+    await prisma.benchmarkPrice.update({
+      where: { id },
+      data: {
+        commodityName,
+        category,
+        unit,
+        priceFarmer,
+        priceConsumer,
+        source,
+        region,
+        notes: notes || null,
+        createdById: session.user.id,
+      },
+    });
+
+    await logServerEvent({
+      severity: "INFO",
+      action: "ADMIN_UPDATE_BENCHMARK",
+      message: `Admin '${session.user.username}' memperbarui harga acuan '${commodityName}' (Petani: Rp ${priceFarmer.toLocaleString("id-ID")}, Konsumen: Rp ${priceConsumer.toLocaleString("id-ID")})`,
+      endpoint: "ServerAction:updateBenchmarkPriceAction",
+      userId: session.user.id,
+      metadata: { benchmarkId: id, commodityName, priceFarmer, priceConsumer, source },
+    });
+
+    revalidatePath("/admin");
+    revalidatePath("/petani");
+    revalidatePath("/hub");
+    revalidatePath("/restoran");
+
+    return { success: true, message: `Harga acuan "${commodityName}" berhasil diperbarui!` };
+  } catch (error: unknown) {
+    console.error("Gagal mengubah harga acuan:", error);
+    return { success: false, message: "Gagal memperbarui harga acuan." };
+  }
+}
+
+export async function deleteBenchmarkPriceAction(id: string) {
+  try {
+    const session = await verifyAdminSession();
+
+    const existing = await prisma.benchmarkPrice.findUnique({
+      where: { id },
+    });
+
+    if (!existing) {
+      return { success: false, message: "Data harga acuan tidak ditemukan." };
+    }
+
+    await prisma.benchmarkPrice.delete({
+      where: { id },
+    });
+
+    await logServerEvent({
+      severity: "WARN",
+      action: "ADMIN_DELETE_BENCHMARK",
+      message: `Admin '${session.user.username}' menghapus harga acuan '${existing.commodityName}'`,
+      endpoint: "ServerAction:deleteBenchmarkPriceAction",
+      userId: session.user.id,
+      metadata: { benchmarkId: id, commodityName: existing.commodityName },
+    });
+
+    revalidatePath("/admin");
+    revalidatePath("/petani");
+    revalidatePath("/hub");
+    revalidatePath("/restoran");
+
+    return { success: true, message: `Harga acuan "${existing.commodityName}" berhasil dihapus!` };
+  } catch (error: unknown) {
+    console.error("Gagal menghapus harga acuan:", error);
+    return { success: false, message: "Terjadi kesalahan saat menghapus harga acuan." };
+  }
+}
+
+export async function seedStandardBenchmarkPricesAction() {
+  try {
+    const session = await verifyAdminSession();
+
+    let insertedCount = 0;
+    for (const item of STANDARD_BENCHMARKS) {
+      const existing = await prisma.benchmarkPrice.findFirst({
+        where: { commodityName: item.commodityName },
+      });
+
+      if (!existing) {
+        await prisma.benchmarkPrice.create({
+          data: {
+            commodityName: item.commodityName,
+            category: item.category,
+            unit: item.unit,
+            priceFarmer: item.priceFarmer,
+            priceConsumer: item.priceConsumer,
+            source: item.source,
+            region: item.region,
+            notes: item.notes,
+            createdById: session.user.id,
+          },
+        });
+        insertedCount++;
+      }
+    }
+
+    await logServerEvent({
+      severity: "INFO",
+      action: "ADMIN_SEED_BENCHMARK",
+      message: `Admin '${session.user.username}' memuat ${insertedCount} data acuan harga pangan BPS & Bapanas standar`,
+      endpoint: "ServerAction:seedStandardBenchmarkPricesAction",
+      userId: session.user.id,
+      metadata: { insertedCount },
+    });
+
+    revalidatePath("/admin");
+    revalidatePath("/petani");
+    revalidatePath("/hub");
+    revalidatePath("/restoran");
+
+    return {
+      success: true,
+      message: `${insertedCount} komoditas harga acuan BPS/Bapanas berhasil dimuat ke sistem!`,
+    };
+  } catch (error: unknown) {
+    console.error("Gagal memuat preset acuan:", error);
+    return { success: false, message: "Terjadi kesalahan saat memuat acuan standar." };
   }
 }

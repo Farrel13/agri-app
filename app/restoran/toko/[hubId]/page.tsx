@@ -37,23 +37,40 @@ export default async function HalamanTokoHub({ params }: PageProps) {
     notFound();
   }
 
-  // Ambil semua produk yang diverifikasi dan dijual oleh toko Hub ini
-  const products = await prisma.product.findMany({
-    where: {
-      verifiedById: hubId,
-      isVerified: true,
-      stock: { gt: 0 },
-    },
-    include: {
-      user: {
-        select: { id: true, name: true },
+  // Ambil semua produk yang diverifikasi dan dijual oleh toko Hub ini serta data harga acuan
+  const [products, rawBenchmarks] = await Promise.all([
+    prisma.product.findMany({
+      where: {
+        verifiedById: hubId,
+        isVerified: true,
+        stock: { gt: 0 },
       },
-      verifiedBy: {
-        select: { id: true, name: true },
+      include: {
+        user: {
+          select: { id: true, name: true },
+        },
+        verifiedBy: {
+          select: { id: true, name: true },
+        },
       },
-    },
-    orderBy: { updatedAt: "desc" },
-  });
+      orderBy: { updatedAt: "desc" },
+    }),
+    prisma.benchmarkPrice.findMany({
+      orderBy: { commodityName: "asc" },
+    }),
+  ]);
 
-  return <TokoClient hubUser={hubUser} products={products} />;
+  const benchmarks = rawBenchmarks.map((b) => ({
+    id: b.id,
+    commodityName: b.commodityName,
+    category: b.category,
+    unit: b.unit,
+    priceFarmer: b.priceFarmer,
+    priceConsumer: b.priceConsumer,
+    source: b.source,
+    region: b.region,
+    notes: b.notes,
+  }));
+
+  return <TokoClient hubUser={hubUser} products={products} benchmarkPrices={benchmarks} />;
 }

@@ -17,8 +17,8 @@ export default async function DashboardHub() {
     redirect("/");
   }
 
-  // Ambil antrean panen, etalase toko, transaksi pesanan, dan pengeluaran secara paralel
-  const [unverifiedProducts, myStoreProducts, rawOrders, rawExpenses] = await Promise.all([
+  // Ambil antrean panen, etalase toko, transaksi pesanan, pengeluaran, dan acuan harga pemerintah secara paralel
+  const [unverifiedProducts, myStoreProducts, rawOrders, rawExpenses, rawBenchmarks] = await Promise.all([
     prisma.product.findMany({
       where: {
         isVerified: false,
@@ -69,6 +69,9 @@ export default async function DashboardHub() {
     prisma.expense.findMany({
       where: { userId: session.user.id },
       orderBy: { date: "desc" },
+    }),
+    prisma.benchmarkPrice.findMany({
+      orderBy: { commodityName: "asc" },
     }),
   ]);
 
@@ -157,6 +160,18 @@ export default async function DashboardHub() {
     date: e.date.toISOString(),
   }));
 
+  const benchmarks = rawBenchmarks.map((b) => ({
+    id: b.id,
+    commodityName: b.commodityName,
+    category: b.category,
+    unit: b.unit,
+    priceFarmer: b.priceFarmer,
+    priceConsumer: b.priceConsumer,
+    source: b.source,
+    region: b.region,
+    notes: b.notes,
+  }));
+
   return (
     <HubClient
       unverifiedProducts={unverifiedProducts}
@@ -164,6 +179,7 @@ export default async function DashboardHub() {
       financialStats={financialStats}
       salesEvents={salesEvents}
       expenses={expenses}
+      benchmarkPrices={benchmarks}
       hubUser={{
         id: session.user.id,
         name: session.user.name || "Pedagang",

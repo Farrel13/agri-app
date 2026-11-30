@@ -32,6 +32,18 @@ interface Product {
   reviewCount?: number;
 }
 
+export interface BenchmarkItem {
+  id: string;
+  commodityName: string;
+  category: string;
+  unit: string;
+  priceFarmer: number;
+  priceConsumer: number;
+  source: string;
+  region?: string | null;
+  notes?: string | null;
+}
+
 interface CartItem {
   product: Product;
   quantity: number;
@@ -40,9 +52,14 @@ interface CartItem {
 interface RestoranClientProps {
   products: Product[];
   userAddresses: Address[];
+  benchmarkPrices?: BenchmarkItem[];
 }
 
-export default function RestoranClient({ products, userAddresses }: RestoranClientProps) {
+export default function RestoranClient({
+  products,
+  userAddresses,
+  benchmarkPrices = [],
+}: RestoranClientProps) {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -398,6 +415,32 @@ export default function RestoranClient({ products, userAddresses }: RestoranClie
                             </span>
                             <span className="text-xs font-medium text-gray-500">/ {p.unit}</span>
                           </div>
+
+                          {/* Badge Standar Acuan Pemerintah BPS / Bapanas */}
+                          {(() => {
+                            const bench = benchmarkPrices.find(
+                              (b) =>
+                                b.commodityName.toLowerCase() === p.name.toLowerCase() ||
+                                p.name.toLowerCase().includes(b.commodityName.toLowerCase())
+                            );
+                            if (!bench) return null;
+                            const isFair = (p.priceHub || 0) <= bench.priceConsumer;
+                            return (
+                              <div
+                                className={`mt-1.5 px-2 py-0.5 rounded text-[10px] flex items-center justify-between border ${
+                                  isFair
+                                    ? "bg-lime-50 text-[#143628] border-lime-200"
+                                    : "bg-amber-50 text-amber-800 border-amber-200"
+                                }`}
+                              >
+                                <span className="font-semibold">🏛️ Acuan {bench.source}:</span>
+                                <span>
+                                  HET Rp {bench.priceConsumer.toLocaleString("id-ID")}/{p.unit} (
+                                  {isFair ? "Harga Wajar ✓" : "Di Atas Acuan"})
+                                </span>
+                              </div>
+                            );
+                          })()}
 
                           {/* Meta: Nama Petani & Sisa Stok */}
                           <div className="mt-1.5 flex justify-between items-center text-xs text-gray-500 border-t border-gray-100 pt-2">

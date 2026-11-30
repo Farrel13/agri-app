@@ -55,8 +55,8 @@ export default async function AdminDashboardPage() {
     take: 50,
   });
 
-  // Ambil log WAF dan log Server awal
-  const [wafLogs, serverLogs, metrics] = await Promise.all([
+  // Ambil log WAF, log Server awal, metrik, dan data harga acuan pemerintah
+  const [wafLogs, serverLogs, metrics, benchmarkPrices] = await Promise.all([
     prisma.systemLog.findMany({
       where: { type: "WAF" },
       orderBy: { createdAt: "desc" },
@@ -68,6 +68,12 @@ export default async function AdminDashboardPage() {
       take: 40,
     }),
     getServerSystemMetrics(),
+    prisma.benchmarkPrice.findMany({
+      orderBy: { updatedAt: "desc" },
+      include: {
+        createdBy: { select: { name: true, username: true } },
+      },
+    }),
   ]);
 
   // Hitung metrik platform
@@ -97,6 +103,12 @@ export default async function AdminDashboardPage() {
     createdAt: l.createdAt.toISOString(),
   }));
 
+  const serializedBenchmarkPrices = benchmarkPrices.map((b) => ({
+    ...b,
+    createdAt: b.createdAt.toISOString(),
+    updatedAt: b.updatedAt.toISOString(),
+  }));
+
   return (
     <AdminClient
       users={users}
@@ -105,6 +117,7 @@ export default async function AdminDashboardPage() {
       initialWafLogs={serializedWafLogs}
       initialServerLogs={serializedServerLogs}
       initialMetrics={metrics}
+      initialBenchmarkPrices={serializedBenchmarkPrices}
     />
   );
 }

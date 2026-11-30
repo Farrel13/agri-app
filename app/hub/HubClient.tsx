@@ -48,6 +48,18 @@ interface Product {
   verifiedById?: string | null;
 }
 
+export interface BenchmarkItem {
+  id: string;
+  commodityName: string;
+  category: string;
+  unit: string;
+  priceFarmer: number;
+  priceConsumer: number;
+  source: string;
+  region?: string | null;
+  notes?: string | null;
+}
+
 interface HubClientProps {
   unverifiedProducts: Product[];
   myStoreProducts: Product[];
@@ -63,14 +75,17 @@ interface HubClientProps {
   };
   salesEvents: HubSalesItem[];
   expenses: HubExpenseItem[];
+  benchmarkPrices?: BenchmarkItem[];
   hubUser: { id: string; name: string };
 }
 
 export default function HubClient({
   unverifiedProducts,
   myStoreProducts,
+  financialStats,
   salesEvents,
   expenses,
+  benchmarkPrices = [],
   hubUser,
 }: HubClientProps) {
   const [activeTab, setActiveTab] = useState<"VERIFIKASI" | "ETALASE" | "KEUANGAN">("VERIFIKASI");
@@ -423,7 +438,23 @@ export default function HubClient({
                             </div>
                           )}
                         </td>
-                        <td className="py-2.5 px-3 font-medium text-gray-900">{item.name}</td>
+                        <td className="py-2.5 px-3 font-medium text-gray-900">
+                          <div className="font-bold">{item.name}</div>
+                          {(() => {
+                            const bench = benchmarkPrices.find(
+                              (b) =>
+                                b.commodityName.toLowerCase() === item.name.toLowerCase() ||
+                                item.name.toLowerCase().includes(b.commodityName.toLowerCase()) ||
+                                b.commodityName.toLowerCase().includes(item.name.toLowerCase())
+                            );
+                            if (!bench) return null;
+                            return (
+                              <div className="text-[10px] text-blue-800 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 mt-1 inline-block">
+                                🏛️ Acuan {bench.source}: Beli Rp {bench.priceFarmer.toLocaleString("id-ID")} • HET Eceran Rp {bench.priceConsumer.toLocaleString("id-ID")}
+                              </div>
+                            );
+                          })()}
+                        </td>
                         <td className="py-2.5 px-3 text-gray-700">{item.user?.name || "Petani"}</td>
                         <td className="py-2.5 px-3">
                           <span className="font-semibold text-[#143628]">
@@ -461,9 +492,23 @@ export default function HubClient({
 
                             {/* Harga Jual Toko */}
                             <div className="flex flex-col gap-1">
-                              <span className="text-[10px] font-medium text-gray-500">
-                                Harga Jual Toko
-                              </span>
+                              {(() => {
+                                const bench = benchmarkPrices.find(
+                                  (b) =>
+                                    b.commodityName.toLowerCase() === item.name.toLowerCase() ||
+                                    item.name.toLowerCase().includes(b.commodityName.toLowerCase())
+                                );
+                                return (
+                                  <span className="text-[10px] font-medium text-gray-500 flex justify-between">
+                                    <span>Harga Jual Toko</span>
+                                    {bench && (
+                                      <span className="text-blue-600 font-bold ml-1">
+                                        (HET BPS: {bench.priceConsumer.toLocaleString("id-ID")})
+                                      </span>
+                                    )}
+                                  </span>
+                                );
+                              })()}
                               <div className="relative">
                                 <span className="absolute inset-y-0 left-0 pl-2 flex items-center text-xs text-gray-400">
                                   Rp
@@ -475,7 +520,7 @@ export default function HubClient({
                                   required
                                   min={item.priceFarmer}
                                   title={`Harga jual minimal modal petani (Rp ${item.priceFarmer.toLocaleString("id-ID")})`}
-                                  className="w-28 pl-7 pr-2 py-1.5 border border-gray-300 rounded text-xs focus:border-[#143628] outline-none"
+                                  className="w-28 pl-7 pr-2 py-1.5 border border-gray-300 rounded text-xs focus:border-[#143628] outline-none font-semibold"
                                 />
                               </div>
                             </div>

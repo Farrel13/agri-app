@@ -9,6 +9,11 @@ import {
   clearOldLogsAction,
   triggerManualCronCleanupAction,
   simulateWafAttackAction,
+  createBenchmarkPriceAction,
+  updateBenchmarkPriceAction,
+  deleteBenchmarkPriceAction,
+  seedStandardBenchmarkPricesAction,
+  BenchmarkPriceInput,
 } from "./actions";
 import { Role, LogSeverity } from "@prisma/client";
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -82,6 +87,22 @@ export interface ServerMetricsData {
   };
 }
 
+export interface SerializedBenchmarkPrice {
+  id: string;
+  commodityName: string;
+  category: string;
+  unit: string;
+  priceFarmer: number;
+  priceConsumer: number;
+  source: string;
+  region?: string | null;
+  notes?: string | null;
+  createdById?: string | null;
+  createdBy?: { name: string; username: string } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 interface AdminClientProps {
   users: UserItem[];
   orders: OrderItem[];
@@ -96,6 +117,7 @@ interface AdminClientProps {
   initialWafLogs: SerializedSystemLog[];
   initialServerLogs: SerializedSystemLog[];
   initialMetrics: ServerMetricsData;
+  initialBenchmarkPrices?: SerializedBenchmarkPrice[];
 }
 
 export default function AdminClient({
@@ -105,14 +127,34 @@ export default function AdminClient({
   initialWafLogs,
   initialServerLogs,
   initialMetrics,
+  initialBenchmarkPrices = [],
 }: AdminClientProps) {
-  const [activeTab, setActiveTab] = useState<"USERS" | "ORDERS" | "WAF" | "SERVER">("USERS");
+  const [activeTab, setActiveTab] = useState<"USERS" | "ORDERS" | "BENCHMARK" | "WAF" | "SERVER">("USERS");
   const [userList, setUserList] = useState<UserItem[]>(users);
   const [searchUser, setSearchUser] = useState("");
   const [loading, setLoading] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [msg, setMsg] = useState<{ text: string; success: boolean } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+
+  // Benchmark Prices State
+  const [benchmarkList, setBenchmarkList] = useState<SerializedBenchmarkPrice[]>(initialBenchmarkPrices);
+  const [searchBenchmark, setSearchBenchmark] = useState("");
+  const [sourceFilter, setSourceFilter] = useState("ALL");
+  const [categoryFilter, setCategoryFilter] = useState("ALL");
+  const [isAddingBenchmark, setIsAddingBenchmark] = useState(false);
+  const [editingBenchmark, setEditingBenchmark] = useState<SerializedBenchmarkPrice | null>(null);
+  const [deleteBenchmarkTarget, setDeleteBenchmarkTarget] = useState<SerializedBenchmarkPrice | null>(null);
+
+  // Form Benchmark Input State
+  const [benchCommodity, setBenchCommodity] = useState("");
+  const [benchCategory, setBenchCategory] = useState("SAYURAN");
+  const [benchUnit, setBenchUnit] = useState("kg");
+  const [benchPriceFarmer, setBenchPriceFarmer] = useState("");
+  const [benchPriceConsumer, setBenchPriceConsumer] = useState("");
+  const [benchSource, setBenchSource] = useState("BPS");
+  const [benchRegion, setBenchRegion] = useState("Nasional");
+  const [benchNotes, setBenchNotes] = useState("");
 
   // WAF Logs State
   const [wafLogs, setWafLogs] = useState<SerializedSystemLog[]>(initialWafLogs);
@@ -297,6 +339,124 @@ export default function AdminClient({
     }
   };
 
+  const resetBenchmarkForm = () => {
+    setBenchCommodity("");
+    setBenchCategory("SAYURAN");
+    setBenchUnit("kg");
+    setBenchPriceFarmer("");
+    setBenchPriceConsumer("");
+    setBenchSource("BPS");
+    setBenchRegion("Nasional");
+    setBenchNotes("");
+    setEditingBenchmark(null);
+  };
+
+  const openAddBenchmarkModal = () => {
+    resetBenchmarkForm();
+    setIsAddingBenchmark(true);
+  };
+
+  const openEditBenchmarkModal = (b: SerializedBenchmarkPrice) => {
+    setEditingBenchmark(b);
+    setBenchCommodity(b.commodityName);
+    setBenchCategory(b.category);
+    setBenchUnit(b.unit);
+    setBenchPriceFarmer(b.priceFarmer.toString());
+    setBenchPriceConsumer(b.priceConsumer.toString());
+    setBenchSource(b.source);
+    setBenchRegion(b.region || "Nasional");
+    setBenchNotes(b.notes || "");
+    setIsAddingBenchmark(true);
+  };
+
+  const handleSaveBenchmark = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setLoading(true);
+      setMsg(null);
+
+      const payload: BenchmarkPriceInput = {
+        commodityName: benchCommodity,
+        category: benchCategory,
+        unit: benchUnit,
+        priceFarmer: Number(benchPriceFarmer),
+        priceConsumer: Number(benchPriceConsumer),
+        source: benchSource,
+        region: benchRegion,
+        notes: benchNotes,
+      };
+
+      let res;
+      if (editingBenchmark) {
+        res = await updateBenchmarkPriceAction(editingBenchmark.id, payload);
+      } else {
+        res = await createBenchmarkPriceAction(payload);
+      }
+
+      if (res.success) {
+        setMsg({ text: res.message, success: true });
+        setIsAddingBenchmark(false);
+        resetBenchmarkForm();
+        window.location.reload();
+      } else {
+        setMsg({ text: res.message, success: false });
+      }
+    } catch {
+      setMsg({ text: "Terjadi kesalahan saat menyimpan harga acuan.", success: false });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteBenchmark = async (id: string) => {
+    try {
+      setLoading(true);
+      const res = await deleteBenchmarkPriceAction(id);
+      if (res.success) {
+        setMsg({ text: res.message, success: true });
+        setBenchmarkList((prev) => prev.filter((b) => b.id !== id));
+      } else {
+        setMsg({ text: res.message, success: false });
+      }
+    } catch {
+      setMsg({ text: "Gagal menghapus harga acuan.", success: false });
+    } finally {
+      setLoading(false);
+      setDeleteBenchmarkTarget(null);
+    }
+  };
+
+  const handleSeedStandard = async () => {
+    if (!confirm("Muat daftar komoditas acuan resmi standar BPS & Bapanas Nasional ke dalam sistem?")) return;
+    try {
+      setLoading(true);
+      setMsg(null);
+      const res = await seedStandardBenchmarkPricesAction();
+      if (res.success) {
+        setMsg({ text: res.message, success: true });
+        window.location.reload();
+      } else {
+        setMsg({ text: res.message, success: false });
+      }
+    } catch {
+      setMsg({ text: "Gagal memuat preset acuan.", success: false });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Filtered Benchmark Prices
+  const filteredBenchmarks = benchmarkList.filter((b) => {
+    const q = searchBenchmark.toLowerCase().trim();
+    const matchQuery =
+      !q ||
+      b.commodityName.toLowerCase().includes(q) ||
+      (b.notes && b.notes.toLowerCase().includes(q));
+    const matchSource = sourceFilter === "ALL" || b.source === sourceFilter;
+    const matchCategory = categoryFilter === "ALL" || b.category === categoryFilter;
+    return matchQuery && matchSource && matchCategory;
+  });
+
   return (
     <div className="p-4 max-w-7xl mx-auto space-y-4 font-sans">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -384,6 +544,19 @@ export default function AdminClient({
           }`}
         >
           Pengawasan Transaksi ({orders.length})
+        </button>
+        <button
+          onClick={() => setActiveTab("BENCHMARK")}
+          className={`py-2.5 px-4 font-medium text-xs border-b-2 transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+            activeTab === "BENCHMARK"
+              ? "border-[#143628] text-[#143628] font-bold"
+              : "border-transparent text-gray-500 hover:text-gray-700"
+          }`}
+        >
+          <span>🏛️ Harga Acuan Pemerintah (BPS/Bapanas)</span>
+          <span className="px-1.5 py-0.2 rounded-full bg-lime-100 text-[#143628] text-[10px] font-bold">
+            {benchmarkList.length}
+          </span>
         </button>
         <button
           onClick={() => {
@@ -526,6 +699,227 @@ export default function AdminClient({
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* ========================================================
+          TAB 3: HARGA ACUAN PEMERINTAH (BPS / BAPANAS / KEMENDAG)
+         ======================================================== */}
+      {activeTab === "BENCHMARK" && (
+        <div className="space-y-4">
+          {/* Header & Deskripsi */}
+          <div className="bg-white rounded-lg border border-gray-200 p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+            <div>
+              <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
+                <span>🏛️ Pusat Harga Acuan Pangan Pemerintah</span>
+                <span className="text-xs bg-lime-100 text-[#143628] font-bold px-2.5 py-0.5 rounded-full">
+                  Acuan Resmi
+                </span>
+              </h2>
+              <p className="text-xs text-gray-500 mt-1 max-w-2xl leading-relaxed">
+                Data harga resmi dari Badan Pusat Statistik (BPS), Badan Pangan Nasional (Bapanas), dan Kemendag. Digunakan sebagai batas referensi jual-beli adil dari Petani ke Toko Hub, dan perlindungan harga wajar bagi Restoran / Warung makan agar tidak ada manipulasi harga.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleSeedStandard}
+                disabled={loading}
+                className="px-3 py-2 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-lg transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                title="Muat 13 komoditas pangan pokok nasional dari BPS & Bapanas secara instan"
+              >
+                <span>⚡ Muat Acuan BPS/Bapanas Standar</span>
+              </button>
+              <button
+                type="button"
+                onClick={openAddBenchmarkModal}
+                className="px-3.5 py-2 text-xs font-bold text-white bg-[#143628] hover:bg-[#0e271d] rounded-lg transition shadow-xs flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>+ Tambah Harga Acuan</span>
+              </button>
+            </div>
+          </div>
+
+          {/* KPI Cards */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="bg-white p-3.5 rounded-lg border border-gray-200 shadow-2xs">
+              <span className="text-xs font-medium text-gray-500 block">Total Komoditas Terdaftar</span>
+              <p className="text-xl font-bold text-gray-900 mt-1">{benchmarkList.length} Komoditas</p>
+              <span className="text-[11px] text-gray-400">Dalam basis data acuan</span>
+            </div>
+            <div className="bg-white p-3.5 rounded-lg border border-gray-200 shadow-2xs">
+              <span className="text-xs font-medium text-gray-500 block">Sumber Bapanas (HAP)</span>
+              <p className="text-xl font-bold text-[#143628] mt-1">
+                {benchmarkList.filter((b) => b.source === "BAPANAS").length} Komoditas
+              </p>
+              <span className="text-[11px] text-gray-400">Badan Pangan Nasional</span>
+            </div>
+            <div className="bg-white p-3.5 rounded-lg border border-gray-200 shadow-2xs">
+              <span className="text-xs font-medium text-gray-500 block">Sumber BPS (Statistik)</span>
+              <p className="text-xl font-bold text-blue-700 mt-1">
+                {benchmarkList.filter((b) => b.source === "BPS").length} Komoditas
+              </p>
+              <span className="text-[11px] text-gray-400">Survei Produsen & Konsumen</span>
+            </div>
+            <div className="bg-white p-3.5 rounded-lg border border-gray-200 shadow-2xs">
+              <span className="text-xs font-medium text-gray-500 block">Kemendag & Pemda (HET)</span>
+              <p className="text-xl font-bold text-purple-700 mt-1">
+                {benchmarkList.filter((b) => b.source === "KEMENDAG" || b.source === "DINAS_KETAHANAN_PANGAN").length} Komoditas
+              </p>
+              <span className="text-[11px] text-gray-400">Kementerian & Dinas Pangan</span>
+            </div>
+          </div>
+
+          {/* Filter Bar */}
+          <div className="bg-white rounded-lg border border-gray-200 p-3 flex flex-col md:flex-row gap-2.5 items-stretch md:items-center justify-between">
+            <div className="flex-1">
+              <input
+                type="text"
+                placeholder="Cari komoditas atau catatan acuan (cth: Cabai, Beras, BPS)..."
+                value={searchBenchmark}
+                onChange={(e) => setSearchBenchmark(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+              />
+            </div>
+            <div className="flex gap-2">
+              <select
+                value={sourceFilter}
+                onChange={(e) => setSourceFilter(e.target.value)}
+                className="border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white cursor-pointer"
+              >
+                <option value="ALL">Semua Lembaga Sumber</option>
+                <option value="BAPANAS">Bapanas</option>
+                <option value="BPS">BPS</option>
+                <option value="KEMENDAG">Kemendag</option>
+                <option value="DINAS_KETAHANAN_PANGAN">Dinas Ketahanan Pangan</option>
+              </select>
+
+              <select
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                className="border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white cursor-pointer"
+              >
+                <option value="ALL">Semua Kategori</option>
+                <option value="SEMBAKO">Sembako</option>
+                <option value="SAYURAN">Sayuran</option>
+                <option value="BUMBU">Bumbu</option>
+                <option value="BUAH">Buah</option>
+                <option value="DAGING_UNGGAS">Daging & Unggas</option>
+                <option value="LAINNYA">Lainnya</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Table Data */}
+          <div className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-2xs">
+            {filteredBenchmarks.length === 0 ? (
+              <div className="p-8 text-center text-gray-500 text-xs space-y-2">
+                <p className="font-semibold text-gray-700">Belum ada data harga acuan pemerintah yang sesuai filter.</p>
+                <p className="text-gray-400">Klik "⚡ Muat Acuan BPS/Bapanas Standar" untuk memasukkan 13 bahan pangan pokok nasional otomatis, atau klik "+ Tambah Harga Acuan".</p>
+                <button
+                  type="button"
+                  onClick={handleSeedStandard}
+                  className="mt-3 px-3 py-1.5 bg-[#143628] text-white text-xs font-semibold rounded-lg hover:bg-[#0e271d] cursor-pointer"
+                >
+                  Muat Sekarang
+                </button>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-gray-50/80 border-b border-gray-200 text-gray-700">
+                    <tr>
+                      <th className="p-3 font-semibold">Komoditas & Kategori</th>
+                      <th className="p-3 font-semibold">Lembaga Sumber</th>
+                      <th className="p-3 font-semibold text-right">Acuan Petani (Beli Hub)</th>
+                      <th className="p-3 font-semibold text-right">Acuan Konsumen (HET Resto)</th>
+                      <th className="p-3 font-semibold text-center">Margin Wajar</th>
+                      <th className="p-3 font-semibold">Wilayah & Dasar Regulasi</th>
+                      <th className="p-3 font-semibold text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {filteredBenchmarks.map((item) => {
+                      const marginRp = item.priceConsumer - item.priceFarmer;
+                      const marginPct = item.priceFarmer > 0 ? Math.round((marginRp / item.priceFarmer) * 100) : 0;
+                      return (
+                        <tr key={item.id} className="hover:bg-gray-50/50 transition">
+                          <td className="p-3">
+                            <div className="font-bold text-gray-900 text-xs">{item.commodityName}</div>
+                            <span className="text-[10px] text-gray-500 font-medium bg-gray-100 px-1.5 py-0.5 rounded mt-0.5 inline-block">
+                              {item.category} • Satuan: {item.unit}
+                            </span>
+                          </td>
+                          <td className="p-3">
+                            <span
+                              className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
+                                item.source === "BAPANAS"
+                                  ? "bg-lime-100 text-[#143628] border border-lime-300"
+                                  : item.source === "BPS"
+                                  ? "bg-blue-100 text-blue-800 border border-blue-200"
+                                  : item.source === "KEMENDAG"
+                                  ? "bg-purple-100 text-purple-800 border border-purple-200"
+                                  : "bg-amber-100 text-amber-800 border border-amber-200"
+                              }`}
+                            >
+                              {item.source}
+                            </span>
+                            <div className="text-[10px] text-gray-400 mt-0.5">{item.region || "Nasional"}</div>
+                          </td>
+                          <td className="p-3 text-right">
+                            <div className="font-bold text-[#143628]">
+                              Rp {item.priceFarmer.toLocaleString("id-ID")}
+                            </div>
+                            <div className="text-[10px] text-gray-400">per {item.unit}</div>
+                          </td>
+                          <td className="p-3 text-right">
+                            <div className="font-bold text-gray-900">
+                              Rp {item.priceConsumer.toLocaleString("id-ID")}
+                            </div>
+                            <div className="text-[10px] text-gray-400">per {item.unit}</div>
+                          </td>
+                          <td className="p-3 text-center">
+                            <span className="inline-block px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-semibold">
+                              +Rp {marginRp.toLocaleString("id-ID")} (+{marginPct}%)
+                            </span>
+                          </td>
+                          <td className="p-3 max-w-[220px]">
+                            <div className="text-[11px] text-gray-600 truncate" title={item.notes || "-"}>
+                              {item.notes || "-"}
+                            </div>
+                            <div className="text-[10px] text-gray-400 mt-0.5">
+                              Update: {new Date(item.updatedAt).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
+                            </div>
+                          </td>
+                          <td className="p-3 text-center">
+                            <div className="flex items-center justify-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => openEditBenchmarkModal(item)}
+                                className="px-2 py-1 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded transition cursor-pointer"
+                                title="Ubah harga acuan"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeleteBenchmarkTarget(item)}
+                                className="px-2 py-1 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded transition cursor-pointer"
+                                title="Hapus acuan"
+                              >
+                                Hapus
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -1045,6 +1439,207 @@ export default function AdminClient({
           if (deleteTarget) handleDeleteUser(deleteTarget.id);
         }}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      {/* Modal Tambah / Edit Harga Acuan Pemerintah */}
+      {isAddingBenchmark && (
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl border border-gray-200 w-full max-w-lg p-5 space-y-4 shadow-xl animate-in fade-in duration-150">
+            <div className="flex justify-between items-center border-b border-gray-100 pb-3">
+              <div>
+                <h3 className="font-bold text-gray-900 text-sm">
+                  {editingBenchmark ? "Edit Harga Acuan Pemerintah" : "Tambah Harga Acuan Pemerintah"}
+                </h3>
+                <p className="text-[11px] text-gray-400 mt-0.5">
+                  Input data acuan resmi BPS / Bapanas / Kemendag sebagai batas harga wajar
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsAddingBenchmark(false);
+                  resetBenchmarkForm();
+                }}
+                className="text-gray-400 hover:text-gray-600 text-sm cursor-pointer p-1"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveBenchmark} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  Nama Komoditas Bahan Pangan
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="cth: Cabai Rawit Merah, Bawang Merah, Beras Medium"
+                  value={benchCommodity}
+                  onChange={(e) => setBenchCommodity(e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg p-2.5 text-xs outline-none focus:border-[#143628] bg-white"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Kategori</label>
+                  <select
+                    value={benchCategory}
+                    onChange={(e) => setBenchCategory(e.target.value)}
+                    className="w-full border border-gray-300 rounded-lg p-2.5 text-xs outline-none focus:border-[#143628] bg-white cursor-pointer"
+                  >
+                    <option value="SEMBAKO">Sembako</option>
+                    <option value="SAYURAN">Sayuran</option>
+                    <option value="BUMBU">Bumbu</option>
+                    <option value="BUAH">Buah</option>
+                    <option value="DAGING_UNGGAS">Daging & Unggas</option>
+                    <option value="LAINNYA">Lainnya</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">Satuan</label>
+                  <select
+                    value={benchUnit}
+                    onChange={(e) => setBenchUnit(e.target.value)}
+                    className="w-full border border-gray-300 rounded-lg p-2.5 text-xs outline-none focus:border-[#143628] bg-white cursor-pointer"
+                  >
+                    <option value="kg">kg (Kilogram)</option>
+                    <option value="ikat">ikat</option>
+                    <option value="karung">karung</option>
+                    <option value="ton">ton</option>
+                    <option value="liter">liter</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Lembaga Sumber Data
+                  </label>
+                  <select
+                    value={benchSource}
+                    onChange={(e) => setBenchSource(e.target.value)}
+                    className="w-full border border-gray-300 rounded-lg p-2.5 text-xs outline-none focus:border-[#143628] bg-white cursor-pointer"
+                  >
+                    <option value="BAPANAS">Badan Pangan Nasional (Bapanas)</option>
+                    <option value="BPS">BPS (Badan Pusat Statistik)</option>
+                    <option value="KEMENDAG">Kemendag (Kementerian Perdagangan)</option>
+                    <option value="DINAS_KETAHANAN_PANGAN">Dinas Ketahanan Pangan Pemda</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                    Wilayah Cakupan
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="cth: Nasional / Jawa Barat / DKI"
+                    value={benchRegion}
+                    onChange={(e) => setBenchRegion(e.target.value)}
+                    className="w-full border border-gray-300 rounded-lg p-2.5 text-xs outline-none focus:border-[#143628] bg-white"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="bg-lime-50/60 p-2.5 rounded-lg border border-lime-200">
+                  <label className="block text-xs font-bold text-[#143628] mb-1">
+                    Harga Acuan Petani (Rp/{benchUnit})
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="100"
+                    placeholder="cth: 28000"
+                    value={benchPriceFarmer}
+                    onChange={(e) => setBenchPriceFarmer(e.target.value)}
+                    className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white font-bold"
+                  />
+                  <span className="text-[10px] text-gray-500 mt-0.5 block">Batas beli wajar dari petani</span>
+                </div>
+
+                <div className="bg-blue-50/60 p-2.5 rounded-lg border border-blue-200">
+                  <label className="block text-xs font-bold text-blue-900 mb-1">
+                    Harga Acuan Restoran / HET (Rp/{benchUnit})
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="100"
+                    placeholder="cth: 45000"
+                    value={benchPriceConsumer}
+                    onChange={(e) => setBenchPriceConsumer(e.target.value)}
+                    className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white font-bold"
+                  />
+                  <span className="text-[10px] text-gray-500 mt-0.5 block">Batas eceran tertinggi konsumen</span>
+                </div>
+              </div>
+
+              {Number(benchPriceFarmer) > 0 && Number(benchPriceConsumer) > 0 && (
+                <div className="p-2.5 rounded-lg bg-gray-50 border border-gray-200 text-xs flex justify-between items-center">
+                  <span className="text-gray-600 font-medium">Margin Acuan Petani ke Resto:</span>
+                  <span className="font-bold text-[#143628]">
+                    Rp {(Number(benchPriceConsumer) - Number(benchPriceFarmer)).toLocaleString("id-ID")}{" "}
+                    (+{Math.round(((Number(benchPriceConsumer) - Number(benchPriceFarmer)) / Number(benchPriceFarmer)) * 100)}%)
+                  </span>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  Catatan Regulasi / Survei <span className="text-gray-400 font-normal">(Opsional)</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="cth: Perbadan No. 5 Tahun 2024 / Survei SP2KP BPS Pekan Ke-4"
+                  value={benchNotes}
+                  onChange={(e) => setBenchNotes(e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg p-2.5 text-xs outline-none focus:border-[#143628] bg-white"
+                />
+              </div>
+
+              <div className="flex gap-2 pt-2 border-t border-gray-200">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAddingBenchmark(false);
+                    resetBenchmarkForm();
+                  }}
+                  className="flex-1 py-2 text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 py-2 text-xs font-bold text-white bg-[#143628] hover:bg-[#0e271d] rounded-lg disabled:opacity-50 cursor-pointer shadow-xs"
+                >
+                  {loading ? "Menyimpan..." : editingBenchmark ? "Simpan Perubahan" : "Tambahkan Harga Acuan"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Dialog Konfirmasi Hapus Harga Acuan */}
+      <ConfirmDialog
+        isOpen={!!deleteBenchmarkTarget}
+        title="Hapus Data Harga Acuan?"
+        description={`Harga acuan pemerintah untuk "${deleteBenchmarkTarget?.commodityName}" (Sumber: ${deleteBenchmarkTarget?.source}) akan dihapus dari sistem.`}
+        confirmText="Hapus Acuan"
+        cancelText="Batal"
+        isDanger
+        isLoading={loading}
+        onConfirm={() => {
+          if (deleteBenchmarkTarget) handleDeleteBenchmark(deleteBenchmarkTarget.id);
+        }}
+        onCancel={() => setDeleteBenchmarkTarget(null)}
       />
     </div>
   );

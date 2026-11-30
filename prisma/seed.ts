@@ -1,5 +1,6 @@
 import { PrismaClient, Role } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { STANDARD_BENCHMARKS } from "../lib/benchmark-presets";
 
 const prisma = new PrismaClient();
 
@@ -261,7 +262,28 @@ async function main() {
     }
   }
 
-  console.log("Seeding data lengkap (User, Address, Product, Order, OrderItem, Payment, Review, Notification) sukses!");
+  // Seeding Harga Acuan Pemerintah (BPS, Bapanas, Kemendag)
+  for (const b of STANDARD_BENCHMARKS) {
+    const existing = await prisma.benchmarkPrice.findFirst({
+      where: { commodityName: b.commodityName },
+    });
+    if (!existing) {
+      await prisma.benchmarkPrice.create({
+        data: {
+          commodityName: b.commodityName,
+          category: b.category,
+          unit: b.unit,
+          priceFarmer: b.priceFarmer,
+          priceConsumer: b.priceConsumer,
+          source: b.source,
+          region: b.region,
+          notes: b.notes,
+        },
+      });
+    }
+  }
+
+  console.log("Seeding data lengkap (User, Address, Product, Order, OrderItem, Payment, Review, Notification, BenchmarkPrice) sukses!");
 }
 
 main()

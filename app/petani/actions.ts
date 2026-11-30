@@ -6,6 +6,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { revalidatePath } from "next/cache";
 import { validateImageBuffer } from "@/lib/file-validator";
 import { checkServerActionRateLimit } from "@/lib/rate-limit";
+import { Prisma } from "@prisma/client";
 
 export interface TambahPanenInput {
   name: string;
@@ -13,6 +14,7 @@ export interface TambahPanenInput {
   unit: string;
   priceFarmer: number;
   costFarmer?: number; // Estimasi modal tani per unit (Opsi A)
+  costDetails?: Prisma.InputJsonValue; // Rincian kalkulasi kebutuhan tanaman
   imageUrl?: string | null;
 }
 
@@ -30,7 +32,7 @@ export async function tambahPanen(data: TambahPanenInput) {
       return { success: false, message: rateCheck.message };
     }
 
-    const { name, stock, unit, priceFarmer, costFarmer, imageUrl } = data;
+    const { name, stock, unit, priceFarmer, costFarmer, costDetails, imageUrl } = data;
 
     const cleanName = (name || "").trim().slice(0, 100);
     const cleanUnit = ["kg", "ton", "ikat", "karung"].includes(unit) ? unit : "kg";
@@ -57,6 +59,7 @@ export async function tambahPanen(data: TambahPanenInput) {
         unit: cleanUnit,
         priceFarmer: Math.floor(Number(priceFarmer)),
         costFarmer: parsedCostFarmer,
+        costDetails: costDetails ?? Prisma.JsonNull,
         userId: session.user.id,
         isVerified: false,
         imageUrl: imageUrl || null,
@@ -92,6 +95,15 @@ export async function addProductAction(formData: FormData) {
   const priceFarmer = Number(formData.get("priceFarmer"));
   const rawCostFarmer = formData.get("costFarmer");
   const costFarmer = rawCostFarmer ? Math.max(0, Math.floor(Number(rawCostFarmer))) : 0;
+  const rawCostDetails = formData.get("costDetails") as string | null;
+  let costDetails: Prisma.InputJsonValue | undefined = undefined;
+  if (rawCostDetails) {
+    try {
+      costDetails = JSON.parse(rawCostDetails);
+    } catch {
+      // ignore json parse error
+    }
+  }
   const file = formData.get("image") as File | null;
 
   let imageUrl: string | null = null;
@@ -123,7 +135,7 @@ export async function addProductAction(formData: FormData) {
     }
   }
 
-  return tambahPanen({ name, stock, unit, priceFarmer, costFarmer, imageUrl });
+  return tambahPanen({ name, stock, unit, priceFarmer, costFarmer, costDetails, imageUrl });
 }
 
 // 3. Edit Panen oleh Petani
@@ -173,6 +185,16 @@ export async function updateProductFarmerAction(formData: FormData) {
         ? Math.min(1_000_000_000, Math.max(0, Math.floor(Number(rawCostFarmer))))
         : (existing.costFarmer || 0);
 
+    const rawCostDetails = formData.get("costDetails") as string | null;
+    let costDetails: Prisma.InputJsonValue | undefined = undefined;
+    if (rawCostDetails) {
+      try {
+        costDetails = JSON.parse(rawCostDetails);
+      } catch {
+        // ignore json parse error
+      }
+    }
+
     let newImageUrl: string | undefined = undefined;
 
     if (file && file.size > 0 && typeof file.arrayBuffer === "function") {
@@ -200,6 +222,9 @@ export async function updateProductFarmerAction(formData: FormData) {
         unit: ["kg", "ton", "ikat", "karung"].includes(unit) ? unit : existing.unit,
         priceFarmer: Math.floor(priceFarmer),
         costFarmer: Math.floor(costFarmer),
+        ...(costDetails !== undefined && {
+          costDetails: costDetails ?? Prisma.JsonNull,
+        }),
         ...(newImageUrl && {
           imageUrl: newImageUrl,
         }),
@@ -309,5 +334,31 @@ export async function markHarvestFinishedAction(productId: string) {
   } catch (error) {
     console.error("Gagal menandai panen selesai:", error);
     return { success: false, message: "Terjadi kesalahan saat menutup stok panen." };
+  }
+}
+
+// 6. Ambil semua harga acuan pangan pemerintah untuk kalkulasi & perbandingan petani
+export async function getBenchmarkPricesAction() {
+  try {
+    const list = await prisma.benchmarkPrice.findMany({
+      orderBy: { commodityName: "asc" },
+    });
+    return {
+      success: true,
+      benchmarks: list.map((b) => ({
+        id: b.id,
+        commodityName: b.commodityName,
+        category: b.category,
+        unit: b.unit,
+        priceFarmer: b.priceFarmer,
+        priceConsumer: b.priceConsumer,
+        source: b.source,
+        region: b.region,
+        notes: b.notes,
+      })),
+    };
+  } catch (error) {
+    console.error("Gagal mengambil harga acuan:", error);
+    return { success: false, benchmarks: [] };
   }
 }

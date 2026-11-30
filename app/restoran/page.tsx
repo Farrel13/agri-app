@@ -53,11 +53,28 @@ export default async function DashboardRestoran() {
     };
   });
 
-  // Ambil daftar alamat milik Restoran ini
-  const addresses = await prisma.address.findMany({
-    where: { userId: session.user.id },
-    orderBy: { isPrimary: "desc" },
-  });
+  // Ambil daftar alamat milik Restoran ini dan data harga acuan pemerintah
+  const [addresses, rawBenchmarks] = await Promise.all([
+    prisma.address.findMany({
+      where: { userId: session.user.id },
+      orderBy: { isPrimary: "desc" },
+    }),
+    prisma.benchmarkPrice.findMany({
+      orderBy: { commodityName: "asc" },
+    }),
+  ]);
 
-  return <RestoranClient products={catalog} userAddresses={addresses} />;
+  const benchmarks = rawBenchmarks.map((b) => ({
+    id: b.id,
+    commodityName: b.commodityName,
+    category: b.category,
+    unit: b.unit,
+    priceFarmer: b.priceFarmer,
+    priceConsumer: b.priceConsumer,
+    source: b.source,
+    region: b.region,
+    notes: b.notes,
+  }));
+
+  return <RestoranClient products={catalog} userAddresses={addresses} benchmarkPrices={benchmarks} />;
 }

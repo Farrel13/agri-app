@@ -13,6 +13,7 @@ export interface ExpenseInput {
   amount: number;
   notes?: string;
   date?: string;
+  productId?: string | null;
 }
 
 const ALLOWED_CATEGORIES = ["BIBIT_PUPUK", "OPERASIONAL", "LOGISTIK", "LAINNYA"];
@@ -34,6 +35,7 @@ export async function addExpenseAction(data: ExpenseInput) {
     const rawCategory = (data.category || "").trim().toUpperCase();
     const category = ALLOWED_CATEGORIES.includes(rawCategory) ? rawCategory : "OPERASIONAL";
     const notes = (data.notes || "").trim().slice(0, 200) || null;
+    const productId = data.productId ? data.productId.trim() : null;
 
     // Batasan angka untuk mencegah Integer Overflow di basis data (OWASP A04/A03)
     if (!title || isNaN(amount) || amount <= 0 || amount > 1_000_000_000) {
@@ -51,6 +53,18 @@ export async function addExpenseAction(data: ExpenseInput) {
       }
     }
 
+    // Validasi productId jika ada
+    let validProductId: string | null = null;
+    if (productId) {
+      const product = await prisma.product.findUnique({
+        where: { id: productId },
+        select: { id: true, userId: true },
+      });
+      if (product && product.userId === session.user.id) {
+        validProductId = product.id;
+      }
+    }
+
     const expense = await prisma.expense.create({
       data: {
         title,
@@ -59,6 +73,7 @@ export async function addExpenseAction(data: ExpenseInput) {
         notes,
         date: parsedDate,
         userId: session.user.id,
+        productId: validProductId,
       },
     });
 
