@@ -61,6 +61,8 @@ export default function RestoranClient({
   benchmarkPrices = [],
 }: RestoranClientProps) {
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [selectedHub, setSelectedHub] = useState<string>("ALL");
+  const [sortBy, setSortBy] = useState<"DEFAULT" | "PRICE_ASC" | "PRICE_DESC" | "RATING_DESC" | "STOCK_DESC">("DEFAULT");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -113,17 +115,37 @@ export default function RestoranClient({
     }
   };
 
-  const filteredProducts = products.filter((p) => {
-    const q = searchQuery.toLowerCase().trim();
-    if (!q) return true;
+  const hubOptions = Array.from(
+    new Set(
+      products
+        .map((p) => p.verifiedBy?.name)
+        .filter((name): name is string => Boolean(name))
+    )
+  ).sort((a, b) => a.localeCompare(b, "id"));
 
-    const matchName = p.name.toLowerCase().includes(q);
-    const matchStore = p.verifiedBy?.name ? p.verifiedBy.name.toLowerCase().includes(q) : false;
-    const matchDesc = p.description ? p.description.toLowerCase().includes(q) : false;
-    const matchFarmer = p.user?.name ? p.user.name.toLowerCase().includes(q) : false;
+  const filteredProducts = products
+    .filter((p) => {
+      if (selectedHub !== "ALL" && (p.verifiedBy?.name || "") !== selectedHub) {
+        return false;
+      }
 
-    return matchName || matchStore || matchDesc || matchFarmer;
-  });
+      const q = searchQuery.toLowerCase().trim();
+      if (!q) return true;
+
+      const matchName = p.name.toLowerCase().includes(q);
+      const matchStore = p.verifiedBy?.name ? p.verifiedBy.name.toLowerCase().includes(q) : false;
+      const matchDesc = p.description ? p.description.toLowerCase().includes(q) : false;
+      const matchFarmer = p.user?.name ? p.user.name.toLowerCase().includes(q) : false;
+
+      return matchName || matchStore || matchDesc || matchFarmer;
+    })
+    .sort((a, b) => {
+      if (sortBy === "PRICE_ASC") return (a.priceHub || 0) - (b.priceHub || 0);
+      if (sortBy === "PRICE_DESC") return (b.priceHub || 0) - (a.priceHub || 0);
+      if (sortBy === "RATING_DESC") return (b.averageRating || 0) - (a.averageRating || 0);
+      if (sortBy === "STOCK_DESC") return b.stock - a.stock;
+      return 0;
+    });
 
   const isImageValid = (imageUrl?: string | null) => {
     return Boolean(imageUrl);
@@ -233,7 +255,7 @@ export default function RestoranClient({
       {/* Toast / Feedback Notifikasi */}
       {message && (
         <div
-          className={`fixed top-4 right-4 z-50 rounded-xl shadow-lg px-4 py-3 text-sm font-medium flex items-center gap-3 min-w-64 ${
+          className={`fixed top-20 right-4 z-50 rounded-xl shadow-lg px-4 py-3 text-sm font-medium flex items-center gap-3 min-w-64 max-w-[calc(100vw-2rem)] ${
             message.type === "success"
               ? "bg-[#143628] text-white"
               : "bg-rose-600 text-white"
@@ -295,58 +317,96 @@ export default function RestoranClient({
 
         {/* Konten Utama: 2 Kolom (Katalog Kiri ~70%, Keranjang Kanan ~30%) */}
         <div className="flex flex-col lg:flex-row gap-6 items-start">
-          {/* Kolom Kiri: Pencarian + Grid Produk (~70%) */}
+          {/* Kolom Kiri: Pencarian, Filter & Grid Produk (~70%) */}
           <div className="w-full lg:w-[70%] min-w-0">
-            {/* Search Bar */}
-            <div className="relative mb-4">
-              <svg
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                />
-              </svg>
-              <input
-                type="text"
-                placeholder="Cari nama bahan, toko hub, atau petani..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm w-full focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs transition"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-gray-600 text-sm cursor-pointer"
+            {/* Search Bar & Filter Bar */}
+            <div className="flex flex-col sm:flex-row gap-2.5 mb-4">
+              <div className="relative flex-1">
+                <svg
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
                 >
-                  ✕
-                </button>
-              )}
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+                <input
+                  type="text"
+                  placeholder="Cari nama bahan, toko hub, atau petani..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10 pr-8 py-2.5 rounded-xl border border-gray-200 bg-white text-sm w-full focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs transition"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-gray-600 text-sm cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+
+              <div className="flex gap-2">
+                <select
+                  aria-label="Filter Toko Hub"
+                  value={selectedHub}
+                  onChange={(e) => setSelectedHub(e.target.value)}
+                  className="px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs cursor-pointer"
+                >
+                  <option value="ALL">Semua Toko Hub</option>
+                  {hubOptions.map((hubName) => (
+                    <option key={hubName} value={hubName}>
+                      {hubName}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  aria-label="Urutkan Produk"
+                  value={sortBy}
+                  onChange={(e) =>
+                    setSortBy(
+                      e.target.value as "DEFAULT" | "PRICE_ASC" | "PRICE_DESC" | "RATING_DESC" | "STOCK_DESC"
+                    )
+                  }
+                  className="px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs cursor-pointer"
+                >
+                  <option value="DEFAULT">Urutkan: Terbaru</option>
+                  <option value="PRICE_ASC">Harga Terendah</option>
+                  <option value="PRICE_DESC">Harga Tertinggi</option>
+                  <option value="RATING_DESC">Rating Tertinggi</option>
+                  <option value="STOCK_DESC">Stok Terbanyak</option>
+                </select>
+              </div>
             </div>
 
             {/* Grid Produk */}
             {filteredProducts.length === 0 ? (
-              <div className="py-16 text-center bg-white rounded-2xl border border-gray-100 p-8">
+              <div className="py-16 text-center bg-white rounded-2xl border border-gray-200 p-8">
                 <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
                   <svg className="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                   </svg>
                 </div>
                 <p className="font-semibold text-gray-800">Bahan tidak ditemukan</p>
-                <p className="text-gray-400 text-xs mt-1">Coba gunakan kata kunci lain atau periksa filter</p>
-                {searchQuery && (
+                <p className="text-gray-400 text-xs mt-1">Coba gunakan kata kunci lain atau ubah filter toko</p>
+                {(searchQuery || selectedHub !== "ALL") && (
                   <button
                     type="button"
-                    onClick={() => setSearchQuery("")}
+                    onClick={() => {
+                      setSearchQuery("");
+                      setSelectedHub("ALL");
+                    }}
                     className="mt-4 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold transition cursor-pointer"
                   >
-                    Reset Pencarian
+                    Reset Filter &amp; Pencarian
                   </button>
                 )}
               </div>
@@ -384,10 +444,20 @@ export default function RestoranClient({
                           </span>
                         )}
 
-                        {/* Badge lokasi Hub (overlay kanan atas) */}
-                        <span className="absolute top-2.5 right-2.5 bg-[#143628]/90 backdrop-blur-xs text-white text-[10px] px-2 py-0.5 rounded-full font-semibold shadow-2xs z-10">
-                          {p.verifiedBy?.name ? `Sentra Hub ${p.verifiedBy.name}` : "Mitra Hub Mitra"}
-                        </span>
+                        {/* Badge lokasi Hub (overlay kanan atas - klik menuju etalase toko Hub) */}
+                        {p.verifiedBy?.id ? (
+                          <Link
+                            href={`/restoran/toko/${p.verifiedBy.id}`}
+                            className="absolute top-2.5 right-2.5 bg-[#143628]/90 hover:bg-[#143628] backdrop-blur-xs text-white text-[11px] px-2.5 py-0.5 rounded-full font-semibold shadow-2xs z-10 transition"
+                            title={`Lihat semua produk di ${p.verifiedBy.name || "Toko Hub"}`}
+                          >
+                            {p.verifiedBy.name ? `Sentra Hub ${p.verifiedBy.name}` : "Mitra Hub"}
+                          </Link>
+                        ) : (
+                          <span className="absolute top-2.5 right-2.5 bg-[#143628]/90 backdrop-blur-xs text-white text-[11px] px-2.5 py-0.5 rounded-full font-semibold shadow-2xs z-10">
+                            Mitra Hub
+                          </span>
+                        )}
                       </div>
 
                       {/* Body Kartu */}
@@ -477,7 +547,7 @@ export default function RestoranClient({
           </div>
 
           {/* Kolom Kanan: Panel Keranjang (~30%, sticky di lg) */}
-          <div className="w-full lg:w-[30%] shrink-0 sticky top-20">
+          <div id="keranjang-restoran" className="w-full lg:w-[30%] shrink-0 sticky top-20 scroll-mt-20">
             <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4">
               {/* Header Keranjang */}
               <div className="flex justify-between items-center border-b border-gray-100 pb-3">
@@ -530,7 +600,21 @@ export default function RestoranClient({
                               Rp {((item.product.priceHub || 0) * item.quantity).toLocaleString("id-ID")}
                             </p>
                           </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateQuantity(
+                                  item.product.id,
+                                  item.quantity - 1,
+                                  item.product.stock
+                                )
+                              }
+                              className="w-7 h-7 flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700 cursor-pointer"
+                              aria-label="Kurangi jumlah"
+                            >
+                              -
+                            </button>
                             <input
                               type="number"
                               min="1"
@@ -543,11 +627,27 @@ export default function RestoranClient({
                                   item.product.stock
                                 )
                               }
-                              className="w-12 text-center text-xs border border-gray-200 rounded-lg p-1 focus:outline-none focus:border-[#143628]"
+                              className="w-11 text-center text-xs border border-gray-200 rounded-lg py-1 focus:outline-none focus:border-[#143628]"
                             />
                             <button
+                              type="button"
+                              onClick={() =>
+                                updateQuantity(
+                                  item.product.id,
+                                  item.quantity + 1,
+                                  item.product.stock
+                                )
+                              }
+                              className="w-7 h-7 flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700 cursor-pointer"
+                              aria-label="Tambah jumlah"
+                            >
+                              +
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => removeFromCart(item.product.id)}
-                              className="text-rose-500 hover:text-rose-700 text-xs font-bold px-1"
+                              className="text-rose-500 hover:text-rose-700 text-xs font-bold px-1.5 cursor-pointer"
+                              title="Hapus item"
                             >
                               ✕
                             </button>
@@ -653,6 +753,28 @@ export default function RestoranClient({
           </div>
         </div>
       </div>
+
+      {/* Sticky Mobile Cart Summary Bar (hindari overlap tombol Agri-AI di kanan bawah) */}
+      {cart.length > 0 && (
+        <div className="lg:hidden fixed bottom-5 left-4 right-24 z-30">
+          <a
+            href="#keranjang-restoran"
+            className="flex items-center justify-between gap-3 bg-[#143628] hover:bg-[#0e271d] text-white px-4 py-3 rounded-2xl shadow-lg border border-[#143628]"
+          >
+            <div>
+              <span className="text-[11px] text-lime-200 font-medium block">
+                {cart.length} item ({hubCount} Hub)
+              </span>
+              <span className="text-sm font-bold">
+                Rp {grandTotal.toLocaleString("id-ID")}
+              </span>
+            </div>
+            <span className="text-xs font-bold bg-white text-[#143628] px-3 py-1.5 rounded-xl shrink-0">
+              Checkout →
+            </span>
+          </a>
+        </div>
+      )}
 
       {/* Modal Tambah Alamat Baru */}
       {showAddressModal && (

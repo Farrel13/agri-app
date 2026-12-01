@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { placeOrderAction, CartItemInput } from "../../actions";
@@ -61,21 +61,62 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
     );
   });
 
+  // Sinkronkan keranjang dari localStorage (ambil item milik toko ini & pertahankan item toko lain saat update)
+  useEffect(() => {
+    try {
+      const savedCart = localStorage.getItem("agri_cart_restoran");
+      if (savedCart) {
+        const parsed: CartItem[] = JSON.parse(savedCart);
+        const storeItems = parsed.filter((ci) =>
+          products.some((p) => p.id === ci.product.id)
+        );
+        queueMicrotask(() => {
+          setCart(storeItems);
+        });
+      }
+    } catch (e) {
+      console.error("Gagal membaca cart dari localStorage", e);
+    }
+  }, [products]);
+
+  const persistStoreCart = (nextStoreCart: CartItem[]) => {
+    setCart(nextStoreCart);
+    try {
+      const savedCart = localStorage.getItem("agri_cart_restoran");
+      const parsed: CartItem[] = savedCart ? JSON.parse(savedCart) : [];
+      const otherStoreItems = parsed.filter(
+        (ci) => !products.some((p) => p.id === ci.product.id)
+      );
+      localStorage.setItem(
+        "agri_cart_restoran",
+        JSON.stringify([...otherStoreItems, ...nextStoreCart])
+      );
+    } catch (e) {
+      console.error("Gagal menyimpan cart", e);
+    }
+  };
+
   const addToCart = (product: Product) => {
     setMessage(null);
-    setCart((prevCart) => {
-      const existing = prevCart.find((item) => item.product.id === product.id);
-      if (existing) {
-        if (existing.quantity + 1 > product.stock) {
-          alert(`Jumlah melebihi stok yang tersedia (${product.stock} ${product.unit})`);
-          return prevCart;
-        }
-        return prevCart.map((item) =>
-          item.product.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
-        );
+    const existing = cart.find((item) => item.product.id === product.id);
+    if (existing) {
+      if (existing.quantity + 1 > product.stock) {
+        setMessage({
+          type: "error",
+          text: `Jumlah melebihi stok yang tersedia (${product.stock} ${product.unit})`,
+        });
+        return;
       }
-      return [...prevCart, { product, quantity: 1 }];
-    });
+      persistStoreCart(
+        cart.map((item) =>
+          item.product.id === product.id
+            ? { ...item, quantity: item.quantity + 1 }
+            : item
+        )
+      );
+      return;
+    }
+    persistStoreCart([...cart, { product, quantity: 1 }]);
   };
 
   const updateQuantity = (productId: string, newQty: number, maxStock: number) => {
@@ -84,16 +125,21 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
       return;
     }
     if (newQty > maxStock) {
-      alert(`Maksimal pemesanan sesuai stok: ${maxStock}`);
+      setMessage({
+        type: "error",
+        text: `Maksimal pemesanan sesuai stok: ${maxStock}`,
+      });
       return;
     }
-    setCart((prev) =>
-      prev.map((item) => (item.product.id === productId ? { ...item, quantity: newQty } : item))
+    persistStoreCart(
+      cart.map((item) =>
+        item.product.id === productId ? { ...item, quantity: newQty } : item
+      )
     );
   };
 
   const removeFromCart = (productId: string) => {
-    setCart((prev) => prev.filter((item) => item.product.id !== productId));
+    persistStoreCart(cart.filter((item) => item.product.id !== productId));
   };
 
   const totalAmount = cart.reduce((sum, item) => {
@@ -117,18 +163,18 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
     setLoading(false);
     if (res.success) {
       setMessage({ type: "success", text: res.message || "Pesanan berhasil dibuat!" });
-      setCart([]);
+      persistStoreCart([]);
     } else {
       setMessage({ type: "error", text: res.message || "Gagal membuat pesanan." });
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#F8FAFC]">
       {/* Toast / Feedback Notifikasi */}
       {message && (
         <div
-          className={`fixed top-4 right-4 z-50 rounded-xl shadow-lg px-4 py-3 text-sm font-medium flex items-center gap-3 min-w-64 ${
+          className={`fixed top-20 right-4 z-50 rounded-xl shadow-lg px-4 py-3 text-sm font-medium flex items-center gap-3 min-w-64 max-w-[calc(100vw-2rem)] ${
             message.type === "success"
               ? "bg-[#143628] text-white"
               : "bg-rose-600 text-white"
@@ -175,9 +221,9 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
 
       {/* Konten Utama */}
       <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="flex gap-6 items-start">
+        <div className="flex flex-col lg:flex-row gap-6 items-start">
           {/* Kolom Kiri: Pencarian + Grid Produk */}
-          <div className="flex-1 min-w-0">
+          <div className="w-full flex-1 min-w-0">
             {/* Search Bar */}
             <div className="relative">
               <svg
@@ -363,21 +409,21 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
             )}
           </div>
 
-          {/* Kolom Kanan: Keranjang (sticky, hanya tampil di lg ke atas) */}
-          <div className="w-80 shrink-0 sticky top-20 hidden lg:block">
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-4">
+          {/* Kolom Kanan: Keranjang (sticky di lg, tampil di bawah di mobile) */}
+          <div className="w-full lg:w-80 shrink-0 sticky top-20">
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4">
               {/* Header Keranjang */}
-              <div className="flex justify-between items-center">
-                <span className="font-semibold text-gray-900">Keranjang</span>
-                <span className="bg-lime-100 text-[#143628] text-xs font-bold px-2 py-0.5 rounded-full">
+              <div className="flex justify-between items-center border-b border-gray-100 pb-3">
+                <span className="font-bold text-gray-900 text-sm">Keranjang Toko Ini</span>
+                <span className="bg-lime-100 text-[#143628] text-xs font-bold px-2.5 py-0.5 rounded-full">
                   {cart.reduce((sum, i) => sum + i.quantity, 0)} item
                 </span>
               </div>
 
               {/* Keranjang Kosong */}
               {cart.length === 0 ? (
-                <div className="py-8 text-center text-gray-400 text-sm">
-                  Belum ada item di keranjang.
+                <div className="py-8 text-center text-gray-400 text-xs">
+                  Belum ada item dari toko ini di keranjang.
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -396,7 +442,21 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
                             Rp {((item.product.priceHub || 0) * item.quantity).toLocaleString("id-ID")}
                           </p>
                         </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateQuantity(
+                                item.product.id,
+                                item.quantity - 1,
+                                item.product.stock
+                              )
+                            }
+                            className="w-7 h-7 flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700 cursor-pointer"
+                            aria-label="Kurangi jumlah"
+                          >
+                            -
+                          </button>
                           <input
                             type="number"
                             min="1"
@@ -409,11 +469,26 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
                                 item.product.stock
                               )
                             }
-                            className="w-12 text-center text-xs border border-gray-200 rounded-lg p-1 focus:outline-none focus:border-[#143628]"
+                            className="w-11 text-center text-xs border border-gray-200 rounded-lg py-1 focus:outline-none focus:border-[#143628]"
                           />
                           <button
+                            type="button"
+                            onClick={() =>
+                              updateQuantity(
+                                item.product.id,
+                                item.quantity + 1,
+                                item.product.stock
+                              )
+                            }
+                            className="w-7 h-7 flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700 cursor-pointer"
+                            aria-label="Tambah jumlah"
+                          >
+                            +
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => removeFromCart(item.product.id)}
-                            className="text-rose-500 hover:text-rose-700 text-xs font-bold px-1"
+                            className="text-rose-500 hover:text-rose-700 text-xs font-bold px-1.5 cursor-pointer"
                             title="Hapus"
                           >
                             ✕

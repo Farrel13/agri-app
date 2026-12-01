@@ -6,6 +6,7 @@ import {
   dispatchOrderAction,
   verifyOrderPaymentAction,
 } from "./actions";
+import { getOrderStatusInfo } from "@/lib/formatters";
 
 interface OrderItem {
   id: string;
@@ -68,6 +69,7 @@ export default function HubPesananClient({
 }: HubPesananClientProps) {
   const [orders, setOrders] = useState<OrderData[]>(initialOrders);
   const [prevInitialOrders, setPrevInitialOrders] = useState<OrderData[]>(initialOrders);
+  const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ text: string; success: boolean } | null>(null);
 
@@ -200,6 +202,9 @@ export default function HubPesananClient({
     }
   };
 
+  const filteredOrders =
+    statusFilter === "ALL" ? orders : orders.filter((o) => o.status === statusFilter);
+
   return (
     <div className="p-4 max-w-7xl mx-auto space-y-4 font-sans">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -214,7 +219,7 @@ export default function HubPesananClient({
 
         <Link
           href="/hub"
-          className="bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 text-xs font-medium px-4 py-2 rounded-md transition"
+          className="bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 text-xs font-semibold px-4 py-2 rounded-xl transition"
         >
           Etalase dan Verifikasi Panen
         </Link>
@@ -222,17 +227,17 @@ export default function HubPesananClient({
 
       {msg && (
         <div
-          className={`p-3.5 rounded-md text-xs font-medium border flex items-center justify-between gap-3 animate-in fade-in duration-150 ${
+          className={`fixed top-20 right-4 z-50 rounded-xl shadow-lg px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-3 min-w-64 max-w-[calc(100vw-2rem)] animate-in fade-in duration-150 ${
             msg.success
-              ? "bg-lime-50/70 text-[#143628] border-lime-300"
-              : "bg-rose-50/70 text-rose-800 border-rose-200"
+              ? "bg-[#143628] text-white"
+              : "bg-rose-600 text-white"
           }`}
         >
-          <span>{msg.text}</span>
+          <span className="flex-1">{msg.text}</span>
           <button
             type="button"
             onClick={() => setMsg(null)}
-            className="text-gray-400 hover:text-gray-600 p-1 text-xs cursor-pointer"
+            className="opacity-80 hover:opacity-100 p-1 text-xs font-bold cursor-pointer"
             title="Tutup"
           >
             ✕
@@ -241,8 +246,8 @@ export default function HubPesananClient({
       )}
 
       {/* Ringkasan Finansial / Margin Hub */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white p-4 rounded-md border border-gray-200">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs">
           <span className="text-xs font-medium text-gray-500 block">
             Omzet Penjualan
           </span>
@@ -252,7 +257,7 @@ export default function HubPesananClient({
           <span className="text-xs text-gray-400 mt-0.5 block">Dari pesanan aktif & terverifikasi</span>
         </div>
 
-        <div className="bg-white p-4 rounded-md border border-gray-200">
+        <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs">
           <span className="text-xs font-medium text-gray-500 block">
             Modal Beli Petani
           </span>
@@ -262,7 +267,7 @@ export default function HubPesananClient({
           <span className="text-xs text-gray-400 mt-0.5 block">Kewajiban bayar ke petani</span>
         </div>
 
-        <div className="bg-white p-4 rounded-md border border-gray-200 border-l-4 border-l-[#84cc16]">
+        <div className="bg-white p-4 rounded-2xl border border-gray-200 border-l-4 border-l-[#84cc16] shadow-2xs">
           <span className="text-xs font-medium text-gray-500 block">
             Laba Bersih Hub
           </span>
@@ -274,7 +279,7 @@ export default function HubPesananClient({
           </span>
         </div>
 
-        <div className="bg-white p-4 rounded-md border border-gray-200">
+        <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs">
           <span className="text-xs font-medium text-gray-500 block">
             Total Transaksi
           </span>
@@ -285,44 +290,73 @@ export default function HubPesananClient({
         </div>
       </div>
 
-      {orders.length === 0 ? (
-        <div className="bg-white p-4 text-center rounded-md border border-dashed border-gray-300">
-          <h3 className="font-medium text-gray-800 mt-2">Belum Ada Pesanan Masuk</h3>
+      {/* Filter Status Pesanan */}
+      {orders.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-2xl border border-gray-200 w-fit">
+          {[
+            { key: "ALL", label: "Semua" },
+            { key: "MENUNGGU_PEMBAYARAN", label: "Menunggu Bayar" },
+            { key: "DIPROSES_HUB", label: "Siap Kirim" },
+            { key: "DIKIRIM", label: "Dikirim" },
+            { key: "SELESAI", label: "Selesai" },
+          ].map((tab) => {
+            const count =
+              tab.key === "ALL"
+                ? orders.length
+                : orders.filter((o) => o.status === tab.key).length;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setStatusFilter(tab.key)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                  statusFilter === tab.key
+                    ? "bg-[#143628] text-white shadow-2xs"
+                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
+                }`}
+              >
+                {tab.label} ({count})
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {filteredOrders.length === 0 ? (
+        <div className="bg-white p-8 text-center rounded-2xl border border-dashed border-gray-300">
+          <h3 className="font-semibold text-gray-800">
+            {orders.length === 0 ? "Belum Ada Pesanan Masuk" : "Tidak Ada Pesanan dengan Status Ini"}
+          </h3>
           <p className="text-xs text-gray-400 mt-1">
-            Pesanan dari restoran akan muncul di sini.
+            {orders.length === 0
+              ? "Pesanan dari restoran akan muncul di sini."
+              : "Pilih filter status lain untuk melihat pesanan masuk."}
           </p>
         </div>
       ) : (
         <div className="space-y-3">
-          {orders.map((ord) => {
+          {filteredOrders.map((ord) => {
             const isPendingPayment = ord.payment?.status !== "LUNAS";
             const canDispatch = ord.status === "DIPROSES_HUB";
+            const statusInfo = getOrderStatusInfo(ord.status);
 
             return (
               <div
                 key={ord.id}
-                className="bg-white border border-gray-200 rounded-md p-4 space-y-3"
+                className="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xs"
               >
                 {/* Header Card */}
                 <div className="flex flex-wrap justify-between items-center gap-3 border-b border-gray-100 pb-3">
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-gray-900 text-sm">#{ord.orderNumber}</span>
-                      <span className="bg-white text-gray-700 text-xs px-2 py-0.5 rounded border border-gray-200 font-medium">
+                      <span className="bg-gray-50 text-gray-700 text-xs px-2.5 py-0.5 rounded-full border border-gray-200 font-medium">
                         {ord.buyer?.name}
                       </span>
                       <span
-                        className={`text-xs px-2 py-0.5 rounded font-medium ${
-                          ord.status === "SELESAI"
-                            ? "bg-[#143628] text-white"
-                            : ord.status === "DIKIRIM"
-                            ? "bg-gray-700 text-white"
-                            : ord.status === "DIPROSES_HUB"
-                            ? "bg-gray-100 text-gray-700"
-                            : "bg-gray-100 text-gray-600"
-                        }`}
+                        className={`text-xs px-2.5 py-0.5 rounded-full font-semibold ${statusInfo.badgeClass}`}
                       >
-                        {ord.status}
+                        {statusInfo.label}
                       </span>
                     </div>
                     <span className="text-xs text-gray-400">

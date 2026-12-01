@@ -5,6 +5,7 @@ import Link from "next/link";
 import { completeOrderAction, createProductReviewAction } from "./actions";
 import { simulatePaymentAction } from "../actions";
 import { compressImage } from "@/lib/compressImage";
+import { getOrderStatusInfo } from "@/lib/formatters";
 
 interface OrderItem {
   id: string;
@@ -59,6 +60,7 @@ interface PesananRestoranClientProps {
 
 export default function PesananRestoranClient({ initialOrders }: PesananRestoranClientProps) {
   const [orders, setOrders] = useState<OrderData[]>(initialOrders);
+  const [statusFilter, setStatusFilter] = useState<string>("ALL");
 
   // State Modal Pembayaran (Mock Payment Gateway)
   const [payingOrder, setPayingOrder] = useState<OrderData | null>(null);
@@ -93,45 +95,16 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
   }, [msg]);
 
   const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "MENUNGGU_PEMBAYARAN":
-        return (
-          <span className="bg-gray-100 text-gray-700 px-2 py-0.5 rounded text-xs font-medium">
-            Menunggu Pembayaran
-          </span>
-        );
-      case "DIPROSES_HUB":
-        return (
-          <span className="bg-gray-100 text-gray-700 px-2 py-0.5 rounded text-xs font-medium">
-            Diproses Hub
-          </span>
-        );
-      case "DIKIRIM":
-        return (
-          <span className="bg-gray-100 text-gray-700 px-2 py-0.5 rounded text-xs font-medium">
-            Dalam Pengiriman
-          </span>
-        );
-      case "SELESAI":
-        return (
-          <span className="bg-gray-100 text-gray-700 px-2 py-0.5 rounded text-xs font-medium">
-            Selesai
-          </span>
-        );
-      case "DIBATALKAN":
-        return (
-          <span className="bg-gray-100 text-gray-700 px-2 py-0.5 rounded text-xs font-medium">
-            Dibatalkan
-          </span>
-        );
-      default:
-        return (
-          <span className="bg-gray-100 text-gray-700 px-2 py-0.5 rounded text-xs font-medium">
-            {status}
-          </span>
-        );
-    }
+    const info = getOrderStatusInfo(status);
+    return (
+      <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${info.badgeClass}`}>
+        {info.label}
+      </span>
+    );
   };
+
+  const filteredOrders =
+    statusFilter === "ALL" ? orders : orders.filter((o) => o.status === statusFilter);
 
   // Handler Simulasi Bayar
   const handlePayOrder = async () => {
@@ -256,15 +229,47 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
 
         <Link
           href="/restoran"
-          className="px-4 py-2 bg-[#143628] text-white font-medium rounded-md text-xs hover:bg-[#0e271d]"
+          className="px-4 py-2 bg-[#143628] text-white font-semibold rounded-xl text-xs hover:bg-[#0e271d] transition"
         >
           Kembali Belanja
         </Link>
       </div>
 
+      {/* Filter Status Pesanan */}
+      {orders.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-2xl border border-gray-200 w-fit">
+          {[
+            { key: "ALL", label: "Semua" },
+            { key: "MENUNGGU_PEMBAYARAN", label: "Menunggu Bayar" },
+            { key: "DIPROSES_HUB", label: "Diproses Hub" },
+            { key: "DIKIRIM", label: "Dikirim" },
+            { key: "SELESAI", label: "Selesai" },
+          ].map((tab) => {
+            const count =
+              tab.key === "ALL"
+                ? orders.length
+                : orders.filter((o) => o.status === tab.key).length;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setStatusFilter(tab.key)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                  statusFilter === tab.key
+                    ? "bg-[#143628] text-white shadow-2xs"
+                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-50"
+                }`}
+              >
+                {tab.label} ({count})
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {msg && (
         <div
-          className={`p-3.5 rounded-md text-xs font-medium border flex items-center justify-between gap-3 animate-in fade-in duration-150 ${
+          className={`p-3.5 rounded-xl text-xs font-medium border flex items-center justify-between gap-3 animate-in fade-in duration-150 ${
             msg.success
               ? "bg-lime-50/70 text-[#143628] border-lime-300"
               : "bg-rose-50/70 text-rose-800 border-rose-200"
@@ -282,14 +287,20 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
         </div>
       )}
 
-      {orders.length === 0 ? (
-        <div className="bg-white p-6 text-center rounded-md border border-gray-200">
-          <p className="font-medium text-slate-700 text-sm">Belum ada riwayat pesanan</p>
-          <p className="text-xs text-slate-400 mt-1">Pilih komoditas di katalog bahan restoran.</p>
+      {filteredOrders.length === 0 ? (
+        <div className="bg-white p-8 text-center rounded-2xl border border-gray-200">
+          <p className="font-semibold text-slate-700 text-sm">
+            {orders.length === 0 ? "Belum ada riwayat pesanan" : "Tidak ada pesanan dengan status ini"}
+          </p>
+          <p className="text-xs text-slate-400 mt-1">
+            {orders.length === 0
+              ? "Pilih komoditas di katalog bahan restoran."
+              : "Pilih filter status lain untuk melihat pesanan Anda."}
+          </p>
         </div>
       ) : (
         <div className="space-y-3">
-          {orders.map((ord) => {
+          {filteredOrders.map((ord) => {
             const isDelivering = ord.status === "DIKIRIM";
             const isCompleted = ord.status === "SELESAI";
             const isWaitingPayment = ord.status === "MENUNGGU_PEMBAYARAN";
@@ -298,12 +309,12 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
             return (
               <div
                 key={ord.id}
-                className="bg-white rounded-md border border-gray-200 overflow-hidden p-4 space-y-3"
+                className="bg-white rounded-2xl border border-gray-200 overflow-hidden p-4 sm:p-5 space-y-3 shadow-2xs"
               >
                 {/* Header Kartu Pesanan */}
                 <div className="flex flex-wrap justify-between items-center gap-2 border-b border-gray-200 pb-3">
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-slate-900 text-sm">#{ord.orderNumber}</span>
                       {getStatusBadge(ord.status)}
                     </div>
@@ -315,7 +326,7 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
                   <div className="text-right flex items-center gap-2">
                     <button
                       onClick={() => setInvoiceOrder(ord)}
-                      className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-slate-700 font-medium rounded-md text-xs cursor-pointer"
+                      className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-slate-700 font-semibold rounded-xl text-xs cursor-pointer transition"
                     >
                       Cetak Nota
                     </button>
@@ -331,7 +342,7 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
                             setPaymentMethod("QRIS");
                           }
                         }}
-                        className="px-4 py-1.5 bg-[#143628] hover:bg-[#0e271d] text-white font-medium rounded-md text-xs cursor-pointer"
+                        className="px-4 py-1.5 bg-[#143628] hover:bg-[#0e271d] text-white font-semibold rounded-xl text-xs cursor-pointer transition"
                       >
                         Bayar Sekarang
                       </button>
@@ -340,7 +351,7 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
                 </div>
 
                 {/* Info Toko Hub & Alamat */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs bg-white p-3 rounded-md border border-gray-200">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs bg-slate-50/60 p-3.5 rounded-xl border border-gray-200">
                   <div>
                     <span className="text-slate-400 text-xs font-medium block">
                       Toko Hub Pemasok
@@ -435,7 +446,7 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
                   {isDelivering && (
                     <button
                       onClick={() => setCompletingOrder(ord)}
-                      className="px-4 py-2 bg-[#143628] hover:bg-[#0e271d] text-white font-medium rounded-md text-xs cursor-pointer"
+                      className="px-4 py-2 bg-[#143628] hover:bg-[#0e271d] text-white font-semibold rounded-xl text-xs cursor-pointer transition"
                     >
                       Konfirmasi Barang Diterima
                     </button>
@@ -449,8 +460,8 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
 
       {/* Modal Simulasi Pembayaran (Payment Gateway Sandbox) */}
       {payingOrder && (
-        <div className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-md border border-gray-200 w-full max-w-md p-4 space-y-4">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-md p-5 space-y-4">
             <div className="flex justify-between items-center border-b border-gray-200 pb-3">
               <div>
                 <h3 className="font-bold text-slate-900 text-sm">
@@ -554,8 +565,8 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
 
       {/* Modal Cetak Invoice / Nota Digital */}
       {invoiceOrder && (
-        <div className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-md border border-gray-200 w-full max-w-xl p-4 space-y-4 max-h-[95vh] overflow-y-auto print:p-0 print:border-0">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-xl p-5 space-y-4 max-h-[95vh] overflow-y-auto print:p-0 print:border-0">
             {/* Header Nota */}
             <div className="flex justify-between items-start border-b border-gray-200 pb-4">
               <div>
@@ -678,8 +689,8 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
 
       {/* Modal Selesai & Upload Bukti Penerimaan */}
       {completingOrder && (
-        <div className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-md border border-gray-200 w-full max-w-md p-4 space-y-4">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-md p-5 space-y-4">
             <div className="flex justify-between items-center border-b border-gray-200 pb-3">
               <h3 className="font-bold text-slate-900 text-sm">Konfirmasi Terima Barang</h3>
               <button
@@ -742,8 +753,8 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
 
       {/* Modal Review */}
       {reviewingProductId && (
-        <div className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-md border border-gray-200 w-full max-w-md p-4 space-y-4">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-md p-5 space-y-4">
             <div className="flex justify-between items-center border-b border-gray-200 pb-3">
               <h3 className="font-bold text-slate-900 text-sm">Ulas Produk</h3>
               <button

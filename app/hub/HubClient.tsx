@@ -82,7 +82,6 @@ interface HubClientProps {
 export default function HubClient({
   unverifiedProducts,
   myStoreProducts,
-  financialStats,
   salesEvents,
   expenses,
   benchmarkPrices = [],
@@ -91,6 +90,11 @@ export default function HubClient({
   const [activeTab, setActiveTab] = useState<"VERIFIKASI" | "ETALASE" | "KEUANGAN">("VERIFIKASI");
   const [timeFilter, setTimeFilter] = useState<"SEMUA" | "BULAN_INI" | "HARI_INI">("SEMUA");
   const [searchMyStore, setSearchMyStore] = useState("");
+  const [verifyingProduct, setVerifyingProduct] = useState<Product | null>(null);
+  const [verifyQty, setVerifyQty] = useState("");
+  const [verifyPriceHub, setVerifyPriceHub] = useState("");
+  const [verifyDesc, setVerifyDesc] = useState("");
+  const [removeTarget, setRemoveTarget] = useState<Product | null>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [editImage, setEditImage] = useState<File | null>(null);
   const [editPreview, setEditPreview] = useState<string | null>(null);
@@ -136,18 +140,31 @@ export default function HubClient({
     }
   };
 
+  const openVerifyModal = (item: Product) => {
+    setVerifyingProduct(item);
+    setVerifyQty(item.stock.toString());
+    setVerifyPriceHub(item.priceFarmer.toString());
+    setVerifyDesc("");
+  };
+
   const handleVerify = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!verifyingProduct) return;
     try {
       setLoading(true);
       setMessage(null);
 
-      const formData = new FormData(e.currentTarget);
+      const formData = new FormData();
+      formData.set("productId", verifyingProduct.id);
+      formData.set("quantity", verifyQty);
+      formData.set("priceHub", verifyPriceHub);
+      formData.set("description", verifyDesc);
+
       const res = await verifyProductAction(formData);
 
       if (res.success) {
         setMessage({ type: "success", text: res.message });
-        (e.target as HTMLFormElement).reset();
+        setVerifyingProduct(null);
       } else {
         setMessage({ type: "error", text: res.message });
       }
@@ -189,7 +206,6 @@ export default function HubClient({
   };
 
   const handleRemoveStore = async (productId: string) => {
-    if (!confirm("Turunkan komoditas ini dari etalase tokomu? (Data panen asli petani tetap aman & utuh)")) return;
     try {
       setLoading(true);
       setMessage(null);
@@ -205,6 +221,7 @@ export default function HubClient({
       setMessage({ type: "error", text: "Terjadi gangguan saat menurunkan produk dari etalase." });
     } finally {
       setLoading(false);
+      setRemoveTarget(null);
     }
   };
 
@@ -364,17 +381,17 @@ export default function HubClient({
 
       {message && (
         <div
-          className={`p-3.5 rounded-md text-xs font-medium border flex items-center justify-between gap-3 animate-in fade-in duration-150 ${
+          className={`fixed top-20 right-4 z-50 rounded-xl shadow-lg px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-3 min-w-64 max-w-[calc(100vw-2rem)] animate-in fade-in duration-150 ${
             message.type === "success"
-              ? "bg-lime-50/70 text-[#143628] border-lime-300"
-              : "bg-rose-50/70 text-rose-800 border-rose-200"
+              ? "bg-[#143628] text-white"
+              : "bg-rose-600 text-white"
           }`}
         >
-          <span>{message.text}</span>
+          <span className="flex-1">{message.text}</span>
           <button
             type="button"
             onClick={() => setMessage(null)}
-            className="text-gray-400 hover:text-gray-600 p-1 text-xs cursor-pointer"
+            className="opacity-80 hover:opacity-100 p-1 text-xs font-bold cursor-pointer"
             title="Tutup"
           >
             ✕
@@ -386,60 +403,60 @@ export default function HubClient({
       {/* TAB 1: ANTREAN VERIFIKASI PANEN MASUK                     */}
       {/* ========================================================= */}
       {activeTab === "VERIFIKASI" && (
-        <section className="bg-white p-4 rounded-md border border-gray-200 space-y-3">
-          <div className="flex justify-between items-center border-b border-gray-100 pb-2">
+        <section className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs space-y-4">
+          <div className="flex justify-between items-center border-b border-gray-100 pb-3">
             <div>
               <h2 className="text-base font-bold text-gray-900">
                 Antrean Panen Masuk ({unverifiedProducts.length})
               </h2>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-500 mt-0.5">
                 Komoditas yang baru saja didaftarkan petani mitra dan siap Anda verifikasi untuk dijual ke restoran.
               </p>
             </div>
           </div>
 
           {unverifiedProducts.length === 0 ? (
-            <div className="bg-gray-50 p-8 rounded-md text-center border border-dashed border-gray-200">
-              <p className="text-gray-500 text-sm font-medium">
+            <div className="bg-gray-50 p-10 rounded-2xl text-center border border-dashed border-gray-200">
+              <p className="text-gray-600 text-sm font-medium">
                 Semua bahan panen petani sudah selesai diverifikasi hari ini.
               </p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs text-gray-600">
-                <thead className="bg-gray-50 text-gray-700 font-medium border-b border-gray-200">
+                <thead className="bg-gray-50 text-gray-700 font-semibold border-b border-gray-200">
                   <tr>
-                    <th className="py-2.5 px-3">Foto</th>
-                    <th className="py-2.5 px-3">Komoditas</th>
-                    <th className="py-2.5 px-3">Asal Petani</th>
-                    <th className="py-2.5 px-3">Sisa Stok Panen</th>
-                    <th className="py-2.5 px-3">Harga Modal Petani</th>
-                    <th className="py-2.5 px-3">Beli & Pengaturan Toko Hub</th>
+                    <th className="py-3 px-3">Foto</th>
+                    <th className="py-3 px-3">Komoditas &amp; Acuan</th>
+                    <th className="py-3 px-3">Asal Petani</th>
+                    <th className="py-3 px-3">Sisa Stok</th>
+                    <th className="py-3 px-3">Harga Petani</th>
+                    <th className="py-3 px-3 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {unverifiedProducts.map((item) => {
                     const valid = isImageValid(item.imageUrl);
                     return (
-                      <tr key={item.id} className="hover:bg-gray-50">
-                        <td className="py-2.5 px-3">
+                      <tr key={item.id} className="hover:bg-gray-50/70 transition">
+                        <td className="py-3 px-3">
                           {valid ? (
                             <Image
                               src={item.imageUrl!}
                               alt={item.name}
-                              width={48}
-                              height={48}
-                              className="w-12 h-12 rounded object-cover border border-gray-200"
+                              width={52}
+                              height={52}
+                              className="w-13 h-13 rounded-xl object-cover border border-gray-200"
                               unoptimized
                             />
                           ) : (
-                            <div className="w-12 h-12 rounded bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-400 text-[10px] text-center p-1">
+                            <div className="w-13 h-13 rounded-xl bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-400 text-[11px] text-center p-1">
                               Tanpa Foto
                             </div>
                           )}
                         </td>
-                        <td className="py-2.5 px-3 font-medium text-gray-900">
-                          <div className="font-bold">{item.name}</div>
+                        <td className="py-3 px-3 font-medium text-gray-900">
+                          <div className="font-bold text-sm">{item.name}</div>
                           {(() => {
                             const bench = benchmarkPrices.find(
                               (b) =>
@@ -449,104 +466,29 @@ export default function HubClient({
                             );
                             if (!bench) return null;
                             return (
-                              <div className="text-[10px] text-blue-800 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200 mt-1 inline-block">
-                                🏛️ Acuan {bench.source}: Beli Rp {bench.priceFarmer.toLocaleString("id-ID")} • HET Eceran Rp {bench.priceConsumer.toLocaleString("id-ID")}
+                              <div className="text-[11px] text-blue-800 bg-blue-50 px-2 py-0.5 rounded-lg border border-blue-200 mt-1 inline-block">
+                                Acuan {bench.source}: Petani Rp {bench.priceFarmer.toLocaleString("id-ID")} · HET Rp {bench.priceConsumer.toLocaleString("id-ID")}
                               </div>
                             );
                           })()}
                         </td>
-                        <td className="py-2.5 px-3 text-gray-700">{item.user?.name || "Petani"}</td>
-                        <td className="py-2.5 px-3">
-                          <span className="font-semibold text-[#143628]">
+                        <td className="py-3 px-3 text-gray-700 font-medium">{item.user?.name || "Petani"}</td>
+                        <td className="py-3 px-3">
+                          <span className="font-bold text-[#143628] bg-lime-50 border border-lime-200 px-2.5 py-1 rounded-full text-xs">
                             {item.stock} {item.unit}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-gray-600 font-medium">
+                        <td className="py-3 px-3 text-gray-800 font-semibold">
                           Rp {item.priceFarmer.toLocaleString("id-ID")}/{item.unit}
                         </td>
-                        <td className="py-2.5 px-3">
-                          <form method="POST" onSubmit={handleVerify} className="flex gap-2 items-end flex-wrap">
-                            <input type="hidden" name="productId" value={item.id} />
-
-                            {/* Kuantitas yang dibeli pedagang */}
-                            <div className="flex flex-col gap-1">
-                              <span className="text-[10px] font-medium text-gray-500">
-                                Beli ({item.unit})
-                              </span>
-                              <div className="relative">
-                                <input
-                                  type="number"
-                                  name="quantity"
-                                  required
-                                  min="1"
-                                  max={item.stock}
-                                  defaultValue={item.stock}
-                                  title={`Tentukan jumlah yang ingin Anda beli (1 - ${item.stock} ${item.unit})`}
-                                  className="w-24 pl-2 pr-7 py-1.5 border border-gray-300 rounded text-xs focus:border-[#143628] outline-none font-semibold text-gray-900"
-                                />
-                                <span className="absolute inset-y-0 right-0 pr-1.5 flex items-center text-[10px] text-gray-400 pointer-events-none">
-                                  {item.unit}
-                                </span>
-                              </div>
-                            </div>
-
-                            {/* Harga Jual Toko */}
-                            <div className="flex flex-col gap-1">
-                              {(() => {
-                                const bench = benchmarkPrices.find(
-                                  (b) =>
-                                    b.commodityName.toLowerCase() === item.name.toLowerCase() ||
-                                    item.name.toLowerCase().includes(b.commodityName.toLowerCase())
-                                );
-                                return (
-                                  <span className="text-[10px] font-medium text-gray-500 flex justify-between">
-                                    <span>Harga Jual Toko</span>
-                                    {bench && (
-                                      <span className="text-blue-600 font-bold ml-1">
-                                        (HET BPS: {bench.priceConsumer.toLocaleString("id-ID")})
-                                      </span>
-                                    )}
-                                  </span>
-                                );
-                              })()}
-                              <div className="relative">
-                                <span className="absolute inset-y-0 left-0 pl-2 flex items-center text-xs text-gray-400">
-                                  Rp
-                                </span>
-                                <input
-                                  type="number"
-                                  name="priceHub"
-                                  placeholder={`Min ${item.priceFarmer.toLocaleString("id-ID")}`}
-                                  required
-                                  min={item.priceFarmer}
-                                  title={`Harga jual minimal modal petani (Rp ${item.priceFarmer.toLocaleString("id-ID")})`}
-                                  className="w-28 pl-7 pr-2 py-1.5 border border-gray-300 rounded text-xs focus:border-[#143628] outline-none font-semibold"
-                                />
-                              </div>
-                            </div>
-
-                            {/* Deskripsi Mutu Toko */}
-                            <div className="flex flex-col gap-1">
-                              <span className="text-[10px] font-medium text-gray-500">
-                                Deskripsi Mutu (Opsional)
-                              </span>
-                              <input
-                                type="text"
-                                name="description"
-                                placeholder="cth: Kualitas Super..."
-                                className="w-36 px-2 py-1.5 border border-gray-300 rounded text-xs focus:border-[#143628] outline-none"
-                              />
-                            </div>
-
-                            <button
-                              type="submit"
-                              disabled={loading}
-                              className="bg-[#143628] hover:bg-[#0e271d] text-white font-medium px-3.5 py-1.5 rounded transition cursor-pointer text-xs disabled:opacity-50 shrink-0 mb-0.5"
-                              title="Beli jumlah ini dan pasang di etalase tokomu"
-                            >
-                              {loading ? "Memproses..." : "Beli & Pasang"}
-                            </button>
-                          </form>
+                        <td className="py-3 px-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => openVerifyModal(item)}
+                            className="bg-[#143628] hover:bg-[#0e271d] text-white font-semibold px-4 py-2 rounded-xl transition cursor-pointer text-xs shadow-2xs"
+                          >
+                            Verifikasi &amp; Beli
+                          </button>
                         </td>
                       </tr>
                     );
@@ -562,13 +504,13 @@ export default function HubClient({
       {/* TAB 2: ETALASE TOKO HUB                                   */}
       {/* ========================================================= */}
       {activeTab === "ETALASE" && (
-        <section className="bg-white p-4 rounded-md border border-gray-200 space-y-4">
+        <section className="bg-white p-5 rounded-2xl border border-gray-200 shadow-2xs space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
             <div>
               <h2 className="text-base font-bold text-gray-900">
                 Etalase Bahan Toko ({filteredMyStore.length})
               </h2>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-500 mt-0.5">
                 Bahan segar yang sedang aktif dijual di etalase toko Anda untuk dipesan restoran mitra.
               </p>
             </div>
@@ -579,13 +521,13 @@ export default function HubClient({
                 placeholder="Cari bahan etalase..."
                 value={searchMyStore}
                 onChange={(e) => setSearchMyStore(e.target.value)}
-                className="w-full text-xs border border-gray-300 rounded-md px-3 py-1.5 outline-none focus:border-[#143628]"
+                className="w-full text-xs border border-gray-300 rounded-xl px-3.5 py-2 outline-none focus:border-[#143628]"
               />
             </div>
           </div>
 
           {filteredMyStore.length === 0 ? (
-            <div className="bg-gray-50 p-8 rounded-md text-center border border-dashed border-gray-200">
+            <div className="bg-gray-50 p-10 rounded-2xl text-center border border-dashed border-gray-200">
               <p className="text-gray-500 text-sm font-medium">
                 Belum ada komoditas di etalase tokomu.
               </p>
@@ -600,7 +542,7 @@ export default function HubClient({
                 return (
                   <div
                     key={item.id}
-                    className="border border-gray-200 rounded-lg overflow-hidden flex flex-col justify-between bg-white hover:shadow-sm transition"
+                    className="border border-gray-200 rounded-2xl overflow-hidden flex flex-col justify-between bg-white hover:shadow-sm transition"
                   >
                     <div className="relative h-40 w-full bg-gray-100">
                       {valid ? (
@@ -662,13 +604,13 @@ export default function HubClient({
                             setEditImage(null);
                             setEditPreview(null);
                           }}
-                          className="flex-1 py-2 bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200 rounded-md text-xs font-medium transition cursor-pointer"
+                          className="flex-1 py-2 bg-gray-50 hover:bg-gray-100 text-gray-700 border border-gray-200 rounded-xl text-xs font-semibold transition cursor-pointer"
                         >
                           Edit Etalase
                         </button>
                         <button
-                          onClick={() => handleRemoveStore(item.id)}
-                          className="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-md text-xs font-medium transition cursor-pointer"
+                          onClick={() => setRemoveTarget(item)}
+                          className="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold transition cursor-pointer"
                           title="Turunkan dari etalase tokomu (data panen petani tetap aman)"
                         >
                           Turunkan
@@ -1033,10 +975,179 @@ export default function HubClient({
         onCancel={() => setDeleteExpenseTarget(null)}
       />
 
+      {/* Modal Verifikasi & Beli Panen Petani */}
+      {verifyingProduct && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-lg p-5 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div className="flex justify-between items-center border-b border-gray-200 pb-3">
+              <div>
+                <h3 className="font-bold text-gray-900 text-base">Verifikasi &amp; Beli Panen</h3>
+                <p className="text-xs text-gray-500">
+                  Petani: {verifyingProduct.user?.name || "Mitra Tani"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setVerifyingProduct(null)}
+                className="text-gray-400 hover:text-gray-600 text-sm p-1 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="flex items-center gap-3.5 bg-slate-50 border border-gray-200 rounded-xl p-3">
+              {isImageValid(verifyingProduct.imageUrl) ? (
+                <Image
+                  src={verifyingProduct.imageUrl!}
+                  alt={verifyingProduct.name}
+                  width={64}
+                  height={64}
+                  className="w-16 h-16 rounded-xl object-cover border border-gray-200 shrink-0"
+                  unoptimized
+                />
+              ) : (
+                <div className="w-16 h-16 rounded-xl bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-400 text-[11px] shrink-0">
+                  Tanpa Foto
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="font-bold text-gray-900 text-sm truncate">{verifyingProduct.name}</p>
+                <p className="text-xs text-gray-600 mt-0.5">
+                  Stok tersedia:{" "}
+                  <strong className="text-[#143628]">
+                    {verifyingProduct.stock} {verifyingProduct.unit}
+                  </strong>
+                </p>
+                <p className="text-xs text-gray-600">
+                  Harga petani:{" "}
+                  <strong className="text-gray-900">
+                    Rp {verifyingProduct.priceFarmer.toLocaleString("id-ID")} / {verifyingProduct.unit}
+                  </strong>
+                </p>
+              </div>
+            </div>
+
+            {(() => {
+              const bench = benchmarkPrices.find(
+                (b) =>
+                  b.commodityName.toLowerCase() === verifyingProduct.name.toLowerCase() ||
+                  verifyingProduct.name.toLowerCase().includes(b.commodityName.toLowerCase()) ||
+                  b.commodityName.toLowerCase().includes(verifyingProduct.name.toLowerCase())
+              );
+              if (!bench) return null;
+              return (
+                <div className="text-xs text-blue-900 bg-blue-50 border border-blue-200 rounded-xl px-3.5 py-2.5 flex flex-wrap justify-between gap-2">
+                  <span className="font-semibold">Acuan {bench.source} ({bench.commodityName})</span>
+                  <span>
+                    Beli: Rp {bench.priceFarmer.toLocaleString("id-ID")} · HET Resto: Rp {bench.priceConsumer.toLocaleString("id-ID")}
+                  </span>
+                </div>
+              );
+            })()}
+
+            <form onSubmit={handleVerify} className="space-y-3.5 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-gray-700 mb-1">
+                    Jumlah Beli ({verifyingProduct.unit})
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    max={verifyingProduct.stock}
+                    value={verifyQty}
+                    onChange={(e) => setVerifyQty(e.target.value)}
+                    className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm font-semibold text-gray-900 outline-none focus:border-[#143628]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-gray-700 mb-1">
+                    Harga Jual Toko (Rp / {verifyingProduct.unit})
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min={verifyingProduct.priceFarmer}
+                    value={verifyPriceHub}
+                    onChange={(e) => setVerifyPriceHub(e.target.value)}
+                    className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm font-semibold text-gray-900 outline-none focus:border-[#143628]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-gray-700 mb-1">
+                  Deskripsi Mutu Toko <span className="text-gray-400 font-normal">(Opsional)</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="cth: Kualitas Super, sudah disortir dan dikemas bersih"
+                  value={verifyDesc}
+                  onChange={(e) => setVerifyDesc(e.target.value)}
+                  className="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs text-gray-900 outline-none focus:border-[#143628]"
+                />
+              </div>
+
+              {/* Simulasi Margin */}
+              {Number(verifyQty) > 0 && Number(verifyPriceHub) >= verifyingProduct.priceFarmer && (
+                <div className="bg-lime-50/70 border border-lime-200 rounded-xl p-3 space-y-1">
+                  <div className="flex justify-between text-gray-600">
+                    <span>Total Bayar ke Petani:</span>
+                    <span className="font-semibold text-gray-900">
+                      Rp {(Number(verifyQty) * verifyingProduct.priceFarmer).toLocaleString("id-ID")}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-[#143628] font-bold">
+                    <span>Estimasi Laba Kotor Toko:</span>
+                    <span>
+                      +Rp {(Number(verifyQty) * (Number(verifyPriceHub) - verifyingProduct.priceFarmer)).toLocaleString("id-ID")}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex gap-2.5 pt-2 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => setVerifyingProduct(null)}
+                  className="flex-1 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold transition cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 py-2.5 rounded-xl bg-[#143628] hover:bg-[#0e271d] text-white font-semibold transition cursor-pointer disabled:opacity-50"
+                >
+                  {loading ? "Memproses..." : "Beli & Pasang di Etalase"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Dialog Konfirmasi Turunkan Produk Etalase */}
+      <ConfirmDialog
+        isOpen={!!removeTarget}
+        title="Turunkan dari Etalase Toko?"
+        description={`Komoditas "${removeTarget?.name}" akan diturunkan dari etalase toko Anda. Data panen asli petani tetap aman.`}
+        confirmText="Turunkan"
+        cancelText="Batal"
+        isDanger
+        isLoading={loading}
+        onConfirm={() => {
+          if (removeTarget) handleRemoveStore(removeTarget.id);
+        }}
+        onCancel={() => setRemoveTarget(null)}
+      />
+
       {/* Modal Edit Produk Toko */}
       {editingProduct && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-md p-5 max-w-md w-full border border-gray-200 space-y-4">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl shadow-xl p-5 max-w-md w-full border border-gray-200 space-y-4">
             <div className="flex justify-between items-center border-b border-gray-200 pb-3">
               <h3 className="font-bold text-gray-900 text-sm">Edit: {editingProduct.name}</h3>
               <button

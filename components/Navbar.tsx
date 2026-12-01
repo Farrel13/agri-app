@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import NotificationBell from "./NotificationBell";
+import { getRoleLabel } from "@/lib/formatters";
 
 export default function Navbar() {
   const { data: session, status } = useSession();
@@ -146,21 +147,21 @@ export default function Navbar() {
           {/* Lonceng Notifikasi Terintegrasi */}
           <NotificationBell />
 
-          {/* Identitas Pengguna + Label Peran (contoh: farel / HUB, farrel / PETANI) */}
-          <div className="hidden sm:flex items-center gap-1.5 bg-gray-50 border border-gray-200 px-2.5 py-1 rounded-lg text-xs">
+          {/* Identitas Pengguna + Label Peran (contoh: farel / Toko Hub) */}
+          <div className="hidden sm:flex items-center gap-1.5 bg-gray-50 border border-gray-200 px-2.5 py-1 rounded-xl text-xs">
             <span className="font-semibold text-gray-800 max-w-[130px] truncate" title={session.user?.name || username}>
               {username}
             </span>
             <span className="text-gray-400 font-light">/</span>
-            <span className="font-bold text-[#143628] uppercase text-[11px] tracking-wide">
-              {role}
+            <span className="font-bold text-[#143628] text-[11px] tracking-wide">
+              {getRoleLabel(role)}
             </span>
           </div>
 
           <button
             type="button"
             onClick={() => signOut({ callbackUrl: "/", redirect: true })}
-            className="text-xs bg-white text-rose-600 px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-lg font-semibold hover:bg-rose-50 transition border border-rose-200 cursor-pointer shadow-2xs"
+            className="text-xs bg-white text-rose-600 px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-xl font-semibold hover:bg-rose-50 transition border border-rose-200 cursor-pointer shadow-2xs"
           >
             Logout
           </button>
@@ -170,9 +171,9 @@ export default function Navbar() {
       {/* Mobile Menu Panel */}
       {mobileMenuOpen && (
         <div className="sm:hidden border-t border-gray-100 bg-white px-4 py-3 space-y-2 animate-in slide-in-from-top-1">
-          <div className="text-[11px] text-gray-500 font-medium px-2 py-1.5 bg-gray-50 rounded-lg border border-gray-100 flex justify-between items-center">
+          <div className="text-[11px] text-gray-500 font-medium px-2.5 py-1.5 bg-gray-50 rounded-xl border border-gray-100 flex justify-between items-center">
             <span>Masuk: <strong className="text-gray-800">{username}</strong></span>
-            <span className="bg-lime-100 text-[#143628] font-bold px-1.5 py-0.5 rounded text-[10px]">{role}</span>
+            <span className="bg-lime-100 text-[#143628] font-bold px-2 py-0.5 rounded-full text-[10px]">{getRoleLabel(role)}</span>
           </div>
 
           {role === "RESTAURANT" && (

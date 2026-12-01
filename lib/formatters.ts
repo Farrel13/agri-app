@@ -25,3 +25,56 @@ export function formatRelativeTime(date: Date | string | null | undefined): stri
 export function formatRupiah(amount: number): string {
   return "Rp " + (amount || 0).toLocaleString("id-ID");
 }
+
+export function getOrderStatusInfo(status: string): {
+  label: string;
+  badgeClass: string;
+} {
+  switch (status) {
+    case "MENUNGGU_PEMBAYARAN":
+      return {
+        label: "Menunggu Pembayaran",
+        badgeClass: "bg-amber-50 text-amber-800 border border-amber-200",
+      };
+    case "DIPROSES_HUB":
+      return {
+        label: "Diproses Hub",
+        badgeClass: "bg-blue-50 text-blue-800 border border-blue-200",
+      };
+    case "DIKIRIM":
+      return {
+        label: "Dalam Pengiriman",
+        badgeClass: "bg-lime-100 text-[#143628] border border-lime-300",
+      };
+    case "SELESAI":
+      return {
+        label: "Selesai",
+        badgeClass: "bg-[#143628] text-white border border-[#143628]",
+      };
+    case "DIBATALKAN":
+      return {
+        label: "Dibatalkan",
+        badgeClass: "bg-rose-50 text-rose-700 border border-rose-200",
+      };
+    default:
+      return {
+        label: status,
+        badgeClass: "bg-gray-100 text-gray-700 border border-gray-200",
+      };
+  }
+}
+
+export function getRoleLabel(role?: string | null): string {
+  switch (role) {
+    case "PETANI":
+      return "Petani";
+    case "HUB":
+      return "Toko Hub";
+    case "RESTAURANT":
+      return "Restoran";
+    case "ADMIN":
+      return "Admin";
+    default:
+      return role || "Pengguna";
+  }
+}

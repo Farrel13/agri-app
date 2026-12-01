@@ -118,26 +118,17 @@ export default function LoginPage() {
 
         {/* 3 Pilar Rantai Pasok */}
         <div className="relative z-10 space-y-3 my-8">
-          <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs flex items-center gap-3">
-            <span className="text-lg"></span>
-            <div>
-              <p className="text-xs font-bold text-white">Petani Pemasok</p>
-              <p className="text-[11px] text-stone-200/70">Daftarkan panen, lacak penjualan, dan kelola modal tani.</p>
-            </div>
+          <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs">
+            <p className="text-xs font-bold text-white">Petani Pemasok</p>
+            <p className="text-[11px] text-stone-200/70 mt-0.5">Daftarkan panen, lacak penjualan, dan kelola modal tani.</p>
           </div>
-          <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs flex items-center gap-3">
-            <span className="text-lg"></span>
-            <div>
-              <p className="text-xs font-bold text-white">Toko Hub Agregator</p>
-              <p className="text-[11px] text-stone-200/70">Verifikasi kualitas fisik pangan & pantau margin keuntungan bersih.</p>
-            </div>
+          <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs">
+            <p className="text-xs font-bold text-white">Toko Hub Agregator</p>
+            <p className="text-[11px] text-stone-200/70 mt-0.5">Verifikasi kualitas fisik pangan & pantau margin keuntungan bersih.</p>
           </div>
-          <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs flex items-center gap-3">
-            <span className="text-lg"></span>
-            <div>
-              <p className="text-xs font-bold text-white">Restoran & Pembeli</p>
-              <p className="text-[11px] text-stone-200/70">Pesan bahan baku segar terverifikasi dengan surat jalan pengiriman.</p>
-            </div>
+          <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs">
+            <p className="text-xs font-bold text-white">Restoran & Pembeli</p>
+            <p className="text-[11px] text-stone-200/70 mt-0.5">Pesan bahan baku segar terverifikasi dengan surat jalan pengiriman.</p>
           </div>
         </div>
 

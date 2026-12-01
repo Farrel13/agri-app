@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import Image from "next/image";
 import {
   addProductAction,
@@ -94,6 +95,7 @@ export default function PetaniClient({
   benchmarkPrices = [],
 }: PetaniClientProps) {
   const [activeTab, setActiveTab] = useState<"PANEN" | "KEUANGAN">("PANEN");
+  const [showAddForm, setShowAddForm] = useState(false);
   const [timeFilter, setTimeFilter] = useState<"SEMUA" | "BULAN_INI" | "HARI_INI">("SEMUA");
 
   // Form Tambah Panen
@@ -221,11 +223,11 @@ export default function PetaniClient({
 
   const handleApplyCropCalculation = () => {
     if (cropCostCalc.totalCropCost <= 0) {
-      alert("Masukkan rincian biaya kebutuhan tanaman terlebih dahulu.");
+      setMessage({ type: "error", text: "Masukkan rincian biaya kebutuhan tanaman terlebih dahulu." });
       return;
     }
     if (!stock || Number(stock) <= 0) {
-      alert("Masukkan jumlah stok panen terlebih dahulu agar modal per satuan dapat dihitung.");
+      setMessage({ type: "error", text: "Masukkan jumlah stok panen terlebih dahulu agar modal per satuan dapat dihitung." });
       return;
     }
 
@@ -555,20 +557,20 @@ export default function PetaniClient({
         </div>
       </div>
 
-      {/* Pesan Notifikasi Feedback */}
+      {/* Pesan Notifikasi Feedback (Toast Konsisten) */}
       {message && (
         <div
-          className={`p-3.5 rounded-md text-xs font-medium border flex items-center justify-between gap-3 animate-in fade-in duration-150 ${
+          className={`fixed top-20 right-4 z-50 rounded-xl shadow-lg px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-3 min-w-64 max-w-[calc(100vw-2rem)] animate-in fade-in duration-150 ${
             message.type === "success"
-              ? "bg-lime-50/70 text-[#143628] border-lime-300"
-              : "bg-rose-50/70 text-rose-800 border-rose-200"
+              ? "bg-[#143628] text-white"
+              : "bg-rose-600 text-white"
           }`}
         >
-          <span>{message.text}</span>
+          <span className="flex-1">{message.text}</span>
           <button
             type="button"
             onClick={() => setMessage(null)}
-            className="text-gray-400 hover:text-gray-600 p-1 text-xs cursor-pointer"
+            className="opacity-80 hover:opacity-100 p-1 text-xs font-bold cursor-pointer"
             title="Tutup"
           >
             ✕
@@ -601,12 +603,11 @@ export default function PetaniClient({
               <p className="text-[11px] text-gray-400 mt-0.5">Telah terserap pasar</p>
             </div>
 
-            <div className="bg-linear-to-br from-white to-lime-50/40 p-4 rounded-xl border-2 border-[#143628] shadow-xs relative overflow-hidden">
-              <div className="flex justify-between items-start">
+            <div className="bg-linear-to-br from-white to-lime-50/40 p-4 rounded-2xl border-2 border-[#143628] shadow-xs relative overflow-hidden">
+              <div>
                 <span className="text-xs font-bold text-[#143628] uppercase tracking-wide block">
                   Estimasi Omzet Penjualan
                 </span>
-                <span className="text-[#143628] text-sm"></span>
               </div>
               <p className="text-2xl font-black text-[#143628] mt-1">
                 Rp {stats.totalRevenue.toLocaleString("id-ID")}
@@ -617,16 +618,27 @@ export default function PetaniClient({
             </div>
           </div>
 
-          {/* Konten Utama 2 Kolom (Form Kiri ~35-40%, Daftar Panen Kanan ~60-65%) */}
+          {/* Konten Utama (Full width by default, atau 2 kolom saat Form Cepat dibuka) */}
           <div className="flex flex-col lg:flex-row gap-6 items-start">
-            {/* Kiri — Tambah Hasil Panen (~38%) */}
-            <div className="w-full lg:w-[38%] bg-white p-5 rounded-2xl border border-gray-200 shadow-xs h-fit space-y-4">
-              <div>
-                <h2 className="text-base font-bold text-gray-900">Tambah Hasil Panen</h2>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  Daftarkan hasil panen kebun untuk diverifikasi dan dibeli oleh Toko Hub.
-                </p>
-              </div>
+            {/* Kiri — Form Tambah Cepat (hanya tampil saat user memilih Input Cepat) */}
+            {showAddForm && (
+              <div className="w-full lg:w-[38%] bg-white p-5 rounded-2xl border border-gray-200 shadow-xs h-fit space-y-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-bold text-gray-900">Tambah Panen Cepat</h2>
+                    <p className="text-xs text-gray-500 mt-0.5">
+                      Daftarkan hasil panen kebun untuk diverifikasi dan dibeli oleh Toko Hub.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddForm(false)}
+                    className="text-xs text-gray-400 hover:text-gray-700 px-2 py-1 rounded-lg hover:bg-gray-100 cursor-pointer"
+                    title="Tutup form"
+                  >
+                    ✕
+                  </button>
+                </div>
 
               {/* Quick Chips Acuan Pemerintah */}
               {benchmarkPrices.length > 0 && (
@@ -928,16 +940,17 @@ export default function PetaniClient({
                 <button
                   type="submit"
                   disabled={loading || compressing}
-                  className="w-full bg-[#143628] hover:bg-[#0e271d] text-white font-bold py-2.5 rounded-lg transition-colors shadow-xs disabled:opacity-50 text-sm cursor-pointer mt-2"
+                  className="w-full bg-[#143628] hover:bg-[#0e271d] text-white font-bold py-2.5 rounded-xl transition-colors shadow-xs disabled:opacity-50 text-sm cursor-pointer mt-2"
                 >
                   {loading ? "Menyimpan Panen..." : "Daftarkan Panen"}
                 </button>
               </form>
-            </div>
+              </div>
+            )}
 
-            {/* Kanan — Koleksi Panen Saya (~62%) */}
-            <div className="w-full lg:w-[62%] space-y-4">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-gray-100 pb-3">
+            {/* Kanan — Koleksi Panen Saya (Full width saat Form Cepat tertutup) */}
+            <div className={`${showAddForm ? "w-full lg:w-[62%]" : "w-full"} space-y-4`}>
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-gray-200 pb-3">
                 <div>
                   <h2 className="text-base font-bold text-gray-900">
                     Koleksi Panen Saya ({products.length})
@@ -945,41 +958,58 @@ export default function PetaniClient({
                   <span className="text-xs text-gray-500">Status verifikasi dan stok komoditas</span>
                 </div>
 
-                {/* Filter Tab Panen */}
-                <div className="flex bg-gray-100 p-0.5 rounded-lg border border-gray-200 text-xs font-semibold">
+                <div className="flex flex-wrap items-center gap-2">
+                  {/* Filter Tab Panen */}
+                  <div className="flex bg-gray-100 p-0.5 rounded-xl border border-gray-200 text-xs font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => setHarvestFilter("SEMUA")}
+                      className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                        harvestFilter === "SEMUA"
+                          ? "bg-white text-[#143628] font-bold shadow-2xs"
+                          : "text-gray-600 hover:text-gray-900"
+                      }`}
+                    >
+                      Semua ({products.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHarvestFilter("AKTIF")}
+                      className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                        harvestFilter === "AKTIF"
+                          ? "bg-white text-[#143628] font-bold shadow-2xs"
+                          : "text-gray-600 hover:text-gray-900"
+                      }`}
+                    >
+                      Tersedia ({products.filter((p) => p.stock > 0).length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHarvestFilter("HABIS")}
+                      className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                        harvestFilter === "HABIS"
+                          ? "bg-white text-[#143628] font-bold shadow-2xs"
+                          : "text-gray-600 hover:text-gray-900"
+                      }`}
+                    >
+                      Habis/Arsip ({products.filter((p) => p.stock === 0).length})
+                    </button>
+                  </div>
+
                   <button
                     type="button"
-                    onClick={() => setHarvestFilter("SEMUA")}
-                    className={`px-3 py-1.5 rounded-md transition cursor-pointer ${
-                      harvestFilter === "SEMUA"
-                        ? "bg-white text-[#143628] font-bold shadow-2xs"
-                        : "text-gray-600 hover:text-gray-900"
-                    }`}
+                    onClick={() => setShowAddForm((prev) => !prev)}
+                    className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 transition cursor-pointer"
                   >
-                    Semua ({products.length})
+                    {showAddForm ? "Tutup Form Cepat" : "Input Cepat"}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setHarvestFilter("AKTIF")}
-                    className={`px-3 py-1.5 rounded-md transition cursor-pointer ${
-                      harvestFilter === "AKTIF"
-                        ? "bg-white text-[#143628] font-bold shadow-2xs"
-                        : "text-gray-600 hover:text-gray-900"
-                    }`}
+
+                  <Link
+                    href="/petani/tambah"
+                    className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#143628] hover:bg-[#0e271d] text-white transition shadow-2xs"
                   >
-                    Tersedia ({products.filter((p) => p.stock > 0).length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setHarvestFilter("HABIS")}
-                    className={`px-3 py-1.5 rounded-md transition cursor-pointer ${
-                      harvestFilter === "HABIS"
-                        ? "bg-white text-[#143628] font-bold shadow-2xs"
-                        : "text-gray-600 hover:text-gray-900"
-                    }`}
-                  >
-                    Habis/Arsip ({products.filter((p) => p.stock === 0).length})
-                  </button>
+                    + Upload Panen Baru
+                  </Link>
                 </div>
               </div>
 
@@ -994,12 +1024,16 @@ export default function PetaniClient({
                   </p>
                   <p className="text-xs text-gray-400 mt-1">
                     {harvestFilter === "SEMUA"
-                      ? "Isi form di samping untuk mengunggah komoditas hasil tani Anda."
+                      ? "Klik '+ Upload Panen Baru' atau 'Input Cepat' untuk mengunggah komoditas hasil tani Anda."
                       : "Ganti filter ke 'Semua' untuk melihat seluruh komoditas hasil panen Anda."}
                   </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div
+                  className={`grid grid-cols-1 md:grid-cols-2 ${
+                    showAddForm ? "" : "lg:grid-cols-3"
+                  } gap-4`}
+                >
                   {filteredProducts.map((item) => {
                     const imgValid = isImageValid(item);
                     return (
@@ -1021,7 +1055,6 @@ export default function PetaniClient({
                               />
                             ) : (
                               <div className="w-full h-full flex flex-col items-center justify-center text-gray-400 text-xs bg-gray-50">
-                                <span className="text-2xl mb-1"></span>
                                 <span>Belum ada foto</span>
                               </div>
                             )}

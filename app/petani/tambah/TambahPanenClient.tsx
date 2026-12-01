@@ -132,13 +132,14 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
 
   const handleApplyCropCalculation = () => {
     if (cropCostCalc.totalCropCost <= 0) {
-      alert("Masukkan rincian biaya kebutuhan tanaman terlebih dahulu.");
+      setErrorMessage("Masukkan rincian biaya kebutuhan tanaman terlebih dahulu.");
       return;
     }
     if (!stock || Number(stock) <= 0) {
-      alert("Masukkan jumlah stok panen terlebih dahulu agar modal per satuan dapat dihitung.");
+      setErrorMessage("Masukkan jumlah stok panen terlebih dahulu agar modal per satuan dapat dihitung.");
       return;
     }
+    setErrorMessage(null);
 
     setCostFarmer(cropCostCalc.costPerUnit.toString());
     setCalculatedDetails({

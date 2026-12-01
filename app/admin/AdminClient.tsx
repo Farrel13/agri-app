@@ -17,6 +17,7 @@ import {
 } from "./actions";
 import { Role, LogSeverity } from "@prisma/client";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { getOrderStatusInfo, getRoleLabel } from "@/lib/formatters";
 
 interface UserItem {
   id: string;
@@ -132,10 +133,14 @@ export default function AdminClient({
   const [activeTab, setActiveTab] = useState<"USERS" | "ORDERS" | "BENCHMARK" | "WAF" | "SERVER">("USERS");
   const [userList, setUserList] = useState<UserItem[]>(users);
   const [searchUser, setSearchUser] = useState("");
+  const [roleFilter, setRoleFilter] = useState<string>("ALL");
+  const [searchOrder, setSearchOrder] = useState("");
+  const [orderStatusFilter, setOrderStatusFilter] = useState<string>("ALL");
   const [loading, setLoading] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [msg, setMsg] = useState<{ text: string; success: boolean } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [confirmAction, setConfirmAction] = useState<"CLEAR_LOGS" | "SEED_BENCHMARK" | null>(null);
 
   // Benchmark Prices State
   const [benchmarkList, setBenchmarkList] = useState<SerializedBenchmarkPrice[]>(initialBenchmarkPrices);
@@ -285,10 +290,10 @@ export default function AdminClient({
 
   // Handle Pembersihan Log Lama
   const handleClearOldLogs = async () => {
-    if (!confirm("Bersihkan semua log sistem yang berumur lebih dari 7 hari?")) return;
     setLoading(true);
     const res = await clearOldLogsAction(7);
     setLoading(false);
+    setConfirmAction(null);
     if (res.success) {
       setMsg({ text: res.message, success: true });
       fetchWafLogs();
@@ -300,11 +305,24 @@ export default function AdminClient({
 
   // Filtered Users
   const filteredUsers = userList.filter((u) => {
+    if (roleFilter !== "ALL" && u.role !== roleFilter) return false;
     const q = searchUser.toLowerCase();
     return (
       u.name.toLowerCase().includes(q) ||
       u.username.toLowerCase().includes(q) ||
       (u.email && u.email.toLowerCase().includes(q))
+    );
+  });
+
+  // Filtered Orders
+  const filteredOrders = orders.filter((ord) => {
+    if (orderStatusFilter !== "ALL" && ord.status !== orderStatusFilter) return false;
+    const q = searchOrder.toLowerCase().trim();
+    if (!q) return true;
+    return (
+      ord.orderNumber.toLowerCase().includes(q) ||
+      ord.buyer.name.toLowerCase().includes(q) ||
+      ord.hub.name.toLowerCase().includes(q)
     );
   });
 
@@ -427,13 +445,13 @@ export default function AdminClient({
   };
 
   const handleSeedStandard = async () => {
-    if (!confirm("Muat daftar komoditas acuan resmi standar BPS & Bapanas Nasional ke dalam sistem?")) return;
     try {
       setLoading(true);
       setMsg(null);
       const res = await seedStandardBenchmarkPricesAction();
       if (res.success) {
         setMsg({ text: res.message, success: true });
+        setConfirmAction(null);
         window.location.reload();
       } else {
         setMsg({ text: res.message, success: false });
@@ -442,6 +460,7 @@ export default function AdminClient({
       setMsg({ text: "Gagal memuat preset acuan.", success: false });
     } finally {
       setLoading(false);
+      setConfirmAction(null);
     }
   };
 
@@ -479,17 +498,17 @@ export default function AdminClient({
 
       {msg && (
         <div
-          className={`p-3.5 rounded-md text-xs font-medium border flex items-center justify-between gap-3 animate-in fade-in duration-150 ${
+          className={`fixed top-20 right-4 z-50 rounded-xl shadow-lg px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-3 min-w-64 max-w-[calc(100vw-2rem)] animate-in fade-in duration-150 ${
             msg.success
-              ? "bg-lime-50/70 text-[#143628] border-lime-300"
-              : "bg-rose-50/70 text-rose-800 border-rose-200"
+              ? "bg-[#143628] text-white"
+              : "bg-rose-600 text-white"
           }`}
         >
-          <span>{msg.text}</span>
+          <span className="flex-1">{msg.text}</span>
           <button
             type="button"
             onClick={() => setMsg(null)}
-            className="text-gray-400 hover:text-gray-600 p-1 text-xs cursor-pointer"
+            className="opacity-80 hover:opacity-100 p-1 text-xs font-bold cursor-pointer"
             title="Tutup"
           >
             ✕
@@ -499,23 +518,23 @@ export default function AdminClient({
 
       {/* Ringkasan Statistik Ekosistem */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <div className="bg-white p-3.5 rounded-md border border-gray-200">
+        <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs">
           <span className="text-xs font-medium text-gray-500 block">Total Pengguna</span>
           <p className="text-lg font-bold text-gray-900 mt-1">{stats.totalUsers}</p>
         </div>
-        <div className="bg-white p-3.5 rounded-md border border-gray-200">
+        <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs">
           <span className="text-xs font-medium text-gray-500 block">Petani Terdaftar</span>
           <p className="text-lg font-bold text-gray-900 mt-1">{stats.petaniCount}</p>
         </div>
-        <div className="bg-white p-3.5 rounded-md border border-gray-200">
+        <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs">
           <span className="text-xs font-medium text-gray-500 block">Toko Hub Aktif</span>
           <p className="text-lg font-bold text-gray-900 mt-1">{stats.hubCount}</p>
         </div>
-        <div className="bg-white p-3.5 rounded-md border border-gray-200">
+        <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs">
           <span className="text-xs font-medium text-gray-500 block">Restoran Mitra</span>
           <p className="text-lg font-bold text-gray-900 mt-1">{stats.restaurantCount}</p>
         </div>
-        <div className="bg-white p-3.5 rounded-md border border-gray-200 border-l-4 border-l-[#84cc16] col-span-2 lg:col-span-1">
+        <div className="bg-white p-4 rounded-2xl border border-gray-200 border-l-4 border-l-[#84cc16] col-span-2 lg:col-span-1 shadow-2xs">
           <span className="text-xs font-medium text-gray-500 block">Perputaran GMV</span>
           <p className="text-base font-bold text-[#143628] mt-1">
             Rp {stats.totalGMV.toLocaleString("id-ID")}
@@ -596,20 +615,33 @@ export default function AdminClient({
           TAB 1: MANAJEMEN PENGGUNA
          ======================================================== */}
       {activeTab === "USERS" && (
-        <div className="bg-white rounded-md border border-gray-200 p-4 space-y-4">
-          <div className="flex justify-between items-center gap-4">
+        <div className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-5 space-y-4 shadow-2xs">
+          <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
             <input
               type="text"
               placeholder="Cari user (nama, username, email)..."
               value={searchUser}
               onChange={(e) => setSearchUser(e.target.value)}
-              className="w-full max-w-sm border border-gray-300 rounded-md px-3 py-2 text-xs outline-none focus:border-[#143628]"
+              className="w-full sm:max-w-sm border border-gray-300 rounded-xl px-3.5 py-2 text-xs outline-none focus:border-[#143628]"
             />
+
+            <select
+              aria-label="Filter Role Pengguna"
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+              className="border border-gray-300 rounded-xl px-3 py-2 text-xs font-semibold text-gray-700 bg-white outline-none focus:border-[#143628] cursor-pointer"
+            >
+              <option value="ALL">Semua Peran ({userList.length})</option>
+              <option value="PETANI">Petani</option>
+              <option value="HUB">Toko Hub</option>
+              <option value="RESTAURANT">Restoran</option>
+              <option value="ADMIN">Admin</option>
+            </select>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="text-gray-500 border-b border-gray-200 text-xs font-medium">
+              <thead className="text-gray-500 border-b border-gray-200 text-xs font-semibold">
                 <tr>
                   <th className="p-3">Nama Lengkap</th>
                   <th className="p-3">Username / Email</th>
@@ -621,7 +653,7 @@ export default function AdminClient({
               <tbody className="divide-y divide-gray-100">
                 {filteredUsers.map((u) => (
                   <tr key={u.id} className="hover:bg-gray-50 transition">
-                    <td className="p-3 font-medium text-gray-800">{u.name}</td>
+                    <td className="p-3 font-semibold text-gray-800">{u.name}</td>
                     <td className="p-3 text-gray-500">
                       <div>@{u.username}</div>
                       <div className="text-xs text-gray-400">{u.email || "-"}</div>
@@ -631,12 +663,12 @@ export default function AdminClient({
                         value={u.role}
                         disabled={loading}
                         onChange={(e) => handleRoleChange(u.id, e.target.value as Role)}
-                        className="text-xs font-medium rounded-md px-2 py-1 border border-gray-300 outline-none bg-white text-gray-700 focus:border-[#143628] cursor-pointer"
+                        className="text-xs font-semibold rounded-xl px-2.5 py-1.5 border border-gray-300 outline-none bg-white text-gray-700 focus:border-[#143628] cursor-pointer"
                       >
-                        <option value="PETANI">PETANI</option>
-                        <option value="HUB">HUB</option>
-                        <option value="RESTAURANT">RESTAURANT</option>
-                        <option value="ADMIN">ADMIN</option>
+                        <option value="PETANI">{getRoleLabel("PETANI")}</option>
+                        <option value="HUB">{getRoleLabel("HUB")}</option>
+                        <option value="RESTAURANT">{getRoleLabel("RESTAURANT")}</option>
+                        <option value="ADMIN">{getRoleLabel("ADMIN")}</option>
                       </select>
                     </td>
                     <td className="p-3 text-center text-xs text-gray-500">
@@ -649,7 +681,7 @@ export default function AdminClient({
                       <button
                         onClick={() => setDeleteTarget({ id: u.id, name: u.name })}
                         disabled={loading}
-                        className="text-rose-600 hover:text-rose-700 font-medium text-xs border border-rose-200 hover:bg-rose-50 px-2.5 py-1 rounded-md transition bg-white cursor-pointer"
+                        className="text-rose-600 hover:text-rose-700 font-semibold text-xs border border-rose-200 hover:bg-rose-50 px-3 py-1.5 rounded-xl transition bg-white cursor-pointer"
                       >
                         Hapus Akun
                       </button>
@@ -666,39 +698,76 @@ export default function AdminClient({
           TAB 2: PENGAWASAN TRANSAKSI
          ======================================================== */}
       {activeTab === "ORDERS" && (
-        <div className="bg-white rounded-md border border-gray-200 p-4 overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="text-gray-500 border-b border-gray-200 text-xs font-medium">
-              <tr>
-                <th className="p-3">No. Pesanan</th>
-                <th className="p-3">Pembeli (Resto)</th>
-                <th className="p-3">Pemasok (Hub)</th>
-                <th className="p-3">Metode Bayar</th>
-                <th className="p-3">Status</th>
-                <th className="p-3 text-right">Nilai Transaksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {orders.map((ord) => (
-                <tr key={ord.id} className="hover:bg-gray-50 transition">
-                  <td className="p-3 font-mono font-medium text-gray-900">#{ord.orderNumber}</td>
-                  <td className="p-3 font-medium text-gray-800">{ord.buyer.name}</td>
-                  <td className="p-3 font-medium text-gray-800">{ord.hub.name}</td>
-                  <td className="p-3 text-gray-500 font-mono">
-                    {ord.payment?.method || "-"} ({ord.payment?.status || "PENDING"})
-                  </td>
-                  <td className="p-3">
-                    <span className="text-xs font-medium px-2 py-0.5 rounded bg-gray-100 text-gray-700">
-                      {ord.status}
-                    </span>
-                  </td>
-                  <td className="p-3 text-right font-bold text-gray-900">
-                    Rp {ord.finalAmount.toLocaleString("id-ID")}
-                  </td>
+        <div className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-5 space-y-4 shadow-2xs">
+          <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
+            <input
+              type="text"
+              placeholder="Cari no. pesanan, restoran, atau toko hub..."
+              value={searchOrder}
+              onChange={(e) => setSearchOrder(e.target.value)}
+              className="w-full sm:max-w-sm border border-gray-300 rounded-xl px-3.5 py-2 text-xs outline-none focus:border-[#143628]"
+            />
+
+            <select
+              aria-label="Filter Status Transaksi"
+              value={orderStatusFilter}
+              onChange={(e) => setOrderStatusFilter(e.target.value)}
+              className="border border-gray-300 rounded-xl px-3 py-2 text-xs font-semibold text-gray-700 bg-white outline-none focus:border-[#143628] cursor-pointer"
+            >
+              <option value="ALL">Semua Status ({orders.length})</option>
+              <option value="MENUNGGU_PEMBAYARAN">Menunggu Pembayaran</option>
+              <option value="DIPROSES_HUB">Diproses Hub</option>
+              <option value="DIKIRIM">Dalam Pengiriman</option>
+              <option value="SELESAI">Selesai</option>
+              <option value="DIBATALKAN">Dibatalkan</option>
+            </select>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="text-gray-500 border-b border-gray-200 text-xs font-semibold">
+                <tr>
+                  <th className="p-3">No. Pesanan</th>
+                  <th className="p-3">Pembeli (Resto)</th>
+                  <th className="p-3">Pemasok (Hub)</th>
+                  <th className="p-3">Metode Bayar</th>
+                  <th className="p-3">Status</th>
+                  <th className="p-3 text-right">Nilai Transaksi</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {filteredOrders.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="p-8 text-center text-gray-400">
+                      Tidak ada transaksi yang sesuai dengan pencarian atau filter.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredOrders.map((ord) => {
+                    const statusInfo = getOrderStatusInfo(ord.status);
+                    return (
+                      <tr key={ord.id} className="hover:bg-gray-50 transition">
+                        <td className="p-3 font-mono font-semibold text-gray-900">#{ord.orderNumber}</td>
+                        <td className="p-3 font-medium text-gray-800">{ord.buyer.name}</td>
+                        <td className="p-3 font-medium text-gray-800">{ord.hub.name}</td>
+                        <td className="p-3 text-gray-500 font-mono">
+                          {ord.payment?.method || "-"} ({ord.payment?.status || "PENDING"})
+                        </td>
+                        <td className="p-3">
+                          <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${statusInfo.badgeClass}`}>
+                            {statusInfo.label}
+                          </span>
+                        </td>
+                        <td className="p-3 text-right font-bold text-gray-900">
+                          Rp {ord.finalAmount.toLocaleString("id-ID")}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -724,7 +793,7 @@ export default function AdminClient({
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={handleSeedStandard}
+                onClick={() => setConfirmAction("SEED_BENCHMARK")}
                 disabled={loading}
                 className="px-3 py-2 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-lg transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 title="Muat 13 komoditas pangan pokok nasional dari BPS & Bapanas secara instan"
@@ -816,10 +885,10 @@ export default function AdminClient({
             {filteredBenchmarks.length === 0 ? (
               <div className="p-8 text-center text-gray-500 text-xs space-y-2">
                 <p className="font-semibold text-gray-700">Belum ada data harga acuan pemerintah yang sesuai filter.</p>
-                <p className="text-gray-400">Klik "⚡ Muat Acuan BPS/Bapanas Standar" untuk memasukkan 13 bahan pangan pokok nasional otomatis, atau klik "+ Tambah Harga Acuan".</p>
+                <p className="text-gray-400">Klik &quot;⚡ Muat Acuan BPS/Bapanas Standar&quot; untuk memasukkan 13 bahan pangan pokok nasional otomatis, atau klik &quot;+ Tambah Harga Acuan&quot;.</p>
                 <button
                   type="button"
-                  onClick={handleSeedStandard}
+                  onClick={() => setConfirmAction("SEED_BENCHMARK")}
                   className="mt-3 px-3 py-1.5 bg-[#143628] text-white text-xs font-semibold rounded-lg hover:bg-[#0e271d] cursor-pointer"
                 >
                   Muat Sekarang
@@ -884,7 +953,7 @@ export default function AdminClient({
                               +Rp {marginRp.toLocaleString("id-ID")} (+{marginPct}%)
                             </span>
                           </td>
-                          <td className="p-3 max-w-[220px]">
+                          <td className="p-3 max-w-55">
                             <div className="text-[11px] text-gray-600 truncate" title={item.notes || "-"}>
                               {item.notes || "-"}
                             </div>
@@ -1071,9 +1140,9 @@ export default function AdminClient({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={handleClearOldLogs}
+                  onClick={() => setConfirmAction("CLEAR_LOGS")}
                   disabled={loading}
-                  className="px-3 py-1.5 text-xs font-medium text-rose-600 border border-rose-200 hover:bg-rose-50 rounded-md transition bg-white cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-medium text-rose-600 border border-rose-200 hover:bg-rose-50 rounded-xl transition bg-white cursor-pointer"
                 >
                   Bersihkan Log (&gt;7 Hari)
                 </button>
@@ -1640,6 +1709,33 @@ export default function AdminClient({
           if (deleteBenchmarkTarget) handleDeleteBenchmark(deleteBenchmarkTarget.id);
         }}
         onCancel={() => setDeleteBenchmarkTarget(null)}
+      />
+
+      {/* Dialog Konfirmasi Aksi Sistem Admin */}
+      <ConfirmDialog
+        isOpen={confirmAction !== null}
+        title={
+          confirmAction === "CLEAR_LOGS"
+            ? "Bersihkan Log Sistem Lama?"
+            : "Muat Acuan Standar BPS & Bapanas?"
+        }
+        description={
+          confirmAction === "CLEAR_LOGS"
+            ? "Semua log WAF dan server yang berumur lebih dari 7 hari akan dihapus secara permanen."
+            : "Daftar komoditas acuan resmi standar BPS & Bapanas Nasional akan dimuat ke dalam sistem."
+        }
+        confirmText={confirmAction === "CLEAR_LOGS" ? "Bersihkan Log" : "Muat Sekarang"}
+        cancelText="Batal"
+        isDanger={confirmAction === "CLEAR_LOGS"}
+        isLoading={loading}
+        onConfirm={() => {
+          if (confirmAction === "CLEAR_LOGS") {
+            handleClearOldLogs();
+          } else if (confirmAction === "SEED_BENCHMARK") {
+            handleSeedStandard();
+          }
+        }}
+        onCancel={() => setConfirmAction(null)}
       />
     </div>
   );

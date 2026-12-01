@@ -110,13 +110,13 @@ export default function NotificationBell() {
         id="notification-popover"
         popover="auto"
         ref={popoverRef}
-        className="w-80 sm:w-96 bg-white rounded-md border border-gray-200 shadow-xl overflow-hidden p-0"
+        className="w-80 sm:w-96 bg-white rounded-2xl border border-gray-200 shadow-xl overflow-hidden p-0"
       >
-        <div className="p-3 border-b border-gray-200 flex items-center justify-between">
+        <div className="p-3.5 border-b border-gray-200 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="font-medium text-sm text-gray-800">Notifikasi</span>
+            <span className="font-semibold text-sm text-gray-900">Notifikasi</span>
             {unreadCount > 0 && (
-              <span className="text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded font-medium">
+              <span className="text-xs bg-lime-100 text-[#143628] px-2 py-0.5 rounded-full font-bold">
                 {unreadCount} Baru
               </span>
             )}
@@ -125,7 +125,7 @@ export default function NotificationBell() {
             <button
               type="button"
               onClick={handleMarkAll}
-              className="text-xs text-[#143628] hover:underline font-medium cursor-pointer"
+              className="text-xs text-[#143628] hover:underline font-semibold cursor-pointer"
             >
               Tandai semua dibaca
             </button>
@@ -134,36 +134,37 @@ export default function NotificationBell() {
 
         <div className="max-h-80 overflow-y-auto divide-y divide-gray-100">
           {notifications.length === 0 ? (
-            <div className="p-4 text-center text-gray-400 text-xs">
+            <div className="p-6 text-center text-gray-400 text-xs">
               Belum ada notifikasi aktivitas.
             </div>
           ) : (
             notifications.map((notif) => (
-              <div
+              <button
                 key={notif.id}
+                type="button"
                 onClick={() => handleItemClick(notif)}
-                className={`p-3 hover:bg-gray-50 transition cursor-pointer flex gap-3 ${
-                  !notif.isRead ? "bg-gray-50 font-medium" : "bg-white"
+                className={`w-full text-left p-3.5 hover:bg-gray-50 transition cursor-pointer flex gap-3 ${
+                  !notif.isRead ? "bg-lime-50/40 font-medium" : "bg-white"
                 }`}
               >
                 <div className="pt-0.5">
-                  <span className="text-xs text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded font-medium">
+                  <span className="text-[11px] text-gray-600 bg-gray-100 px-2 py-0.5 rounded-md font-medium">
                     {getTypeLabel(notif.type)}
                   </span>
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs font-medium text-gray-900 truncate">{notif.title}</p>
+                    <p className="text-xs font-semibold text-gray-900 truncate">{notif.title}</p>
                     {!notif.isRead && (
                       <span className="w-2 h-2 rounded-full bg-[#84cc16] shrink-0 ml-2" />
                     )}
                   </div>
                   <p className="text-xs text-gray-500 line-clamp-2 mt-0.5">{notif.message}</p>
-                  <span className="text-[10px] text-gray-400 mt-1 block">
+                  <span className="text-[11px] text-gray-400 mt-1 block">
                     {formatRelativeTime(notif.createdAt)}
                   </span>
                 </div>
-              </div>
+              </button>
             ))
           )}
         </div>
