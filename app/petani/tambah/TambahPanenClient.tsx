@@ -384,7 +384,6 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
                   onClick={() => setShowCalculator(!showCalculator)}
                   className="text-[11px] font-bold text-[#143628] hover:underline flex items-center gap-1 cursor-pointer"
                 >
-                  <span>🌿</span>
                   {showCalculator ? "Tutup Kalkulator" : "Bantu Hitung Modal"}
                 </button>
               </div>
@@ -414,7 +413,7 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
               <div className="flex justify-between items-center border-b border-lime-200 pb-2">
                 <div>
                   <h3 className="text-xs font-bold text-[#143628] flex items-center gap-1.5">
-                    <span>🌱 Kalkulator Kebutuhan Tanaman & Laba Bersih</span>
+                    <span> Kalkulator Kebutuhan Tanaman & Laba Bersih</span>
                   </h3>
                   <p className="text-[11px] text-gray-600 mt-0.5">
                     Masukkan pengeluaran kebutuhan bertani Anda, sistem akan menghitung HPP modal dan simulasi keuntungan bersih secara otomatis.

@@ -99,8 +99,12 @@ model User {
   // Relasi: Notifikasi yang ditujukan untuk user ini
   notifications    Notification[]
 
-  // Relasi: Catatan pengeluaran operasional (Petani & Hub)
+  // Relasi: Catatan pengeluaran operasional (Petani, Hub, & Restoran)
   expenses         Expense[]
+
+  // Relasi: Daftar menu & hitungan keuangan restoran
+  restaurantMenus     RestaurantMenu[]
+  restaurantMenuSales RestaurantMenuSale[]
 
   // Relasi: Harga acuan pemerintah yang dibuat/diupdate admin
   benchmarkPrices  BenchmarkPrice[]
@@ -316,12 +320,12 @@ model SystemLog {
 }
 
 // ==========================================
-// 10. MODEL EXPENSE (Catatan Pengeluaran Mandiri Petani & Hub)
+// 10. MODEL EXPENSE (Catatan Pengeluaran Mandiri Petani, Hub & Restoran)
 // ==========================================
 model Expense {
   id          String   @id @default(cuid())
   title       String   // Misal: "Beli Pupuk Urea", "Beli Bibit Cabai", "Upah Buruh Panen", "Bensin Kurir"
-  category    String   @default("OPERASIONAL") // "BIBIT_PUPUK", "OPERASIONAL", "LOGISTIK", "LAINNYA"
+  category    String   @default("OPERASIONAL") // "BIBIT_PUPUK", "BAHAN_DAPUR", "OPERASIONAL", "LOGISTIK", "LAINNYA"
   amount      Int      // Nominal biaya dalam Rupiah
   notes       String?  // Catatan keterangan
   date        DateTime @default(now()) // Tanggal pengeluaran
@@ -364,4 +368,56 @@ model BenchmarkPrice {
   @@index([commodityName])
   @@index([category])
   @@index([source])
+}
+
+// ==========================================
+// 12. MODEL MENU & KEUANGAN RESTORAN / WARUNG MAKAN
+// ==========================================
+enum MenuPricingMode {
+  BIASA_HITUNG // Restoran biasa menghitung harga jual untuk pembeli
+  BELUM_BIASA  // Tidak biasa / belum pernah: dihitung dari pengeluaran per menu & harga jual per menu
+}
+
+model RestaurantMenu {
+  id              String          @id @default(cuid())
+  name            String          // Misal: "Nasi Goreng Spesial", "Soto Ayam", "Es Teh Manis"
+  category        String          @default("MAKANAN") // "MAKANAN", "MINUMAN", "CAMILAN", "PAKET", "LAINNYA"
+  pricingMode     MenuPricingMode @default(BELUM_BIASA)
+  expenseAmount   Int             // Total pengeluaran per menu (Rp)
+  expenseDetails  Json?           // Rincian opsional: { mainIngredientCost, spiceCost, gasOilCost, packagingCost, laborOtherCost, targetMarginPercent }
+  portionProduced Int             @default(1) // Estimasi porsi yang dihasilkan dari pengeluaran tersebut
+  sellingPrice    Int             // Harga jual per menu (per porsi untuk pembeli, Rp)
+  soldCount       Int             @default(0) // Total porsi terjual
+  notes           String?
+
+  userId          String
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  sales           RestaurantMenuSale[]
+
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([userId])
+}
+
+model RestaurantMenuSale {
+  id           String         @id @default(cuid())
+  portionsSold Int            // Jumlah porsi terjual
+  sellingPrice Int            // Snapshot harga jual per porsi saat transaksi
+  totalRevenue Int            // portionsSold * sellingPrice
+  notes        String?
+  soldAt       DateTime       @default(now())
+
+  menuId       String
+  menu         RestaurantMenu @relation(fields: [menuId], references: [id], onDelete: Cascade)
+
+  userId       String
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt    DateTime       @default(now())
+
+  @@index([userId])
+  @@index([menuId])
+  @@index([soldAt])
 }

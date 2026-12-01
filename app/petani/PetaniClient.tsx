@@ -789,7 +789,7 @@ export default function PetaniClient({
                         onClick={() => setShowCalculator(!showCalculator)}
                         className="text-[10px] font-bold text-[#143628] hover:underline cursor-pointer"
                       >
-                        {showCalculator ? "✕ Tutup" : "🌱 Hitung"}
+                        {showCalculator ? "✕ Tutup" : " Hitung"}
                       </button>
                     </div>
                     <input

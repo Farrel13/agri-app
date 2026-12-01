@@ -16,12 +16,17 @@ export interface ExpenseInput {
   productId?: string | null;
 }
 
-const ALLOWED_CATEGORIES = ["BIBIT_PUPUK", "OPERASIONAL", "LOGISTIK", "LAINNYA"];
+const ALLOWED_CATEGORIES = ["BIBIT_PUPUK", "BAHAN_DAPUR", "OPERASIONAL", "LOGISTIK", "LAINNYA"];
 
 export async function addExpenseAction(data: ExpenseInput) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (session.user.role !== "PETANI" && session.user.role !== "HUB")) {
+    if (
+      !session ||
+      (session.user.role !== "PETANI" &&
+        session.user.role !== "HUB" &&
+        session.user.role !== "RESTAURANT")
+    ) {
       return { success: false, message: "Akses tidak diizinkan." };
     }
 
@@ -91,6 +96,9 @@ export async function addExpenseAction(data: ExpenseInput) {
     } else if (session.user.role === "HUB") {
       revalidatePath("/hub");
       revalidatePath("/hub/pesanan");
+    } else if (session.user.role === "RESTAURANT") {
+      revalidatePath("/restoran");
+      revalidatePath("/restoran/keuangan");
     }
 
     return {
@@ -114,7 +122,12 @@ export async function addExpenseAction(data: ExpenseInput) {
 export async function deleteExpenseAction(expenseId: string) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || (session.user.role !== "PETANI" && session.user.role !== "HUB")) {
+    if (
+      !session ||
+      (session.user.role !== "PETANI" &&
+        session.user.role !== "HUB" &&
+        session.user.role !== "RESTAURANT")
+    ) {
       return { success: false, message: "Akses tidak diizinkan." };
     }
 
@@ -149,6 +162,9 @@ export async function deleteExpenseAction(expenseId: string) {
     } else if (session.user.role === "HUB") {
       revalidatePath("/hub");
       revalidatePath("/hub/pesanan");
+    } else if (session.user.role === "RESTAURANT") {
+      revalidatePath("/restoran");
+      revalidatePath("/restoran/keuangan");
     }
 
     return { success: true, message: "Catatan pengeluaran berhasil dihapus." };

@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { getRestoranFinancialData } from "@/lib/restoran-data";
 import RestoranClient from "./RestoranClient";
 
 export default async function DashboardRestoran() {
@@ -53,8 +54,8 @@ export default async function DashboardRestoran() {
     };
   });
 
-  // Ambil daftar alamat milik Restoran ini dan data harga acuan pemerintah
-  const [addresses, rawBenchmarks] = await Promise.all([
+  // Ambil daftar alamat milik Restoran ini, harga acuan pemerintah, dan data keuangan restoran secara paralel
+  const [addresses, rawBenchmarks, financialData] = await Promise.all([
     prisma.address.findMany({
       where: { userId: session.user.id },
       orderBy: { isPrimary: "desc" },
@@ -62,6 +63,7 @@ export default async function DashboardRestoran() {
     prisma.benchmarkPrice.findMany({
       orderBy: { commodityName: "asc" },
     }),
+    getRestoranFinancialData(session.user.id),
   ]);
 
   const benchmarks = rawBenchmarks.map((b) => ({
@@ -76,5 +78,12 @@ export default async function DashboardRestoran() {
     notes: b.notes,
   }));
 
-  return <RestoranClient products={catalog} userAddresses={addresses} benchmarkPrices={benchmarks} />;
+  return (
+    <RestoranClient
+      products={catalog}
+      userAddresses={addresses}
+      benchmarkPrices={benchmarks}
+      financialData={financialData}
+    />
+  );
 }
