@@ -316,13 +316,13 @@ export async function middleware(req: NextRequest) {
     return createRedirect(`/login?callbackUrl=${encodeURIComponent(safeUrl)}`);
   }
 
-  // 2. Jika SUDAH login tapi membuka halaman login atau register, redirect ke dashboard role masing-masing
-  if (token && (url === "/login" || url === "/register")) {
+  // 2. Jika SUDAH login tapi membuka halaman utama (/), login, atau register, redirect ke dashboard role masing-masing (body kosong agar tidak memicu Big Redirect)
+  if (token && (url === "/" || url === "/login" || url === "/register")) {
     if (role === "PETANI") return createRedirect("/petani");
     if (role === "HUB") return createRedirect("/hub");
     if (role === "RESTAURANT") return createRedirect("/restoran");
     if (role === "ADMIN") return createRedirect("/admin");
-    return createRedirect("/");
+    if (url !== "/") return createRedirect("/");
   }
 
   // 3. Batasi akses role (RBAC)
