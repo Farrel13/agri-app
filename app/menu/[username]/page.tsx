@@ -6,6 +6,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import {
   getPublicRestaurantMenuByUsername,
   getPublicRestaurants,
+  getRestoranFinancialData,
 } from "@/lib/restoran-data";
 import { isValidUsername, safeDecodeUri } from "@/lib/security-validators";
 import PublicMenuClient from "@/components/PublicMenuClient";
@@ -32,12 +33,25 @@ export default async function PublicRestaurantMenuPage({
     notFound();
   }
 
+  const isOwner = Boolean(
+    session &&
+      session.user.role === "RESTAURANT" &&
+      session.user.id === restaurant.id
+  );
+
+  // Hanya ambil data menu lengkap (termasuk modal/pengeluaran) jika pemilik restoran sendiri yang sedang login
+  const ownerMenus = isOwner
+    ? (await getRestoranFinancialData(session!.user.id)).menus
+    : undefined;
+
   return (
     <PublicMenuClient
       restaurant={restaurant}
       menus={menus}
       allRestaurants={allRestaurants}
       isLoggedIn={Boolean(session)}
+      isOwner={isOwner}
+      ownerMenus={ownerMenus}
     />
   );
 }

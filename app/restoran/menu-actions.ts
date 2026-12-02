@@ -6,6 +6,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { revalidatePath } from "next/cache";
 import { checkServerActionRateLimit } from "@/lib/rate-limit";
 import { logServerEvent } from "@/lib/system-logger";
+import { sanitizePlainText } from "@/lib/security-validators";
 import type { MenuExpenseDetails, MenuPricingModeType } from "@/lib/restaurant-finance";
 import type { Prisma } from "@prisma/client";
 
@@ -43,9 +44,13 @@ function sanitizeExpenseDetails(
   };
 }
 
-function revalidateRestaurantPaths() {
+function revalidateRestaurantPaths(username?: string) {
   revalidatePath("/restoran");
   revalidatePath("/restoran/keuangan");
+  revalidatePath("/menu");
+  if (username) {
+    revalidatePath(`/menu/${encodeURIComponent(username)}`);
+  }
 }
 
 export async function createRestaurantMenuAction(input: RestaurantMenuInput) {
@@ -65,7 +70,7 @@ export async function createRestaurantMenuAction(input: RestaurantMenuInput) {
       return { success: false, message: rateCheck.message };
     }
 
-    const name = (input.name || "").trim().slice(0, 100);
+    const name = sanitizePlainText(input.name, 100);
     const rawCat = (input.category || "").trim().toUpperCase();
     const category = ALLOWED_MENU_CATEGORIES.includes(rawCat) ? rawCat : "MAKANAN";
     const pricingMode: MenuPricingModeType = ALLOWED_PRICING_MODES.includes(input.pricingMode)
@@ -76,7 +81,7 @@ export async function createRestaurantMenuAction(input: RestaurantMenuInput) {
     const sellingPrice = Math.floor(Number(input.sellingPrice));
     const portionProduced = Math.max(1, Math.floor(Number(input.portionProduced) || 1));
     const initialSoldCount = Math.max(0, Math.floor(Number(input.initialSoldCount) || 0));
-    const notes = (input.notes || "").trim().slice(0, 250) || null;
+    const notes = sanitizePlainText(input.notes, 250) || null;
 
     if (!name) {
       return { success: false, message: "Nama menu wajib diisi." };
@@ -144,7 +149,7 @@ export async function createRestaurantMenuAction(input: RestaurantMenuInput) {
       metadata: { menuId: createdMenu.id, pricingMode, expenseAmount, sellingPrice },
     }).catch(() => {});
 
-    revalidateRestaurantPaths();
+    revalidateRestaurantPaths(session.user.username);
 
     return {
       success: true,
@@ -187,7 +192,7 @@ export async function updateRestaurantMenuAction(
       return { success: false, message: "Menu tidak ditemukan atau bukan milik Anda." };
     }
 
-    const name = (input.name || "").trim().slice(0, 100);
+    const name = sanitizePlainText(input.name, 100);
     const rawCat = (input.category || "").trim().toUpperCase();
     const category = ALLOWED_MENU_CATEGORIES.includes(rawCat) ? rawCat : existing.category;
     const pricingMode: MenuPricingModeType = ALLOWED_PRICING_MODES.includes(input.pricingMode)
@@ -197,7 +202,7 @@ export async function updateRestaurantMenuAction(
     const expenseAmount = Math.floor(Number(input.expenseAmount));
     const sellingPrice = Math.floor(Number(input.sellingPrice));
     const portionProduced = Math.max(1, Math.floor(Number(input.portionProduced) || 1));
-    const notes = (input.notes || "").trim().slice(0, 250) || null;
+    const notes = sanitizePlainText(input.notes, 250) || null;
 
     if (!name) {
       return { success: false, message: "Nama menu wajib diisi." };
@@ -231,7 +236,7 @@ export async function updateRestaurantMenuAction(
       },
     });
 
-    revalidateRestaurantPaths();
+    revalidateRestaurantPaths(session.user.username);
 
     return {
       success: true,
@@ -272,7 +277,7 @@ export async function deleteRestaurantMenuAction(menuId: string) {
       where: { id: menuId },
     });
 
-    revalidateRestaurantPaths();
+    revalidateRestaurantPaths(session.user.username);
 
     return {
       success: true,
@@ -354,7 +359,7 @@ export async function recordMenuSaleAction(input: {
       });
     });
 
-    revalidateRestaurantPaths();
+    revalidateRestaurantPaths(session.user.username);
 
     return {
       success: true,
@@ -404,7 +409,7 @@ export async function deleteMenuSaleAction(saleId: string) {
       });
     });
 
-    revalidateRestaurantPaths();
+    revalidateRestaurantPaths(session.user.username);
 
     return {
       success: true,
