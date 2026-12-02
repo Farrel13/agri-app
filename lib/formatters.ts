@@ -72,6 +72,8 @@ export function getRoleLabel(role?: string | null): string {
       return "Toko Hub";
     case "RESTAURANT":
       return "Restoran";
+    case "PEMBELI":
+      return "Pembeli Restoran";
     case "ADMIN":
       return "Admin";
     default:

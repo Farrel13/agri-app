@@ -4,6 +4,7 @@ import { signIn, useSession } from "next-auth/react";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { sanitizeCallbackUrl } from "@/lib/security-validators";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -14,20 +15,8 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Helper untuk memvalidasi callbackUrl lokal yang aman (Cegah Open Redirect & DOM XSS)
-  const getSafeCallbackUrl = (raw: string | null): string | null => {
-    if (!raw) return null;
-    const trimmed = raw.trim();
-    if (
-      trimmed.startsWith("/") &&
-      !trimmed.startsWith("//") &&
-      !trimmed.startsWith("/\\") &&
-      !trimmed.startsWith("/login")
-    ) {
-      return trimmed;
-    }
-    return null;
-  };
+  // Validasi callbackUrl secara ketat terhadap celah Open Redirect (OWASP A01)
+  const getSafeCallbackUrl = (raw: string | null): string | null => sanitizeCallbackUrl(raw);
 
   // Bersihkan parameter sensitif di URL jika terbawa dari riwayat/cache peramban
   useEffect(() => {
@@ -55,6 +44,7 @@ export default function LoginPage() {
         if (role === "PETANI") router.replace("/petani");
         else if (role === "HUB") router.replace("/hub");
         else if (role === "RESTAURANT") router.replace("/restoran");
+        else if (role === "PEMBELI") router.replace("/menu");
         else if (role === "ADMIN") router.replace("/admin");
         else router.replace("/");
       }
@@ -116,19 +106,19 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* 3 Pilar Rantai Pasok */}
-        <div className="relative z-10 space-y-3 my-8">
-          <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs">
-            <p className="text-xs font-bold text-white">Petani Pemasok</p>
-            <p className="text-[11px] text-stone-200/70 mt-0.5">Daftarkan panen, lacak penjualan, dan kelola modal tani.</p>
+        {/* Pilar Peran Ekosistem */}
+        <div className="relative z-10 space-y-2.5 my-8">
+          <div className="p-3 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs">
+            <p className="text-xs font-bold text-white">Petani &amp; Toko Hub</p>
+            <p className="text-[11px] text-stone-200/80 mt-0.5">Kelola panen, verifikasi mutu, dan distribusi stok bahan segar.</p>
           </div>
-          <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs">
-            <p className="text-xs font-bold text-white">Toko Hub Agregator</p>
-            <p className="text-[11px] text-stone-200/70 mt-0.5">Verifikasi kualitas fisik pangan & pantau margin keuntungan bersih.</p>
+          <div className="p-3 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs">
+            <p className="text-xs font-bold text-white">Restoran &amp; Pembeli Makanan</p>
+            <p className="text-[11px] text-stone-200/80 mt-0.5">Restoran kelola menu &amp; bahan baku; Pembeli pesan hidangan langsung dari etalase restoran.</p>
           </div>
-          <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs">
-            <p className="text-xs font-bold text-white">Restoran & Pembeli</p>
-            <p className="text-[11px] text-stone-200/70 mt-0.5">Pesan bahan baku segar terverifikasi dengan surat jalan pengiriman.</p>
+          <div className="p-3 rounded-xl bg-white/5 border border-white/10 backdrop-blur-xs">
+            <p className="text-xs font-bold text-white">Administrator Platform</p>
+            <p className="text-[11px] text-stone-200/80 mt-0.5">Awasi pengguna, transaksi, harga acuan pangan, dan keamanan sistem.</p>
           </div>
         </div>
 
@@ -165,6 +155,7 @@ export default function LoginPage() {
                 type="text"
                 autoComplete="username"
                 spellCheck={false}
+                maxLength={64}
                 required
                 placeholder="cth: padangsari12"
                 value={username}
@@ -183,6 +174,7 @@ export default function LoginPage() {
                   id="password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
+                  maxLength={128}
                   required
                   placeholder="Masukkan kata sandi akun Anda"
                   value={password}

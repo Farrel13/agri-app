@@ -56,6 +56,23 @@ async function main() {
     },
   });
 
+  // Buat User Pembeli Makanan di Restoran
+  await prisma.user.upsert({
+    where: { email: "pembeli@test.com" },
+    update: {
+      password: hashedPassword,
+      username: "pembeli_andi",
+      role: Role.PEMBELI,
+    },
+    create: {
+      email: "pembeli@test.com",
+      username: "pembeli_andi",
+      name: "Andi (Pembeli Restoran)",
+      password: hashedPassword,
+      role: Role.PEMBELI,
+    },
+  });
+
   // Buat User Super Admin
   await prisma.user.upsert({
     where: { email: "admin@test.com" },

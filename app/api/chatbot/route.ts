@@ -248,6 +248,41 @@ async function getContextForRestaurant(userId: string) {
   };
 }
 
+async function getContextForPembeli() {
+  const restaurants = await prisma.user.findMany({
+    where: { role: "RESTAURANT" },
+    select: {
+      name: true,
+      username: true,
+      restaurantMenus: {
+        select: {
+          name: true,
+          category: true,
+          sellingPrice: true,
+          soldCount: true,
+        },
+        orderBy: { soldCount: "desc" },
+        take: 15,
+      },
+    },
+    take: 10,
+  });
+
+  return {
+    daftar_restoran: restaurants.map((r) => ({
+      nama: r.name,
+      username: r.username,
+      tautan_menu: `/menu/${r.username}`,
+      menu_populer: r.restaurantMenus.map((m) => ({
+        nama: m.name,
+        kategori: m.category,
+        harga: `Rp ${m.sellingPrice.toLocaleString("id-ID")}`,
+        terjual: m.soldCount,
+      })),
+    })),
+  };
+}
+
 async function getContextForAdmin() {
   const [userStats, orderStats, productStats] = await Promise.all([
     prisma.user.groupBy({
@@ -350,6 +385,7 @@ export async function POST(req: NextRequest) {
     if (role === "PETANI") dbContext = await getContextForPetani(userId);
     else if (role === "HUB") dbContext = await getContextForHub(userId);
     else if (role === "RESTAURANT") dbContext = await getContextForRestaurant(userId);
+    else if (role === "PEMBELI") dbContext = await getContextForPembeli();
     else if (role === "ADMIN") dbContext = await getContextForAdmin();
   } catch (err) {
     console.error("[Chatbot] DB query error:", err);
@@ -361,6 +397,7 @@ export async function POST(req: NextRequest) {
     PETANI: "Petani",
     HUB: "Manajer Hub / Pengepul",
     RESTAURANT: "Manajer Restoran",
+    PEMBELI: "Pembeli Makanan Restoran",
     ADMIN: "Administrator Platform",
   };
 
@@ -391,6 +428,9 @@ KEBIJAKAN HAK AKSES INFORMASI (RBAC POLICY):
        : role === "RESTAURANT"
        ? `- DIIZINKAN: Memberikan katalog produk terverifikasi di etalase (nama, stok, harga jual Hub, Hub penyedia, rating), status pesanan restoran miliknya, metode pembayaran, kurir, dan estimasi tiba.
    - DILARANG KERAS: Membocorkan harga modal petani (harga beli petani/priceFarmer), margin keuntungan Hub, atau pesanan milik restoran lain.`
+       : role === "PEMBELI"
+       ? `- DIIZINKAN: Memberikan daftar restoran terdaftar, tautan halaman menu publik (/menu/[username]), serta daftar menu makanan/minuman dan harga jualnya.
+   - DILARANG KERAS: Membocorkan harga modal/HPP menu restoran, pengeluaran dapur, data bahan baku petani/Hub, atau data pesanan/keuangan internal restoran maupun pengguna lain.`
        : `- DIIZINKAN: Memberikan ringkasan statistik agregat platform (jumlah pengguna, total transaksi sistem, rata-rata harga).
    - DILARANG KERAS: Mengekspos kredensial, password hash, atau data transaksi individual yang bersifat privat.`
    }

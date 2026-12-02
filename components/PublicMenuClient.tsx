@@ -4,6 +4,7 @@ import React, { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ModalDialog from "@/components/ModalDialog";
+import { sanitizePlainText } from "@/lib/security-validators";
 import {
   MENU_CATEGORY_BADGES,
   MENU_CATEGORY_LABELS,
@@ -120,10 +121,12 @@ export default function PublicMenuClient({
   );
 
   const formattedOrderText = useMemo(() => {
+    const safeName = sanitizePlainText(customerName, 80);
+    const safeNote = sanitizePlainText(tableOrNote, 120);
     const lines = [
       `Pesanan Menu — ${restaurant.name}`,
-      customerName.trim() ? `Pemesan: ${customerName.trim()}` : null,
-      tableOrNote.trim() ? `Meja/Catatan: ${tableOrNote.trim()}` : null,
+      safeName ? `Pemesan: ${safeName}` : null,
+      safeNote ? `Meja/Catatan: ${safeNote}` : null,
       "---",
       ...cart.map(
         (item) =>
@@ -459,6 +462,7 @@ export default function PublicMenuClient({
                       <input
                         id={`${baseId}-cust-name`}
                         type="text"
+                        maxLength={80}
                         autoComplete="name"
                         placeholder="cth: Andi"
                         value={customerName}
@@ -476,6 +480,7 @@ export default function PublicMenuClient({
                       <input
                         id={`${baseId}-cust-note`}
                         type="text"
+                        maxLength={120}
                         placeholder="cth: Meja 5, tidak pedas"
                         value={tableOrNote}
                         onChange={(e) => setTableOrNote(e.target.value)}

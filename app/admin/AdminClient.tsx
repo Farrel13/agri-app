@@ -572,7 +572,7 @@ export default function AdminClient({
               : "border-transparent text-gray-500 hover:text-gray-700"
           }`}
         >
-          <span>🏛️ Harga Acuan Pemerintah (BPS/Bapanas)</span>
+          <span> Harga Acuan Pemerintah (BPS/Bapanas)</span>
           <span className="px-1.5 py-0.2 rounded-full bg-lime-100 text-[#143628] text-[10px] font-bold">
             {benchmarkList.length}
           </span>
@@ -588,7 +588,7 @@ export default function AdminClient({
               : "border-transparent text-gray-500 hover:text-gray-700"
           }`}
         >
-          <span>🛡️ Log Aktivitas WAF</span>
+          <span> Log Aktivitas WAF</span>
           <span className="px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">
             {metrics.stats.totalWafLogs}
           </span>
@@ -604,7 +604,7 @@ export default function AdminClient({
               : "border-transparent text-gray-500 hover:text-gray-700"
           }`}
         >
-          <span>🖥️ Log Aktivitas Server & Sistem</span>
+          <span> Log Aktivitas Server & Sistem</span>
           <span className="px-1.5 py-0.2 rounded-full bg-blue-100 text-blue-700 text-[10px] font-semibold">
             {metrics.stats.totalServerLogs}
           </span>
@@ -635,6 +635,7 @@ export default function AdminClient({
               <option value="PETANI">Petani</option>
               <option value="HUB">Toko Hub</option>
               <option value="RESTAURANT">Restoran</option>
+              <option value="PEMBELI">Pembeli Restoran</option>
               <option value="ADMIN">Admin</option>
             </select>
           </div>
@@ -668,6 +669,7 @@ export default function AdminClient({
                         <option value="PETANI">{getRoleLabel("PETANI")}</option>
                         <option value="HUB">{getRoleLabel("HUB")}</option>
                         <option value="RESTAURANT">{getRoleLabel("RESTAURANT")}</option>
+                        <option value="PEMBELI">{getRoleLabel("PEMBELI")}</option>
                         <option value="ADMIN">{getRoleLabel("ADMIN")}</option>
                       </select>
                     </td>
@@ -675,6 +677,7 @@ export default function AdminClient({
                       {u.role === "PETANI" && `${u._count.products} Panen`}
                       {u.role === "HUB" && `${u._count.ordersAsHub} Pesanan Masuk`}
                       {u.role === "RESTAURANT" && `${u._count.ordersAsBuyer} Pesanan Dibuat`}
+                      {u.role === "PEMBELI" && `Pembeli Makanan`}
                       {u.role === "ADMIN" && `Administrator`}
                     </td>
                     <td className="p-3 text-right">
@@ -780,7 +783,7 @@ export default function AdminClient({
           <div className="bg-white rounded-lg border border-gray-200 p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
             <div>
               <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
-                <span>🏛️ Pusat Harga Acuan Pangan Pemerintah</span>
+                <span> Pusat Harga Acuan Pangan Pemerintah</span>
                 <span className="text-xs bg-lime-100 text-[#143628] font-bold px-2.5 py-0.5 rounded-full">
                   Acuan Resmi
                 </span>
@@ -798,7 +801,7 @@ export default function AdminClient({
                 className="px-3 py-2 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-lg transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 title="Muat 13 komoditas pangan pokok nasional dari BPS & Bapanas secara instan"
               >
-                <span>⚡ Muat Acuan BPS/Bapanas Standar</span>
+                <span> Muat Acuan BPS/Bapanas Standar</span>
               </button>
               <button
                 type="button"
@@ -885,7 +888,7 @@ export default function AdminClient({
             {filteredBenchmarks.length === 0 ? (
               <div className="p-8 text-center text-gray-500 text-xs space-y-2">
                 <p className="font-semibold text-gray-700">Belum ada data harga acuan pemerintah yang sesuai filter.</p>
-                <p className="text-gray-400">Klik &quot;⚡ Muat Acuan BPS/Bapanas Standar&quot; untuk memasukkan 13 bahan pangan pokok nasional otomatis, atau klik &quot;+ Tambah Harga Acuan&quot;.</p>
+                <p className="text-gray-400">Klik &quot; Muat Acuan BPS/Bapanas Standar&quot; untuk memasukkan 13 bahan pangan pokok nasional otomatis, atau klik &quot;+ Tambah Harga Acuan&quot;.</p>
                 <button
                   type="button"
                   onClick={() => setConfirmAction("SEED_BENCHMARK")}
@@ -1031,7 +1034,7 @@ export default function AdminClient({
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div>
                 <h3 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                  <span>⚡ Simulator Pengujian Pertahanan WAF</span>
+                  <span> Simulator Pengujian Pertahanan WAF</span>
                   <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px]">
                     Mode Pengujian / Evaluasi TA
                   </span>
@@ -1050,7 +1053,7 @@ export default function AdminClient({
                 disabled={loading || isPending}
                 className="px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-slate-100 text-rose-700 border border-rose-200 rounded-md transition shadow-sm cursor-pointer"
               >
-                💉 Uji Injeksi SQL (UNION SELECT)
+                 Uji Injeksi SQL (UNION SELECT)
               </button>
               <button
                 type="button"
@@ -1058,7 +1061,7 @@ export default function AdminClient({
                 disabled={loading || isPending}
                 className="px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-slate-100 text-amber-700 border border-amber-200 rounded-md transition shadow-sm cursor-pointer"
               >
-                🌐 Uji XSS Payload (&lt;script&gt;)
+                 Uji XSS Payload (&lt;script&gt;)
               </button>
               <button
                 type="button"
@@ -1066,7 +1069,7 @@ export default function AdminClient({
                 disabled={loading || isPending}
                 className="px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-slate-100 text-purple-700 border border-purple-200 rounded-md transition shadow-sm cursor-pointer"
               >
-                📁 Uji Path Traversal (../../etc/passwd)
+                 Uji Path Traversal (../../etc/passwd)
               </button>
               <button
                 type="button"
@@ -1074,7 +1077,7 @@ export default function AdminClient({
                 disabled={loading || isPending}
                 className="px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-slate-100 text-orange-700 border border-orange-200 rounded-md transition shadow-sm cursor-pointer"
               >
-                ⏱️ Uji Rate Limit (Flood 15 Req)
+                ⏱ Uji Rate Limit (Flood 15 Req)
               </button>
               <button
                 type="button"
@@ -1293,7 +1296,7 @@ export default function AdminClient({
                   disabled={loading}
                   className="px-3 py-1.5 text-xs font-medium bg-[#143628] hover:bg-[#0e271d] text-white rounded-md transition shadow-sm cursor-pointer"
                 >
-                  🧹 Jalankan Cron Cleanup Manual
+                   Jalankan Cron Cleanup Manual
                 </button>
                 <button
                   type="button"
@@ -1301,7 +1304,7 @@ export default function AdminClient({
                   disabled={loading}
                   className="px-3 py-1.5 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-md transition cursor-pointer"
                 >
-                  🔄 Refresh Metrik
+                   Refresh Metrik
                 </button>
               </div>
             </div>

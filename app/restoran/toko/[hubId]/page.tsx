@@ -5,6 +5,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { redirect, notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { cleanupExpiredImages } from "@/lib/cleanup";
+import { isValidEntityId } from "@/lib/security-validators";
 import TokoClient from "./TokoClient";
 
 interface PageProps {
@@ -23,6 +24,10 @@ export default async function HalamanTokoHub({ params }: PageProps) {
   }
 
   const { hubId } = await params;
+
+  if (!isValidEntityId(hubId)) {
+    notFound();
+  }
 
   // Bersihkan foto expired 24 jam
   await cleanupExpiredImages();

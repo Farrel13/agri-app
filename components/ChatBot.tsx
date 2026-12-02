@@ -66,6 +66,12 @@ const SUGGESTIONS: Record<string, string[]> = {
     "Kapan pesanan saya sampai?",
     "Produk dengan rating terbaik apa?",
   ],
+  PEMBELI: [
+    "Restoran apa saja yang tersedia?",
+    "Bagaimana cara memesan menu makanan?",
+    "Menu terlaris di restoran apa?",
+    "Bagaimana cara melihat daftar harga menu?",
+  ],
   ADMIN: [
     "Berapa total pengguna per role?",
     "Berapa total nilai transaksi?",

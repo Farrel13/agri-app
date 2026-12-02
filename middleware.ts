@@ -1,6 +1,7 @@
 import { getToken } from "next-auth/jwt";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { safeDecodeRecursive, sanitizeCallbackUrl } from "@/lib/security-validators";
 
 // Helper untuk menyusun CSP Header dinamis berbasis nonce kriptografi
 const getCspValue = (nonce?: string) => {
@@ -119,6 +120,24 @@ export async function middleware(req: NextRequest) {
     return applySecurityHeaders(preflightRes, nonce);
   }
 
+  // Helper untuk membuat HMAC signature internal Edge -> /api/waf/log (Anti-Log Forging OWASP A09)
+  const signWafPayload = async (ts: string, action: string, endpoint: string) => {
+    const secret = process.env.NEXTAUTH_SECRET || "";
+    if (!secret) return "";
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+      "raw",
+      enc.encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"]
+    );
+    const sigBuf = await crypto.subtle.sign("HMAC", key, enc.encode(`${ts}:${action}:${endpoint}`));
+    return Array.from(new Uint8Array(sigBuf))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  };
+
   // Helper untuk mencatat WAF event asinkron
   const sendWafAlert = (
     action: string,
@@ -132,20 +151,28 @@ export async function middleware(req: NextRequest) {
         req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
         req.headers.get("x-real-ip") ||
         "127.0.0.1";
-      fetch(wafLogUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          severity,
-          action,
-          message,
-          endpoint: url,
-          method: req.method,
-          ipAddress: ip,
-          userAgent: req.headers.get("user-agent"),
-          metadata: meta,
-        }),
-      }).catch(() => {});
+      const ts = String(Date.now());
+      signWafPayload(ts, action, url)
+        .then((sig) =>
+          fetch(wafLogUrl, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              ...(sig ? { "x-waf-ts": ts, "x-waf-sig": sig } : {}),
+            },
+            body: JSON.stringify({
+              severity,
+              action,
+              message,
+              endpoint: url,
+              method: req.method,
+              ipAddress: ip,
+              userAgent: req.headers.get("user-agent"),
+              metadata: meta,
+            }),
+          })
+        )
+        .catch(() => {});
     } catch {}
   };
 
@@ -182,23 +209,68 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  // 1. INSPEKSI WAF (Web Application Firewall) - Mencegah ancaman OWASP Top 10
+  // 1. INSPEKSI WAF URL & PARAMETER (OWASP Top 10: A01 Open Redirect, A03 Injection, A05 Misconfiguration)
   if (url !== "/api/waf/log") {
-    const fullQuery = (req.nextUrl.search || "").toLowerCase();
-    const fullPath = url.toLowerCase();
+    const rawSearch = req.nextUrl.search || "";
 
-    // Deteksi Path Traversal (Directory Traversal)
+    // Batasi panjang path & query string (Cegah Buffer/ReDoS & URL flooding)
+    if (url.length > 512 || rawSearch.length > 2048) {
+      sendWafAlert(
+        "URL_LENGTH_EXCEEDED",
+        `Permintaan ditolak: panjang URL/query melebihi batas aman pada '${url.slice(0, 120)}'`,
+        "WARN",
+        { pathLength: url.length, queryLength: rawSearch.length }
+      );
+      return createBlockedResponse("URL permintaan terlalu panjang atau tidak valid.", 400);
+    }
+
+    const decodedPathRes = safeDecodeRecursive(url);
+    const decodedQueryRes = safeDecodeRecursive(rawSearch);
+
+    // Tolak encoding persen yang rusak/malformed (%E0%A4%A, dsb.)
+    if (decodedPathRes.malformed || decodedQueryRes.malformed) {
+      sendWafAlert(
+        "MALFORMED_URL_ENCODING",
+        `Akses diblokir oleh WAF: Encoding URL tidak valid pada '${url.slice(0, 120)}'`,
+        "WARN",
+        { url: url.slice(0, 120) }
+      );
+      return createBlockedResponse("Format encoding URL tidak valid.", 400);
+    }
+
+    const fullPath = `${url} ${decodedPathRes.decoded}`.toLowerCase();
+    const fullQuery = `${rawSearch} ${decodedQueryRes.decoded}`.toLowerCase();
+
+    // Deteksi Null-Byte & CRLF Injection (HTTP Response Splitting)
+    if (
+      fullPath.includes("\u0000") ||
+      fullQuery.includes("\u0000") ||
+      fullPath.includes("\r") ||
+      fullPath.includes("\n") ||
+      fullQuery.includes("\r") ||
+      fullQuery.includes("\n")
+    ) {
+      sendWafAlert(
+        "CRLF_OR_NULL_BYTE_INJECTION",
+        `Akses diblokir oleh WAF: Injeksi Null-Byte atau CRLF terdeteksi pada '${url.slice(0, 120)}'`,
+        "CRITICAL",
+        { url: url.slice(0, 120) }
+      );
+      return createBlockedResponse("Permintaan diblokir oleh WAF AgriApp (Karakter kontrol terlarang).");
+    }
+
+    // Deteksi Path Traversal (Directory Traversal, termasuk variasi encoded)
     if (
       fullPath.includes("../") ||
       fullPath.includes("..\\") ||
       fullQuery.includes("../") ||
-      fullQuery.includes("..%2f")
+      fullQuery.includes("..\\")
     ) {
       sendWafAlert(
         "PATH_TRAVERSAL_ATTACK",
-        `Akses diblokir oleh WAF: Percobaan Path Traversal terdeteksi pada '${url}'`,
+        `Akses diblokir oleh WAF: Percobaan Path Traversal terdeteksi pada '${url.slice(0, 120)}'`,
         "CRITICAL",
-        { url, search: req.nextUrl.search }
+        { url: url.slice(0, 120), search: rawSearch.slice(0, 200) }
       );
       return createBlockedResponse("Permintaan diblokir oleh WAF AgriApp (Path Traversal terdeteksi).");
     }
@@ -213,44 +285,80 @@ export async function middleware(req: NextRequest) {
     ) {
       sendWafAlert(
         "SENSITIVE_FILE_PROBE",
-        `Akses diblokir oleh WAF: Pemindaian berkas/path sensitif terdeteksi pada '${url}'`,
+        `Akses diblokir oleh WAF: Pemindaian berkas/path sensitif terdeteksi pada '${url.slice(0, 120)}'`,
         "CRITICAL",
-        { url }
+        { url: url.slice(0, 120) }
       );
       return createBlockedResponse("Akses ditolak oleh Firewall Keamanan Sistem.");
     }
 
-    // Deteksi Pola XSS (Cross-Site Scripting) dalam query URL
-    if (
-      fullQuery.includes("<script") ||
-      fullQuery.includes("javascript:") ||
-      fullQuery.includes("onerror=") ||
-      fullQuery.includes("onload=")
-    ) {
+    // Deteksi Pola XSS (Cross-Site Scripting) dalam query URL maupun path
+    const xssPatterns = [
+      "<script",
+      "</script",
+      "<svg",
+      "<iframe",
+      "javascript:",
+      "vbscript:",
+      "data:text/html",
+      "onerror=",
+      "onload=",
+      "onclick=",
+      "onfocus=",
+      "onmouseover=",
+    ];
+    if (xssPatterns.some((pat) => fullQuery.includes(pat) || fullPath.includes(pat))) {
       sendWafAlert(
         "XSS_ATTACK_DETECTED",
-        `Akses diblokir oleh WAF: Injeksi Cross-Site Scripting (XSS) dalam parameter URL`,
+        `Akses diblokir oleh WAF: Injeksi Cross-Site Scripting (XSS) pada URL`,
         "ALERT",
-        { search: req.nextUrl.search }
+        { url: url.slice(0, 120), search: rawSearch.slice(0, 200) }
       );
       return createBlockedResponse("Permintaan diblokir oleh WAF AgriApp (Pola XSS terdeteksi).");
     }
 
     // Deteksi Pola SQL Injection dalam query URL
-    if (
-      fullQuery.includes("union select") ||
-      fullQuery.includes("union+select") ||
-      fullQuery.includes(" 1=1") ||
-      fullQuery.includes("+1=1") ||
-      fullQuery.includes("sleep(")
-    ) {
+    const sqliPatterns = [
+      "union select",
+      "union+select",
+      "union all select",
+      "' or '1'='1",
+      "' or 1=1",
+      " 1=1",
+      "+1=1",
+      "sleep(",
+      "benchmark(",
+      "pg_sleep(",
+      ";--",
+    ];
+    if (sqliPatterns.some((pat) => fullQuery.includes(pat))) {
       sendWafAlert(
         "SQL_INJECTION_DETECTED",
         `Akses diblokir oleh WAF: Pola SQL Injection terdeteksi dalam kueri URL`,
         "CRITICAL",
-        { search: req.nextUrl.search }
+        { search: rawSearch.slice(0, 200) }
       );
       return createBlockedResponse("Permintaan diblokir oleh WAF AgriApp (Pola SQL Injection terdeteksi).");
+    }
+
+    // Validasi Open Redirect pada query parameter navigasi
+    const redirectParamKeys = ["callbackUrl", "redirect", "next", "returnUrl", "url"];
+    for (const key of redirectParamKeys) {
+      const val = req.nextUrl.searchParams.get(key);
+      if (val !== null && val.trim() !== "") {
+        const safeTarget = sanitizeCallbackUrl(val);
+        // Izinkan /login atau /register hanya jika bukan loop dari luar domain
+        const isSafeAuthPath = val.trim() === "/login" || val.trim() === "/register";
+        if (!safeTarget && !isSafeAuthPath) {
+          sendWafAlert(
+            "OPEN_REDIRECT_ATTEMPT",
+            `Akses diblokir oleh WAF: Percobaan Open Redirect pada parameter '${key}'`,
+            "ALERT",
+            { param: key, value: val.slice(0, 150) }
+          );
+          return createBlockedResponse("Parameter redirect tidak valid atau mengarah ke luar domain.");
+        }
+      }
     }
   }
 
@@ -292,6 +400,15 @@ export async function middleware(req: NextRequest) {
     }
   }
 
+  const getRoleHome = (userRole?: string) => {
+    if (userRole === "PETANI") return "/petani";
+    if (userRole === "HUB") return "/hub";
+    if (userRole === "RESTAURANT") return "/restoran";
+    if (userRole === "PEMBELI") return "/menu";
+    if (userRole === "ADMIN") return "/admin";
+    return "/";
+  };
+
   // 1. Jika belum login dan mencoba mengakses protected routes
   const isProtected =
     matchRoutePrefix(url, "/petani") ||
@@ -309,26 +426,46 @@ export async function middleware(req: NextRequest) {
       );
     }
 
-    const safeUrl =
-      url.startsWith("/") && !url.startsWith("//") && !url.startsWith("/\\")
-        ? url
-        : "/";
+    const safeUrl = sanitizeCallbackUrl(url) || "/";
     return createRedirect(`/login?callbackUrl=${encodeURIComponent(safeUrl)}`);
   }
 
   // 2. Jika SUDAH login tapi membuka halaman utama (/), login, atau register, redirect ke dashboard role masing-masing (body kosong agar tidak memicu Big Redirect)
   if (token && (url === "/" || url === "/login" || url === "/register")) {
-    if (role === "PETANI") return createRedirect("/petani");
-    if (role === "HUB") return createRedirect("/hub");
-    if (role === "RESTAURANT") return createRedirect("/restoran");
-    if (role === "ADMIN") return createRedirect("/admin");
-    if (url !== "/") return createRedirect("/");
+    const targetHome = getRoleHome(role);
+    if (targetHome !== "/" || url !== "/") {
+      return createRedirect(targetHome);
+    }
   }
 
-  // 3. Batasi akses role (RBAC)
-  if (matchRoutePrefix(url, "/petani") && role !== "PETANI") return createRedirect("/");
-  if (matchRoutePrefix(url, "/hub") && role !== "HUB") return createRedirect("/");
-  if (matchRoutePrefix(url, "/restoran") && role !== "RESTAURANT") return createRedirect("/");
+  // 3. Batasi akses role (RBAC ketat — pisahkan hak akses Admin, Pembeli, Restoran, Hub, & Petani)
+  if (matchRoutePrefix(url, "/petani") && role !== "PETANI") {
+    sendWafAlert(
+      "RBAC_BYPASS_ATTEMPT",
+      `User '${token?.username}' (role '${role}') mencoba mengakses rute Petani '${url}'.`,
+      "WARN",
+      { username: token?.username, role, targetUrl: url }
+    );
+    return createRedirect(getRoleHome(role));
+  }
+  if (matchRoutePrefix(url, "/hub") && role !== "HUB") {
+    sendWafAlert(
+      "RBAC_BYPASS_ATTEMPT",
+      `User '${token?.username}' (role '${role}') mencoba mengakses rute Hub '${url}'.`,
+      "WARN",
+      { username: token?.username, role, targetUrl: url }
+    );
+    return createRedirect(getRoleHome(role));
+  }
+  if (matchRoutePrefix(url, "/restoran") && role !== "RESTAURANT") {
+    sendWafAlert(
+      "RBAC_BYPASS_ATTEMPT",
+      `User '${token?.username}' (role '${role}') mencoba mengakses rute Restoran '${url}'.`,
+      "WARN",
+      { username: token?.username, role, targetUrl: url }
+    );
+    return createRedirect(getRoleHome(role));
+  }
   if (matchRoutePrefix(url, "/admin") && role !== "ADMIN") {
     sendWafAlert(
       "RBAC_BYPASS_ATTEMPT",
@@ -336,7 +473,7 @@ export async function middleware(req: NextRequest) {
       "ALERT",
       { username: token?.username, role, targetUrl: url }
     );
-    return createRedirect("/");
+    return createRedirect(getRoleHome(role));
   }
 
   // Teruskan request yang terotorisasi secara normal dengan seluruh security headers

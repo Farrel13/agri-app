@@ -7,6 +7,7 @@ import {
   getPublicRestaurantMenuByUsername,
   getPublicRestaurants,
 } from "@/lib/restoran-data";
+import { isValidUsername, safeDecodeUri } from "@/lib/security-validators";
 import PublicMenuClient from "@/components/PublicMenuClient";
 
 export default async function PublicRestaurantMenuPage({
@@ -15,7 +16,11 @@ export default async function PublicRestaurantMenuPage({
   params: Promise<{ username: string }>;
 }) {
   const { username } = await params;
-  const decodedUsername = decodeURIComponent(username);
+  const decodedUsername = safeDecodeUri(username);
+
+  if (!decodedUsername || !isValidUsername(decodedUsername.trim())) {
+    notFound();
+  }
 
   const [{ restaurant, menus }, allRestaurants, session] = await Promise.all([
     getPublicRestaurantMenuByUsername(decodedUsername),

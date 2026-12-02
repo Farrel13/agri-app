@@ -12,6 +12,7 @@ export default async function HomePage() {
     if (role === "PETANI") redirect("/petani");
     if (role === "HUB") redirect("/hub");
     if (role === "RESTAURANT") redirect("/restoran");
+    if (role === "PEMBELI") redirect("/menu");
     if (role === "ADMIN") redirect("/admin");
   }
 

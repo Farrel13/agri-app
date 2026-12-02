@@ -3,6 +3,12 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import {
+  isValidEmail,
+  isValidPhone,
+  isValidPostalCode,
+  isValidUsername,
+} from "@/lib/security-validators";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -12,6 +18,7 @@ export default function RegisterPage() {
     username: "",
     password: "",
     role: "PETANI",
+    adminCode: "",
     phoneNumber: "",
     street: "",
     city: "",
@@ -55,13 +62,38 @@ export default function RegisterPage() {
       return;
     }
 
+    if (!isValidUsername(formData.username.trim())) {
+      setError("Username harus 3-32 karakter (hanya huruf, angka, titik, garis bawah, atau tanda hubung).");
+      return;
+    }
+
+    if (!isValidEmail(formData.email.trim().toLowerCase())) {
+      setError("Format alamat email tidak valid.");
+      return;
+    }
+
+    if (formData.role === "ADMIN" && !formData.adminCode.trim()) {
+      setError("Kode Otorisasi Admin wajib diisi untuk mendaftarkan akun Administrator.");
+      return;
+    }
+
     if (!isPasswordStrong) {
       setError("Pastikan password memenuhi semua kriteria keamanan.");
       return;
     }
 
-    if (!formData.street || !formData.city || !formData.phoneNumber) {
+    if (!formData.street.trim() || !formData.city.trim() || !formData.phoneNumber.trim()) {
       setError("Mohon lengkapi alamat operasional dan nomor telepon aktif.");
+      return;
+    }
+
+    if (!isValidPhone(formData.phoneNumber.trim())) {
+      setError("Format nomor WhatsApp / HP tidak valid (8-20 digit).");
+      return;
+    }
+
+    if (formData.postalCode.trim() && !isValidPostalCode(formData.postalCode.trim())) {
+      setError("Kode pos harus berupa 4-10 digit angka.");
       return;
     }
 
@@ -155,6 +187,7 @@ export default function RegisterPage() {
                 <input
                   type="text"
                   required
+                  maxLength={80}
                   autoComplete="name"
                   placeholder="contoh: Restoran Padang Sari"
                   value={formData.name}
@@ -170,6 +203,9 @@ export default function RegisterPage() {
                 <input
                   type="text"
                   required
+                  minLength={3}
+                  maxLength={32}
+                  pattern="[a-zA-Z0-9_.\-]{3,32}"
                   autoComplete="username"
                   spellCheck={false}
                   placeholder="contoh: padangsari12"
@@ -189,6 +225,7 @@ export default function RegisterPage() {
                 <input
                   type="email"
                   required
+                  maxLength={120}
                   autoComplete="email"
                   placeholder="nama@domain.com"
                   value={formData.email}
@@ -204,6 +241,7 @@ export default function RegisterPage() {
                 <input
                   type="tel"
                   required
+                  maxLength={20}
                   autoComplete="tel"
                   placeholder="081234567890"
                   value={formData.phoneNumber}
@@ -215,10 +253,10 @@ export default function RegisterPage() {
 
             {/* Baris Penuh: Peran Akun */}
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-2">
+              <label className="block text-xs font-semibold text-slate-700 mb-2">
                 Peran Akun
               </label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                 {[
                   {
                     value: "PETANI",
@@ -233,7 +271,17 @@ export default function RegisterPage() {
                   {
                     value: "RESTAURANT",
                     title: "Restoran",
-                    desc: "Belanja bahan segar untuk dapur bisnis",
+                    desc: "Belanja bahan segar & kelola menu dapur",
+                  },
+                  {
+                    value: "PEMBELI",
+                    title: "Pembeli Restoran",
+                    desc: "Lihat etalase & pesan makanan di restoran",
+                  },
+                  {
+                    value: "ADMIN",
+                    title: "Admin",
+                    desc: "Kelola pengguna, transaksi & sistem platform",
                   },
                 ].map((opt) => {
                   const selected = formData.role === opt.value;
@@ -244,40 +292,71 @@ export default function RegisterPage() {
                       onClick={() => setFormData({ ...formData, role: opt.value })}
                       className={`text-left p-3 rounded-xl border transition cursor-pointer ${
                         selected
-                          ? "bg-lime-50/70 border-[#143628] ring-1 ring-[#143628]"
-                          : "bg-white border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                          ? "bg-emerald-50/70 border-[#143628] ring-1 ring-[#143628]"
+                          : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className={`text-xs font-bold ${selected ? "text-[#143628]" : "text-gray-900"}`}>
+                        <span className={`text-xs font-bold ${selected ? "text-[#143628]" : "text-slate-900"}`}>
                           {opt.title}
                         </span>
                         <span
-                          className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
-                            selected ? "border-[#143628] bg-[#143628]" : "border-gray-300"
+                          className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
+                            selected ? "border-[#143628] bg-[#143628]" : "border-slate-300"
                           }`}
                         >
                           {selected && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                         </span>
                       </div>
-                      <p className="text-[11px] text-gray-500 mt-1 leading-snug">{opt.desc}</p>
+                      <p className="text-[11px] text-slate-600 mt-1 leading-snug">{opt.desc}</p>
                     </button>
                   );
                 })}
               </div>
-              <p className="text-[11px] text-gray-500 mt-1.5">
-                Pilih peran operasional Anda dalam siklus rantai pasok AgriApp.
+              <p className="text-[11px] text-slate-600 mt-1.5">
+                Pilih peran akun Anda dalam ekosistem AgriApp &amp; Restoran.
               </p>
+
+              {formData.role === "ADMIN" && (
+                <div className="mt-3 p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+                  <label
+                    htmlFor="admin-register-code"
+                    className="block text-xs font-bold text-amber-900"
+                  >
+                    Kode Otorisasi Admin <span className="text-rose-700">*</span>
+                  </label>
+                  <input
+                    id="admin-register-code"
+                    type="password"
+                    required
+                    maxLength={128}
+                    autoComplete="off"
+                    placeholder="Masukkan kode rahasia ADMIN_REGISTER_SECRET"
+                    value={formData.adminCode}
+                    onChange={(e) => setFormData({ ...formData, adminCode: e.target.value })}
+                    className="w-full border border-amber-300 bg-white rounded-lg px-3 py-2 text-xs text-slate-900 outline-none focus:border-[#143628]"
+                  />
+                  <p className="text-[11px] text-amber-900">
+                    Perlindungan Anti-Privilege Escalation (OWASP A01): pendaftaran Administrator memerlukan kode otorisasi server.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
           {/* Kelompok 2 — Alamat Operasional */}
-          <div className="pt-5 border-t border-gray-200 space-y-4">
+          <div className="pt-5 border-t border-slate-200 space-y-4">
             <div className="flex items-center gap-2">
               <span className="w-6 h-6 rounded-full bg-[#143628] text-white text-xs font-bold flex items-center justify-center">
                 2
               </span>
-              <h2 className="text-sm font-bold text-gray-900">Alamat Operasional</h2>
+              <h2 className="text-sm font-bold text-slate-900">
+                {formData.role === "PEMBELI"
+                  ? "Alamat Pengantaran"
+                  : formData.role === "ADMIN"
+                  ? "Alamat Kantor / Operasional"
+                  : "Alamat Operasional"}
+              </h2>
             </div>
 
             {/* Baris penuh: Alamat Jalan, Gedung / RT RW */}
@@ -288,6 +367,7 @@ export default function RegisterPage() {
               <input
                 type="text"
                 required
+                maxLength={200}
                 placeholder="Jl. Melati No. 45 RT 02/RW 05, Kelurahan Cibinong"
                 value={formData.street}
                 onChange={(e) => setFormData({ ...formData, street: e.target.value })}
@@ -302,6 +382,7 @@ export default function RegisterPage() {
                 <input
                   type="text"
                   required
+                  maxLength={80}
                   placeholder="cth: Bogor"
                   value={formData.city}
                   onChange={(e) => setFormData({ ...formData, city: e.target.value })}
@@ -314,6 +395,7 @@ export default function RegisterPage() {
                 <input
                   type="text"
                   required
+                  maxLength={80}
                   placeholder="cth: Jawa Barat"
                   value={formData.province}
                   onChange={(e) => setFormData({ ...formData, province: e.target.value })}
@@ -325,6 +407,8 @@ export default function RegisterPage() {
                 <label className="block text-xs font-semibold text-gray-700 mb-1.5">Kode Pos</label>
                 <input
                   type="text"
+                  maxLength={10}
+                  pattern="[0-9]{4,10}"
                   placeholder="cth: 16911"
                   value={formData.postalCode}
                   onChange={(e) => setFormData({ ...formData, postalCode: e.target.value })}

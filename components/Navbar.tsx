@@ -152,11 +152,27 @@ export default function Navbar() {
                 href="/admin"
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname === "/admin"
-                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
+                    ? "bg-emerald-50 text-[#143628] font-bold border border-emerald-300"
                     : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                 }`}
               >
                 Pusat Kontrol Admin
+              </Link>
+            </div>
+          )}
+
+          {/* Navigasi Khusus Pembeli Makanan Restoran (Desktop) */}
+          {role === "PEMBELI" && (
+            <div className="hidden sm:flex items-center gap-1.5 text-xs font-semibold">
+              <Link
+                href="/menu"
+                className={`px-3 py-1.5 rounded-lg transition ${
+                  pathname === "/menu" || pathname.startsWith("/menu/")
+                    ? "bg-emerald-50 text-[#143628] font-bold border border-emerald-300"
+                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                }`}
+              >
+                Menu Restoran
               </Link>
             </div>
           )}
@@ -293,11 +309,26 @@ export default function Navbar() {
                 href="/admin"
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                   pathname === "/admin"
-                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
+                    ? "bg-emerald-50 text-[#143628] font-bold border border-emerald-300"
                     : "text-gray-600 hover:bg-gray-50"
                 }`}
               >
                 Pusat Kontrol Admin
+              </Link>
+            </div>
+          )}
+
+          {role === "PEMBELI" && (
+            <div className="flex flex-col gap-1 pt-1">
+              <Link
+                href="/menu"
+                className={`px-3 py-2 rounded-lg text-xs font-semibold ${
+                  pathname === "/menu" || pathname.startsWith("/menu/")
+                    ? "bg-emerald-50 text-[#143628] font-bold border border-emerald-300"
+                    : "text-gray-600 hover:bg-gray-50"
+                }`}
+              >
+                Menu Restoran
               </Link>
             </div>
           )}
