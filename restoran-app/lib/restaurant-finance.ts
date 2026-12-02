@@ -1,0 +1,171 @@
+export type MenuPricingModeType = "BIASA_HITUNG" | "BELUM_BIASA";
+
+export interface MenuExpenseDetails {
+  mainIngredientCost?: number;
+  spiceCost?: number;
+  gasOilCost?: number;
+  packagingCost?: number;
+  laborOtherCost?: number;
+  targetMarginPercent?: number;
+  unitCostInput?: number;
+}
+
+export interface PublicRestaurantMenuItem {
+  id: string;
+  name: string;
+  category: string;
+  sellingPrice: number;
+  soldCount: number;
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface PublicRestaurantProfile {
+  id: string;
+  name: string;
+  username: string;
+  menuCount: number;
+}
+
+export interface RestaurantMenuItem {
+  id: string;
+  name: string;
+  category: string;
+  pricingMode: MenuPricingModeType;
+  expenseAmount: number;
+  expenseDetails?: MenuExpenseDetails | null;
+  portionProduced: number;
+  sellingPrice: number;
+  soldCount: number;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RestaurantMenuSaleItem {
+  id: string;
+  menuId: string;
+  menuName: string;
+  menuCategory: string;
+  pricingMode: MenuPricingModeType;
+  portionsSold: number;
+  sellingPrice: number;
+  totalRevenue: number;
+  notes: string | null;
+  soldAt: string;
+}
+
+export interface RestaurantHubOrderItem {
+  id: string;
+  orderNumber: string;
+  hubName: string;
+  finalAmount: number;
+  totalAmount: number;
+  deliveryFee: number;
+  status: string;
+  paymentStatus: string;
+  itemsSummary: string;
+  createdAt: string;
+}
+
+export interface RestaurantExpenseItem {
+  id: string;
+  title: string;
+  category: string;
+  amount: number;
+  notes: string | null;
+  date: string;
+}
+
+export interface MenuCalculationResult {
+  costPerPortion: number;
+  profitPerPortion: number;
+  unitMarginPercent: number;
+  recommendedSellingPrice: number;
+  bepPortions: number;
+  actualRevenue: number;
+  actualNetFromExpense: number;
+  actualRoiPercent: number;
+  revenueMultiplier: number;
+  projectedRevenue: number;
+  projectedNetFromExpense: number;
+  projectedRoiPercent: number;
+  isBreakEven: boolean;
+}
+
+export function calculateMenuMetrics(params: {
+  expenseAmount: number;
+  sellingPrice: number;
+  portionProduced: number;
+  soldCount: number;
+  targetMarginPercent?: number;
+}): MenuCalculationResult {
+  const expenseAmount = Math.max(0, Math.round(params.expenseAmount || 0));
+  const sellingPrice = Math.max(0, Math.round(params.sellingPrice || 0));
+  const portionProduced = Math.max(1, Math.round(params.portionProduced || 1));
+  const soldCount = Math.max(0, Math.round(params.soldCount || 0));
+  const targetMarginPercent = Math.max(0, Number(params.targetMarginPercent ?? 30));
+
+  const costPerPortion = Math.round(expenseAmount / portionProduced);
+  const profitPerPortion = sellingPrice - costPerPortion;
+  const unitMarginPercent =
+    sellingPrice > 0 ? Math.round(((sellingPrice - costPerPortion) / sellingPrice) * 1000) / 10 : 0;
+
+  const recommendedSellingPrice =
+    costPerPortion > 0 ? Math.round(costPerPortion * (1 + targetMarginPercent / 100)) : 0;
+
+  const bepPortions =
+    sellingPrice > 0 && expenseAmount > 0 ? Math.ceil(expenseAmount / sellingPrice) : 0;
+
+  const actualRevenue = sellingPrice * soldCount;
+  const actualNetFromExpense = actualRevenue - expenseAmount;
+  const actualRoiPercent =
+    expenseAmount > 0
+      ? Math.round(((actualRevenue - expenseAmount) / expenseAmount) * 1000) / 10
+      : 0;
+  const revenueMultiplier =
+    expenseAmount > 0 ? Math.round((actualRevenue / expenseAmount) * 100) / 100 : 0;
+
+  const projectedRevenue = sellingPrice * portionProduced;
+  const projectedNetFromExpense = projectedRevenue - expenseAmount;
+  const projectedRoiPercent =
+    expenseAmount > 0
+      ? Math.round(((projectedRevenue - expenseAmount) / expenseAmount) * 1000) / 10
+      : 0;
+
+  return {
+    costPerPortion,
+    profitPerPortion,
+    unitMarginPercent,
+    recommendedSellingPrice,
+    bepPortions,
+    actualRevenue,
+    actualNetFromExpense,
+    actualRoiPercent,
+    revenueMultiplier,
+    projectedRevenue,
+    projectedNetFromExpense,
+    projectedRoiPercent,
+    isBreakEven: actualRevenue >= expenseAmount,
+  };
+}
+
+export const MENU_CATEGORY_LABELS: Record<string, string> = {
+  MAKANAN: "Makanan Berat",
+  MINUMAN: "Minuman",
+  CAMILAN: "Camilan / Snack",
+  PAKET: "Paket Hemat",
+  LAINNYA: "Lainnya",
+};
+
+export const MENU_CATEGORY_BADGES: Record<string, string> = {
+  MAKANAN: "bg-lime-50 text-[#143628] border-lime-200",
+  MINUMAN: "bg-sky-50 text-sky-800 border-sky-200",
+  CAMILAN: "bg-amber-50 text-amber-800 border-amber-200",
+  PAKET: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  LAINNYA: "bg-gray-100 text-gray-700 border-gray-200",
+};
+
+export function formatRupiah(amount: number): string {
+  return "Rp " + (amount || 0).toLocaleString("id-ID");
+}

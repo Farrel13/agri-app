@@ -9,3 +9,6 @@ public/uploads/*
 # Environment lokal & cache compiler
 .env.local
 *.tsbuildinfo
+
+# Aplikasi terpisah untuk Restoran
+restoran-app/

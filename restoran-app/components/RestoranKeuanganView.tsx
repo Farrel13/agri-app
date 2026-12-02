@@ -1,0 +1,1812 @@
+"use client";
+
+import React, { useEffect, useId, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { addExpenseAction, deleteExpenseAction } from "@/app/actions/expense";
+import {
+  createRestaurantMenuAction,
+  deleteMenuSaleAction,
+  deleteRestaurantMenuAction,
+  recordMenuSaleAction,
+  updateRestaurantMenuAction,
+} from "@/app/actions/menu";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import ModalDialog from "@/components/ModalDialog";
+import {
+  calculateMenuMetrics,
+  MENU_CATEGORY_LABELS,
+  type MenuExpenseDetails,
+  type MenuPricingModeType,
+  type RestaurantExpenseItem,
+  type RestaurantHubOrderItem,
+  type RestaurantMenuItem,
+  type RestaurantMenuSaleItem,
+} from "@/lib/restaurant-finance";
+
+interface RestoranKeuanganViewProps {
+  menus: RestaurantMenuItem[];
+  menuSales: RestaurantMenuSaleItem[];
+  hubOrders: RestaurantHubOrderItem[];
+  expenses: RestaurantExpenseItem[];
+  onNotify?: (msg: { type: "success" | "error"; text: string }) => void;
+}
+
+export default function RestoranKeuanganView({
+  menus,
+  menuSales,
+  hubOrders,
+  expenses,
+  onNotify,
+}: RestoranKeuanganViewProps) {
+  const router = useRouter();
+  const baseId = useId();
+
+  const [timeFilter, setTimeFilter] = useState<"SEMUA" | "BULAN_INI" | "HARI_INI">("SEMUA");
+  const [localMsg, setLocalMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Modal Tambah / Edit Menu Restoran
+  const [isMenuModalOpen, setIsMenuModalOpen] = useState(false);
+  const [editingMenu, setEditingMenu] = useState<RestaurantMenuItem | null>(null);
+  const [menuName, setMenuName] = useState("");
+  const [menuCategory, setMenuCategory] = useState("MAKANAN");
+  const [pricingMode, setPricingMode] = useState<MenuPricingModeType>("BELUM_BIASA");
+  const [expenseAmount, setExpenseAmount] = useState("");
+  const [unitCostInput, setUnitCostInput] = useState("");
+  const [portionProduced, setPortionProduced] = useState("1");
+  const [targetMarginPercent, setTargetMarginPercent] = useState("30");
+  const [sellingPrice, setSellingPrice] = useState("");
+  const [initialSoldCount, setInitialSoldCount] = useState("0");
+  const [menuNotes, setMenuNotes] = useState("");
+
+  // Rincian belanja bahan per menu
+  const [showExpenseBreakdown, setShowExpenseBreakdown] = useState(false);
+  const [mainIngredientCost, setMainIngredientCost] = useState("");
+  const [spiceCost, setSpiceCost] = useState("");
+  const [gasOilCost, setGasOilCost] = useState("");
+  const [packagingCost, setPackagingCost] = useState("");
+  const [laborOtherCost, setLaborOtherCost] = useState("");
+
+  // Modal Catat Penjualan Menu
+  const [saleTargetMenu, setSaleTargetMenu] = useState<RestaurantMenuItem | null>(null);
+  const [isSaleModalOpen, setIsSaleModalOpen] = useState(false);
+  const [saleMenuId, setSaleMenuId] = useState("");
+  const [salePortions, setSalePortions] = useState("1");
+  const [saleDate, setSaleDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [saleNotes, setSaleNotes] = useState("");
+
+  // Modal Catat Pengeluaran Operasional
+  const [isAddingExpense, setIsAddingExpense] = useState(false);
+  const [expenseTitle, setExpenseTitle] = useState("");
+  const [expenseCost, setExpenseCost] = useState("");
+  const [expenseCategory, setExpenseCategory] = useState("BAHAN_DAPUR");
+  const [expenseDate, setExpenseDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [expenseNotes, setExpenseNotes] = useState("");
+
+  // Dialog Konfirmasi Hapus
+  const [deleteMenuTarget, setDeleteMenuTarget] = useState<RestaurantMenuItem | null>(null);
+  const [deleteExpenseTarget, setDeleteExpenseTarget] = useState<RestaurantExpenseItem | null>(null);
+  const [deleteSaleTarget, setDeleteSaleTarget] = useState<RestaurantMenuSaleItem | null>(null);
+
+  const notify = (payload: { type: "success" | "error"; text: string }) => {
+    if (onNotify) {
+      onNotify(payload);
+    } else {
+      setLocalMsg(payload);
+    }
+  };
+
+  useEffect(() => {
+    if (!localMsg) return;
+    const t = setTimeout(() => setLocalMsg(null), 5000);
+    return () => clearTimeout(t);
+  }, [localMsg]);
+
+  const filteredFinancial = useMemo(() => {
+    const now = new Date();
+    const isSameDay = (d: Date) =>
+      d.getDate() === now.getDate() &&
+      d.getMonth() === now.getMonth() &&
+      d.getFullYear() === now.getFullYear();
+
+    const isSameMonth = (d: Date) =>
+      d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+
+    const datePasses = (dateInput: string) => {
+      const d = new Date(dateInput);
+      if (isNaN(d.getTime())) return true;
+      if (timeFilter === "HARI_INI") return isSameDay(d);
+      if (timeFilter === "BULAN_INI") return isSameMonth(d);
+      return true;
+    };
+
+    const sales = menuSales.filter((s) => datePasses(s.soldAt));
+    const periodMenus = menus.filter((m) => datePasses(m.createdAt));
+    const orders = hubOrders.filter((o) => datePasses(o.createdAt));
+    const manualExpenses = expenses.filter((e) => datePasses(e.date));
+
+    const totalRevenue = sales.reduce((sum, s) => sum + s.totalRevenue, 0);
+    const totalSoldPortions = sales.reduce((sum, s) => sum + s.portionsSold, 0);
+    const totalMenuExpense = periodMenus.reduce((sum, m) => sum + m.expenseAmount, 0);
+    const totalHubOrderExpense = orders.reduce((sum, o) => sum + o.finalAmount, 0);
+    const totalManualExpense = manualExpenses.reduce((sum, e) => sum + e.amount, 0);
+
+    const totalExpense = totalMenuExpense + totalHubOrderExpense + totalManualExpense;
+    const netProfit = totalRevenue - totalExpense;
+    const profitMarginPercent =
+      totalRevenue > 0 ? Math.round((netProfit / totalRevenue) * 1000) / 10 : 0;
+
+    return {
+      sales,
+      periodMenus,
+      orders,
+      manualExpenses,
+      totalRevenue,
+      totalSoldPortions,
+      totalMenuExpense,
+      totalHubOrderExpense,
+      totalManualExpense,
+      totalExpense,
+      netProfit,
+      profitMarginPercent,
+    };
+  }, [menuSales, menus, hubOrders, expenses, timeFilter]);
+
+  const allMenusTotals = useMemo(() => {
+    let totalMenuExpense = 0;
+    let totalActualRevenue = 0;
+    let totalProjectedRevenue = 0;
+    let totalSoldPortions = 0;
+
+    for (const m of menus) {
+      const calc = calculateMenuMetrics({
+        expenseAmount: m.expenseAmount,
+        sellingPrice: m.sellingPrice,
+        portionProduced: m.portionProduced,
+        soldCount: m.soldCount,
+      });
+      totalMenuExpense += m.expenseAmount;
+      totalActualRevenue += calc.actualRevenue;
+      totalProjectedRevenue += calc.projectedRevenue;
+      totalSoldPortions += m.soldCount;
+    }
+
+    const totalActualNet = totalActualRevenue - totalMenuExpense;
+    const totalActualRoi =
+      totalMenuExpense > 0
+        ? Math.round((totalActualNet / totalMenuExpense) * 1000) / 10
+        : 0;
+    const totalProjectedNet = totalProjectedRevenue - totalMenuExpense;
+
+    return {
+      totalMenuExpense,
+      totalActualRevenue,
+      totalProjectedRevenue,
+      totalSoldPortions,
+      totalActualNet,
+      totalActualRoi,
+      totalProjectedNet,
+    };
+  }, [menus]);
+
+  const breakdownSum = useMemo(() => {
+    return (
+      Math.max(0, Number(mainIngredientCost) || 0) +
+      Math.max(0, Number(spiceCost) || 0) +
+      Math.max(0, Number(gasOilCost) || 0) +
+      Math.max(0, Number(packagingCost) || 0) +
+      Math.max(0, Number(laborOtherCost) || 0)
+    );
+  }, [mainIngredientCost, spiceCost, gasOilCost, packagingCost, laborOtherCost]);
+
+  const modalPreview = useMemo(() => {
+    const exp = Math.max(0, Number(expenseAmount) || 0);
+    const sell = Math.max(0, Number(sellingPrice) || 0);
+    const portions = Math.max(1, Number(portionProduced) || 1);
+    const sold = editingMenu
+      ? editingMenu.soldCount
+      : Math.max(0, Number(initialSoldCount) || 0);
+    const margin = Math.max(0, Number(targetMarginPercent) || 0);
+
+    return {
+      ...calculateMenuMetrics({
+        expenseAmount: exp,
+        sellingPrice: sell,
+        portionProduced: portions,
+        soldCount: sold,
+        targetMarginPercent: margin,
+      }),
+      expenseInput: exp,
+      sellingInput: sell,
+      portionsInput: portions,
+      soldInput: sold,
+    };
+  }, [
+    expenseAmount,
+    sellingPrice,
+    portionProduced,
+    initialSoldCount,
+    targetMarginPercent,
+    editingMenu,
+  ]);
+
+  const resetMenuForm = () => {
+    setEditingMenu(null);
+    setMenuName("");
+    setMenuCategory("MAKANAN");
+    setPricingMode("BELUM_BIASA");
+    setExpenseAmount("");
+    setUnitCostInput("");
+    setPortionProduced("1");
+    setTargetMarginPercent("30");
+    setSellingPrice("");
+    setInitialSoldCount("0");
+    setMenuNotes("");
+    setShowExpenseBreakdown(false);
+    setMainIngredientCost("");
+    setSpiceCost("");
+    setGasOilCost("");
+    setPackagingCost("");
+    setLaborOtherCost("");
+  };
+
+  const openCreateMenuModal = (defaultMode: MenuPricingModeType = "BELUM_BIASA") => {
+    resetMenuForm();
+    setPricingMode(defaultMode);
+    setIsMenuModalOpen(true);
+  };
+
+  const openEditMenuModal = (menu: RestaurantMenuItem) => {
+    setEditingMenu(menu);
+    setMenuName(menu.name);
+    setMenuCategory(menu.category);
+    setPricingMode(menu.pricingMode);
+    setExpenseAmount(String(menu.expenseAmount));
+    setPortionProduced(String(menu.portionProduced));
+    setSellingPrice(String(menu.sellingPrice));
+    setInitialSoldCount(String(menu.soldCount));
+    setMenuNotes(menu.notes || "");
+
+    const det = menu.expenseDetails || {};
+    setMainIngredientCost(det.mainIngredientCost ? String(det.mainIngredientCost) : "");
+    setSpiceCost(det.spiceCost ? String(det.spiceCost) : "");
+    setGasOilCost(det.gasOilCost ? String(det.gasOilCost) : "");
+    setPackagingCost(det.packagingCost ? String(det.packagingCost) : "");
+    setLaborOtherCost(det.laborOtherCost ? String(det.laborOtherCost) : "");
+    setTargetMarginPercent(
+      det.targetMarginPercent !== undefined ? String(det.targetMarginPercent) : "30"
+    );
+    setUnitCostInput(
+      det.unitCostInput
+        ? String(det.unitCostInput)
+        : menu.portionProduced > 0
+        ? String(Math.round(menu.expenseAmount / menu.portionProduced))
+        : String(menu.expenseAmount)
+    );
+    setShowExpenseBreakdown(false);
+    setIsMenuModalOpen(true);
+  };
+
+  const handleUnitCostChange = (val: string) => {
+    setUnitCostInput(val);
+    const unitNum = Math.max(0, Number(val) || 0);
+    const portions = Math.max(1, Number(portionProduced) || 1);
+    setExpenseAmount(String(unitNum * portions));
+  };
+
+  const handlePortionProducedChange = (val: string) => {
+    setPortionProduced(val);
+    if (pricingMode === "BIASA_HITUNG" && unitCostInput !== "") {
+      const unitNum = Math.max(0, Number(unitCostInput) || 0);
+      const portions = Math.max(1, Number(val) || 1);
+      setExpenseAmount(String(unitNum * portions));
+    }
+  };
+
+  const handleTotalExpenseChange = (val: string) => {
+    setExpenseAmount(val);
+    const totalNum = Math.max(0, Number(val) || 0);
+    const portions = Math.max(1, Number(portionProduced) || 1);
+    setUnitCostInput(String(Math.round(totalNum / portions)));
+  };
+
+  const handleApplyBreakdown = () => {
+    if (breakdownSum <= 0) {
+      notify({ type: "error", text: "Isi minimal satu rincian biaya bahan menu terlebih dahulu." });
+      return;
+    }
+    handleTotalExpenseChange(String(breakdownSum));
+    setShowExpenseBreakdown(false);
+  };
+
+  const handleApplyRecommendedPrice = (marginOverride?: number) => {
+    const margin = marginOverride ?? Math.max(0, Number(targetMarginPercent) || 0);
+    if (marginOverride !== undefined) {
+      setTargetMarginPercent(String(marginOverride));
+    }
+    const costPerPortion = modalPreview.costPerPortion;
+    if (costPerPortion <= 0) {
+      notify({ type: "error", text: "Isi pengeluaran menu terlebih dahulu untuk menghitung harga jual." });
+      return;
+    }
+    const suggested = Math.round(costPerPortion * (1 + margin / 100));
+    setSellingPrice(String(suggested));
+  };
+
+  const handleSubmitMenu = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+
+    const details: MenuExpenseDetails = {
+      mainIngredientCost: Math.max(0, Number(mainIngredientCost) || 0),
+      spiceCost: Math.max(0, Number(spiceCost) || 0),
+      gasOilCost: Math.max(0, Number(gasOilCost) || 0),
+      packagingCost: Math.max(0, Number(packagingCost) || 0),
+      laborOtherCost: Math.max(0, Number(laborOtherCost) || 0),
+      targetMarginPercent: Math.max(0, Number(targetMarginPercent) || 0),
+      unitCostInput: Math.max(0, Number(unitCostInput) || 0),
+    };
+
+    const res = editingMenu
+      ? await updateRestaurantMenuAction(editingMenu.id, {
+          name: menuName,
+          category: menuCategory,
+          pricingMode,
+          expenseAmount: Number(expenseAmount) || 0,
+          expenseDetails: details,
+          portionProduced: Number(portionProduced) || 1,
+          sellingPrice: Number(sellingPrice) || 0,
+          notes: menuNotes,
+        })
+      : await createRestaurantMenuAction({
+          name: menuName,
+          category: menuCategory,
+          pricingMode,
+          expenseAmount: Number(expenseAmount) || 0,
+          expenseDetails: details,
+          portionProduced: Number(portionProduced) || 1,
+          sellingPrice: Number(sellingPrice) || 0,
+          initialSoldCount: Number(initialSoldCount) || 0,
+          notes: menuNotes,
+        });
+
+    setSubmitting(false);
+    if (res.success) {
+      notify({ type: "success", text: res.message });
+      setIsMenuModalOpen(false);
+      resetMenuForm();
+      router.refresh();
+    } else {
+      notify({ type: "error", text: res.message });
+    }
+  };
+
+  const openSaleModalForMenu = (menu?: RestaurantMenuItem) => {
+    const target = menu || menus[0] || null;
+    setSaleTargetMenu(target);
+    setSaleMenuId(target?.id || "");
+    setSalePortions("1");
+    setSaleDate(new Date().toISOString().slice(0, 10));
+    setSaleNotes("");
+    setIsSaleModalOpen(true);
+  };
+
+  const handleRecordSale = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!saleMenuId) return;
+    setSubmitting(true);
+
+    const res = await recordMenuSaleAction({
+      menuId: saleMenuId,
+      portionsSold: Number(salePortions) || 0,
+      soldAt: saleDate,
+      notes: saleNotes,
+    });
+
+    setSubmitting(false);
+    if (res.success) {
+      notify({ type: "success", text: res.message });
+      setIsSaleModalOpen(false);
+      router.refresh();
+    } else {
+      notify({ type: "error", text: res.message });
+    }
+  };
+
+  const handleAddExpense = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+
+    const res = await addExpenseAction({
+      title: expenseTitle,
+      amount: Number(expenseCost) || 0,
+      category: expenseCategory,
+      date: expenseDate,
+      notes: expenseNotes,
+    });
+
+    setSubmitting(false);
+    if (res.success) {
+      notify({ type: "success", text: res.message });
+      setIsAddingExpense(false);
+      setExpenseTitle("");
+      setExpenseCost("");
+      setExpenseNotes("");
+      router.refresh();
+    } else {
+      notify({ type: "error", text: res.message });
+    }
+  };
+
+  const handleConfirmDeleteMenu = async () => {
+    if (!deleteMenuTarget) return;
+    setSubmitting(true);
+    const res = await deleteRestaurantMenuAction(deleteMenuTarget.id);
+    setSubmitting(false);
+    setDeleteMenuTarget(null);
+    if (res.success) {
+      notify({ type: "success", text: res.message });
+      router.refresh();
+    } else {
+      notify({ type: "error", text: res.message });
+    }
+  };
+
+  const handleConfirmDeleteExpense = async () => {
+    if (!deleteExpenseTarget) return;
+    setSubmitting(true);
+    const res = await deleteExpenseAction(deleteExpenseTarget.id);
+    setSubmitting(false);
+    setDeleteExpenseTarget(null);
+    if (res.success) {
+      notify({ type: "success", text: res.message });
+      router.refresh();
+    } else {
+      notify({ type: "error", text: res.message });
+    }
+  };
+
+  const handleConfirmDeleteSale = async () => {
+    if (!deleteSaleTarget) return;
+    setSubmitting(true);
+    const res = await deleteMenuSaleAction(deleteSaleTarget.id);
+    setSubmitting(false);
+    setDeleteSaleTarget(null);
+    if (res.success) {
+      notify({ type: "success", text: res.message });
+      router.refresh();
+    } else {
+      notify({ type: "error", text: res.message });
+    }
+  };
+
+  const selectedSaleMenu = useMemo(
+    () => menus.find((m) => m.id === saleMenuId) || saleTargetMenu,
+    [menus, saleMenuId, saleTargetMenu]
+  );
+
+  return (
+    <div className="space-y-6">
+      {localMsg && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed top-20 right-4 z-50 rounded-xl shadow-lg px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-3 min-w-64 max-w-[calc(100vw-2rem)] ${
+            localMsg.type === "success" ? "bg-[#143628] text-white" : "bg-rose-600 text-white"
+          }`}
+        >
+          <span className="flex-1">{localMsg.text}</span>
+          <button
+            type="button"
+            onClick={() => setLocalMsg(null)}
+            className="opacity-80 hover:opacity-100 font-bold cursor-pointer"
+            aria-label="Tutup pesan"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {/* Header Bar: Filter Periode & Tombol Aksi */}
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 bg-white p-3.5 rounded-xl border border-gray-200 shadow-2xs">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className="text-xs font-bold text-gray-500 mr-1">Periode:</span>
+          {(["SEMUA", "BULAN_INI", "HARI_INI"] as const).map((filter) => (
+            <button
+              key={filter}
+              type="button"
+              onClick={() => setTimeFilter(filter)}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
+                timeFilter === filter
+                  ? "bg-[#143628] text-white shadow-2xs"
+                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+              }`}
+            >
+              {filter === "SEMUA" ? "Semua Waktu" : filter === "BULAN_INI" ? "Bulan Ini" : "Hari Ini"}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-start lg:justify-end">
+          <button
+            type="button"
+            onClick={() => openCreateMenuModal("BELUM_BIASA")}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#143628] hover:bg-[#0e271d] text-white text-xs font-semibold rounded-lg shadow-xs transition cursor-pointer"
+          >
+            <span>+</span> Tambah Menu &amp; Hitungannya
+          </button>
+
+          {menus.length > 0 && (
+            <button
+              type="button"
+              onClick={() => openSaleModalForMenu()}
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-lime-100 hover:bg-lime-200 text-[#143628] border border-lime-300 text-xs font-bold rounded-lg transition cursor-pointer"
+            >
+              <span>+</span> Catat Penjualan Menu
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setIsAddingExpense(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold rounded-lg transition cursor-pointer"
+          >
+            <span>+</span> Catat Pengeluaran Dapur
+          </button>
+        </div>
+      </div>
+
+      {/* 3 Kartu Ringkasan Keuangan */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-white p-5 rounded-xl border border-lime-300 shadow-2xs">
+          <div className="flex justify-between items-start">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#143628]">
+              1. Total Pendapatan
+            </span>
+            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-lime-50 text-[#143628] border border-lime-200">
+              Pemasukan
+            </span>
+          </div>
+          <p className="text-2xl font-black text-gray-900 mt-2">
+            Rp {filteredFinancial.totalRevenue.toLocaleString("id-ID")}
+          </p>
+          <p className="text-xs text-gray-500 mt-1">
+            Dari {filteredFinancial.sales.length} catatan penjualan ({filteredFinancial.totalSoldPortions}{" "}
+            porsi terjual)
+          </p>
+        </div>
+
+        <div className="bg-white p-5 rounded-xl border border-rose-200 shadow-2xs">
+          <div className="flex justify-between items-start">
+            <span className="text-xs font-bold uppercase tracking-wider text-rose-700">
+              2. Total Pengeluaran
+            </span>
+            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+              Biaya
+            </span>
+          </div>
+          <p className="text-2xl font-black text-rose-600 mt-2">
+            Rp {filteredFinancial.totalExpense.toLocaleString("id-ID")}
+          </p>
+          <div className="text-xs text-gray-500 mt-1.5 flex flex-col gap-0.5">
+            <span>
+              Pengeluaran Menu:{" "}
+              <strong className="text-gray-700">
+                Rp {filteredFinancial.totalMenuExpense.toLocaleString("id-ID")}
+              </strong>
+            </span>
+            <span>
+              Belanja Bahan Hub:{" "}
+              <strong className="text-gray-700">
+                Rp {filteredFinancial.totalHubOrderExpense.toLocaleString("id-ID")}
+              </strong>
+            </span>
+            <span>
+              Operasional Dapur:{" "}
+              <strong className="text-gray-700">
+                Rp {filteredFinancial.totalManualExpense.toLocaleString("id-ID")}
+              </strong>
+            </span>
+          </div>
+        </div>
+
+        <div className="bg-linear-to-br from-white to-lime-50/50 p-5 rounded-xl border-2 border-[#143628] shadow-xs">
+          <div className="flex justify-between items-start">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#143628]">
+              3. Untung Bersih (Laba)
+            </span>
+            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-lime-100 text-[#143628] border border-lime-300">
+              Margin {filteredFinancial.profitMarginPercent}%
+            </span>
+          </div>
+          <p
+            className={`text-2xl font-black mt-2 ${
+              filteredFinancial.netProfit >= 0 ? "text-[#143628]" : "text-rose-600"
+            }`}
+          >
+            Rp {filteredFinancial.netProfit.toLocaleString("id-ID")}
+          </p>
+          <p className="text-xs text-[#143628]/80 font-medium mt-1">
+            Pendapatan bersih menu restoran Anda
+          </p>
+        </div>
+      </div>
+
+      {/* Hitungan per Menu Restoran */}
+      <div className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5 shadow-2xs space-y-4">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-gray-100 pb-3">
+          <div>
+            <h2
+              id={`${baseId}-menu-table-heading`}
+              className="text-sm sm:text-base font-bold text-gray-900 flex flex-wrap items-center gap-2"
+            >
+              <span>Daftar &amp; Hitungan Keuangan Menu Restoran</span>
+              <span className="text-[10px] bg-lime-100 text-[#143628] font-bold px-2 py-0.5 rounded-full border border-lime-300">
+                Pengeluaran → Pendapatan
+              </span>
+            </h2>
+            <p className="text-xs text-gray-500 mt-1">
+              Semua menu di bawah hanya milik restoran Anda. Kelola modal per menu, harga jual, BEP, dan konversi ke pendapatan.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => openCreateMenuModal("BIASA_HITUNG")}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 transition cursor-pointer"
+            >
+              + Mode Biasa Hitung Harga
+            </button>
+            <button
+              type="button"
+              onClick={() => openCreateMenuModal("BELUM_BIASA")}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#143628] text-white hover:bg-[#0e271d] transition cursor-pointer"
+            >
+              + Mode Dari Pengeluaran
+            </button>
+          </div>
+        </div>
+
+        {menus.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-gray-50/80 border border-gray-200 rounded-xl p-3.5">
+            <div>
+              <span className="text-[11px] font-semibold text-gray-500 block">
+                Total Semua Pengeluaran Menu
+              </span>
+              <span className="text-base font-extrabold text-rose-600">
+                Rp {allMenusTotals.totalMenuExpense.toLocaleString("id-ID")}
+              </span>
+            </div>
+
+            <div>
+              <span className="text-[11px] font-semibold text-gray-500 block">
+                Total Semua Pendapatan ({allMenusTotals.totalSoldPortions} porsi)
+              </span>
+              <span className="text-base font-extrabold text-[#143628]">
+                Rp {allMenusTotals.totalActualRevenue.toLocaleString("id-ID")}
+              </span>
+            </div>
+
+            <div>
+              <span className="text-[11px] font-semibold text-gray-500 block">
+                Total Dari Pengeluaran → Pendapatan
+              </span>
+              <span
+                className={`text-base font-extrabold ${
+                  allMenusTotals.totalActualNet >= 0 ? "text-[#143628]" : "text-rose-600"
+                }`}
+              >
+                {allMenusTotals.totalActualNet >= 0 ? "+" : ""}Rp{" "}
+                {allMenusTotals.totalActualNet.toLocaleString("id-ID")}
+              </span>
+              <span className="text-[10px] text-gray-500 block">
+                ({allMenusTotals.totalActualRoi >= 0 ? "+" : ""}
+                {allMenusTotals.totalActualRoi}% dari pengeluaran menu)
+              </span>
+            </div>
+
+            <div>
+              <span className="text-[11px] font-semibold text-gray-500 block">
+                Estimasi Jika Semua Porsi Laku
+              </span>
+              <span className="text-base font-bold text-gray-800">
+                Rp {allMenusTotals.totalProjectedRevenue.toLocaleString("id-ID")}
+              </span>
+              <span className="text-[10px] text-gray-500 block">
+                Potensi selisih: {allMenusTotals.totalProjectedNet >= 0 ? "+" : ""}Rp{" "}
+                {allMenusTotals.totalProjectedNet.toLocaleString("id-ID")}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {menus.length === 0 ? (
+          <div className="text-center py-10 px-4 bg-gray-50/70 rounded-xl border border-dashed border-gray-300 space-y-2">
+            <p className="text-sm font-bold text-gray-800">
+              Belum ada menu restoran yang dicatat
+            </p>
+            <p className="text-xs text-gray-500 max-w-xl mx-auto">
+              Tambahkan menu khas restoran Anda seperti <em>Nasi Goreng Spesial, Ayam Bakar, Soto Ayam, atau Es Teh</em> untuk mulai tampil di kasir dan etalase pelanggan.
+            </p>
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => openCreateMenuModal("BELUM_BIASA")}
+                className="px-4 py-2 bg-[#143628] hover:bg-[#0e271d] text-white text-xs font-semibold rounded-lg transition cursor-pointer"
+              >
+                + Tambah Menu Pertama
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby={`${baseId}-menu-table-heading`}
+            className="table-wrapper rounded-lg border border-gray-200 focus-visible:outline-2 focus-visible:outline-[#143628]"
+          >
+            <table className="responsive-menu-table w-full text-left text-xs">
+              <thead className="bg-gray-50 text-gray-600 border-b border-gray-200">
+                <tr>
+                  <th scope="col" className="p-3 font-semibold">
+                    Menu &amp; Cara Hitung
+                  </th>
+                  <th scope="col" className="p-3 font-semibold text-right">
+                    Pengeluaran per Menu
+                  </th>
+                  <th scope="col" className="p-3 font-semibold text-right">
+                    Harga Jual per Menu
+                  </th>
+                  <th scope="col" className="p-3 font-semibold text-center">
+                    Porsi Terjual
+                  </th>
+                  <th scope="col" className="p-3 font-semibold text-right">
+                    Total Pengeluaran → Pendapatan
+                  </th>
+                  <th scope="col" className="p-3 font-semibold text-center">
+                    Aksi
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {menus.map((menu) => {
+                  const calc = calculateMenuMetrics({
+                    expenseAmount: menu.expenseAmount,
+                    sellingPrice: menu.sellingPrice,
+                    portionProduced: menu.portionProduced,
+                    soldCount: menu.soldCount,
+                  });
+
+                  return (
+                    <tr key={menu.id} className="hover:bg-gray-50/70 transition">
+                      <th scope="row" className="p-3 font-normal text-left align-top">
+                        <div className="font-bold text-gray-900 text-sm">{menu.name}</div>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                          <span className="px-1.5 py-0.5 rounded bg-gray-100 text-gray-700 text-[10px] font-medium">
+                            {MENU_CATEGORY_LABELS[menu.category] || menu.category}
+                          </span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                              menu.pricingMode === "BIASA_HITUNG"
+                                ? "bg-blue-50 text-blue-800 border-blue-200"
+                                : "bg-amber-50 text-amber-800 border-amber-200"
+                            }`}
+                          >
+                            {menu.pricingMode === "BIASA_HITUNG"
+                              ? "Biasa Hitung Harga Jual"
+                              : "Dari Pengeluaran & Harga Jual"}
+                          </span>
+                        </div>
+                        {menu.notes && (
+                          <p className="text-[11px] text-gray-400 mt-1 line-clamp-1">{menu.notes}</p>
+                        )}
+                      </th>
+
+                      <td data-label="Pengeluaran" className="p-3 text-right align-top">
+                        <div className="font-bold text-rose-600">
+                          Rp {menu.expenseAmount.toLocaleString("id-ID")}
+                        </div>
+                        <div className="text-[11px] text-gray-500">
+                          {menu.portionProduced} porsi (≈ Rp{" "}
+                          {calc.costPerPortion.toLocaleString("id-ID")}/porsi)
+                        </div>
+                      </td>
+
+                      <td data-label="Harga Jual" className="p-3 text-right align-top">
+                        <div className="font-bold text-gray-900">
+                          Rp {menu.sellingPrice.toLocaleString("id-ID")} / porsi
+                        </div>
+                        <div className="text-[11px] text-gray-500">
+                          Balik modal: {calc.bepPortions} porsi
+                        </div>
+                        <div className="text-[10px] text-emerald-700 font-medium">
+                          Margin/porsi: Rp {calc.profitPerPortion.toLocaleString("id-ID")} (
+                          {calc.unitMarginPercent}%)
+                        </div>
+                      </td>
+
+                      <td data-label="Terjual" className="p-3 text-center align-top">
+                        <div className="font-extrabold text-gray-900 text-sm">
+                          {menu.soldCount} porsi
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => openSaleModalForMenu(menu)}
+                          className="mt-1 px-2 py-0.5 rounded bg-lime-100 hover:bg-lime-200 text-[#143628] text-[10px] font-bold border border-lime-300 transition cursor-pointer"
+                        >
+                          + Catat Terjual
+                        </button>
+                      </td>
+
+                      <td data-label="Pendapatan" className="p-3 text-right align-top">
+                        <div className="font-extrabold text-[#143628] text-sm">
+                          Rp {calc.actualRevenue.toLocaleString("id-ID")}
+                        </div>
+                        <div className="text-[11px] text-gray-500">
+                          Dari Rp {menu.expenseAmount.toLocaleString("id-ID")} → Rp{" "}
+                          {calc.actualRevenue.toLocaleString("id-ID")}
+                        </div>
+                        <div
+                          className={`text-[11px] font-bold mt-0.5 ${
+                            calc.actualNetFromExpense >= 0 ? "text-[#143628]" : "text-rose-600"
+                          }`}
+                        >
+                          {calc.actualNetFromExpense >= 0 ? "Untung +" : "Selisih "}Rp{" "}
+                          {calc.actualNetFromExpense.toLocaleString("id-ID")} (
+                          {calc.revenueMultiplier}x)
+                        </div>
+                      </td>
+
+                      <td data-label="Aksi" className="p-3 text-center align-top">
+                        <div className="flex items-center justify-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditMenuModal(menu)}
+                            className="px-2.5 py-1 rounded bg-gray-100 hover:bg-gray-200 text-gray-700 text-[11px] font-semibold transition cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteMenuTarget(menu)}
+                            className="px-2.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold transition cursor-pointer"
+                          >
+                            Hapus
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+              <tfoot className="bg-lime-50/70 border-t-2 border-gray-200 font-bold text-gray-900">
+                <tr>
+                  <td className="p-3">Total Semua Menu ({menus.length} menu)</td>
+                  <td className="p-3 text-right text-rose-700">
+                    Rp {allMenusTotals.totalMenuExpense.toLocaleString("id-ID")}
+                  </td>
+                  <td className="p-3 text-right text-gray-500 font-medium">—</td>
+                  <td className="p-3 text-center">{allMenusTotals.totalSoldPortions} porsi</td>
+                  <td className="p-3 text-right">
+                    <div className="text-[#143628]">
+                      Rp {allMenusTotals.totalActualRevenue.toLocaleString("id-ID")}
+                    </div>
+                    <div
+                      className={`text-[11px] ${
+                        allMenusTotals.totalActualNet >= 0 ? "text-[#143628]" : "text-rose-600"
+                      }`}
+                    >
+                      Bersih: {allMenusTotals.totalActualNet >= 0 ? "+" : ""}Rp{" "}
+                      {allMenusTotals.totalActualNet.toLocaleString("id-ID")}
+                    </div>
+                  </td>
+                  <td className="p-3" />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Arus Kas: Riwayat Penjualan Menu & Pengeluaran Dapur */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white rounded-xl border border-gray-200 shadow-2xs p-4 space-y-3">
+          <div className="flex justify-between items-center border-b border-gray-100 pb-2">
+            <h3 className="text-sm font-bold text-gray-900 flex items-center gap-1.5">
+              <span className="text-[#143628] font-bold">↑</span> Riwayat Penjualan Menu
+            </h3>
+            <span className="text-xs text-gray-500 font-medium">
+              {filteredFinancial.sales.length} catatan
+            </span>
+          </div>
+
+          {filteredFinancial.sales.length === 0 ? (
+            <div className="text-center py-8 text-gray-400 text-xs">
+              Belum ada penjualan menu yang dicatat pada periode ini.
+            </div>
+          ) : (
+            <div className="space-y-2 max-h-90 overflow-y-auto pr-1">
+              {filteredFinancial.sales.map((sale) => (
+                <div
+                  key={sale.id}
+                  className="p-2.5 rounded-md border border-gray-100 bg-gray-50/60 flex justify-between items-center gap-2 text-xs"
+                >
+                  <div className="space-y-0.5">
+                    <div className="font-semibold text-gray-900">
+                      {sale.menuName}{" "}
+                      <span className="text-gray-500 font-normal">({sale.portionsSold} porsi)</span>
+                    </div>
+                    <div className="text-[11px] text-gray-500">
+                      {new Date(sale.soldAt).toLocaleDateString("id-ID", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}{" "}
+                      • Rp {sale.sellingPrice.toLocaleString("id-ID")}/porsi
+                      {sale.notes ? ` • ${sale.notes}` : ""}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="font-bold text-[#143628] text-right">
+                      + Rp {sale.totalRevenue.toLocaleString("id-ID")}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteSaleTarget(sale)}
+                      className="text-gray-400 hover:text-rose-600 p-1 text-xs cursor-pointer"
+                      title="Hapus catatan penjualan ini"
+                      aria-label={`Hapus penjualan ${sale.menuName}`}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="bg-white rounded-xl border border-gray-200 shadow-2xs p-4 space-y-3">
+          <div className="flex justify-between items-center border-b border-gray-100 pb-2">
+            <h3 className="text-sm font-bold text-gray-900 flex items-center gap-1.5">
+              <span className="text-rose-600 font-bold">↓</span> Pengeluaran Operasional Dapur
+            </h3>
+            <span className="text-xs text-gray-500 font-medium">
+              {filteredFinancial.manualExpenses.length} catatan
+            </span>
+          </div>
+
+          {filteredFinancial.manualExpenses.length === 0 ? (
+            <div className="text-center py-8 text-gray-400 text-xs">
+              Belum ada catatan pengeluaran operasional dapur.
+            </div>
+          ) : (
+            <div className="space-y-2 max-h-90 overflow-y-auto pr-1">
+              {filteredFinancial.manualExpenses.map((exp) => (
+                <div
+                  key={exp.id}
+                  className="p-2.5 rounded-md border border-gray-100 bg-gray-50/60 flex justify-between items-center gap-2 text-xs"
+                >
+                  <div className="space-y-0.5">
+                    <div className="font-semibold text-gray-900 flex items-center gap-1.5">
+                      <span>{exp.title}</span>
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-normal bg-gray-200 text-gray-700">
+                        {exp.category === "BAHAN_DAPUR"
+                          ? "Bahan Dapur"
+                          : exp.category === "OPERASIONAL"
+                          ? "Operasional & Gaji"
+                          : exp.category === "LOGISTIK"
+                          ? "Gas / Logistik"
+                          : "Lainnya"}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-gray-500">
+                      {new Date(exp.date).toLocaleDateString("id-ID", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                      {exp.notes ? ` • ${exp.notes}` : ""}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="font-bold text-rose-600 text-right">
+                      - Rp {exp.amount.toLocaleString("id-ID")}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteExpenseTarget(exp)}
+                      className="text-gray-400 hover:text-rose-600 p-1 text-xs cursor-pointer"
+                      title="Hapus pengeluaran ini"
+                      aria-label={`Hapus pengeluaran ${exp.title}`}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Modal Tambah / Edit Menu */}
+      <ModalDialog
+        isOpen={isMenuModalOpen}
+        onClose={() => setIsMenuModalOpen(false)}
+        titleId={`${baseId}-menu-modal-title`}
+        maxWidthClass="max-w-xl"
+      >
+        <div className="space-y-4">
+          <div className="flex justify-between items-center border-b border-gray-200 pb-3">
+            <h1 id={`${baseId}-menu-modal-title`} className="font-bold text-gray-900 text-sm sm:text-base">
+              {editingMenu
+                ? `Edit Menu & Hitungan: ${editingMenu.name}`
+                : "Tambah Menu Restoran"}
+            </h1>
+            <button
+              type="button"
+              onClick={() => setIsMenuModalOpen(false)}
+              className="text-gray-400 hover:text-gray-600 text-sm p-1 cursor-pointer"
+              aria-label="Tutup dialog"
+            >
+              ✕
+            </button>
+          </div>
+
+          <form method="POST" onSubmit={handleSubmitMenu} className="space-y-4">
+            <fieldset className="space-y-2">
+              <legend className="text-xs font-bold text-gray-800 mb-1">
+                Kebiasaan Menghitung Harga Jual di Restoran Anda:
+              </legend>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label
+                  htmlFor={`${baseId}-mode-biasa`}
+                  className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition ${
+                    pricingMode === "BIASA_HITUNG"
+                      ? "bg-blue-50 border-blue-400 ring-1 ring-blue-300"
+                      : "bg-white border-gray-200 hover:bg-gray-50"
+                  }`}
+                >
+                  <input
+                    id={`${baseId}-mode-biasa`}
+                    type="radio"
+                    name="pricingMode"
+                    value="BIASA_HITUNG"
+                    checked={pricingMode === "BIASA_HITUNG"}
+                    onChange={() => setPricingMode("BIASA_HITUNG")}
+                    className="mt-0.5 accent-[#143628]"
+                  />
+                  <div className="text-xs">
+                    <span className="font-bold text-gray-900 block">
+                      Biasa Menghitung Harga Jual
+                    </span>
+                    <span className="text-[11px] text-gray-500">
+                      Hitung modal per porsi &amp; target margin untuk menentukan harga jual.
+                    </span>
+                  </div>
+                </label>
+
+                <label
+                  htmlFor={`${baseId}-mode-belum`}
+                  className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition ${
+                    pricingMode === "BELUM_BIASA"
+                      ? "bg-lime-50 border-[#143628] ring-1 ring-[#143628]/30"
+                      : "bg-white border-gray-200 hover:bg-gray-50"
+                  }`}
+                >
+                  <input
+                    id={`${baseId}-mode-belum`}
+                    type="radio"
+                    name="pricingMode"
+                    value="BELUM_BIASA"
+                    checked={pricingMode === "BELUM_BIASA"}
+                    onChange={() => setPricingMode("BELUM_BIASA")}
+                    className="mt-0.5 accent-[#143628]"
+                  />
+                  <div className="text-xs">
+                    <span className="font-bold text-gray-900 block">
+                      Tidak Biasa / Belum Pernah
+                    </span>
+                    <span className="text-[11px] text-gray-500">
+                      Langsung isi total pengeluaran per menu &amp; harga jual per porsi.
+                    </span>
+                  </div>
+                </label>
+              </div>
+            </fieldset>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor={`${baseId}-menu-name`}
+                  className="block text-xs font-medium text-gray-700 mb-1"
+                >
+                  Nama Menu <span className="text-rose-600">*</span>
+                </label>
+                <input
+                  id={`${baseId}-menu-name`}
+                  name="menuName"
+                  type="text"
+                  required
+                  autoFocus
+                  placeholder="cth: Nasi Goreng Spesial / Soto Ayam"
+                  value={menuName}
+                  onChange={(e) => setMenuName(e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor={`${baseId}-menu-cat`}
+                  className="block text-xs font-medium text-gray-700 mb-1"
+                >
+                  Kategori Menu
+                </label>
+                <select
+                  id={`${baseId}-menu-cat`}
+                  name="menuCategory"
+                  value={menuCategory}
+                  onChange={(e) => setMenuCategory(e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                >
+                  <option value="MAKANAN">Makanan Berat</option>
+                  <option value="MINUMAN">Minuman</option>
+                  <option value="CAMILAN">Camilan / Snack</option>
+                  <option value="PAKET">Paket Hemat</option>
+                  <option value="LAINNYA">Lainnya</option>
+                </select>
+              </div>
+            </div>
+
+            {pricingMode === "BIASA_HITUNG" ? (
+              <div className="bg-blue-50/50 border border-blue-200 rounded-xl p-3.5 space-y-3">
+                <div className="text-xs font-bold text-blue-900">
+                  1. Hitungan Modal &amp; Pengeluaran Menu
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label
+                      htmlFor={`${baseId}-unit-cost`}
+                      className="block text-xs font-medium text-gray-700 mb-1"
+                    >
+                      Modal per Porsi (Rp)
+                    </label>
+                    <input
+                      id={`${baseId}-unit-cost`}
+                      type="number"
+                      min="0"
+                      placeholder="cth: 10000"
+                      value={unitCostInput}
+                      onChange={(e) => handleUnitCostChange(e.target.value)}
+                      className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor={`${baseId}-portions-biasa`}
+                      className="block text-xs font-medium text-gray-700 mb-1"
+                    >
+                      Jumlah Porsi (Batch)
+                    </label>
+                    <input
+                      id={`${baseId}-portions-biasa`}
+                      type="number"
+                      min="1"
+                      required
+                      value={portionProduced}
+                      onChange={(e) => handlePortionProducedChange(e.target.value)}
+                      className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor={`${baseId}-total-exp-biasa`}
+                      className="block text-xs font-medium text-gray-700 mb-1"
+                    >
+                      Total Pengeluaran (Rp) <span className="text-rose-600">*</span>
+                    </label>
+                    <input
+                      id={`${baseId}-total-exp-biasa`}
+                      type="number"
+                      min="0"
+                      required
+                      placeholder="cth: 200000"
+                      value={expenseAmount}
+                      onChange={(e) => handleTotalExpenseChange(e.target.value)}
+                      className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-blue-200/70">
+                  <label
+                    htmlFor={`${baseId}-target-margin`}
+                    className="text-[11px] font-semibold text-blue-900"
+                  >
+                    Target Margin (%):
+                  </label>
+                  <input
+                    id={`${baseId}-target-margin`}
+                    type="number"
+                    min="0"
+                    max="1000"
+                    value={targetMarginPercent}
+                    onChange={(e) => setTargetMarginPercent(e.target.value)}
+                    className="w-16 border border-blue-300 rounded-md px-2 py-1 text-xs bg-white"
+                  />
+                  {[20, 30, 50, 100].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() => handleApplyRecommendedPrice(pct)}
+                      className="px-2 py-1 rounded bg-white border border-blue-300 hover:bg-blue-100 text-[11px] font-semibold text-blue-900 cursor-pointer"
+                    >
+                      +{pct}%
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => handleApplyRecommendedPrice()}
+                    className="px-2.5 py-1 rounded bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-semibold cursor-pointer"
+                  >
+                    Hitung Harga Jual
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="bg-amber-50/60 border border-amber-200 rounded-xl p-3.5 space-y-3">
+                <div className="flex justify-between items-center gap-2">
+                  <span className="text-xs font-bold text-amber-900">
+                    1. Pengeluaran untuk Menu Ini
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowExpenseBreakdown((v) => !v)}
+                    className="text-[11px] font-bold text-[#143628] underline cursor-pointer"
+                  >
+                    {showExpenseBreakdown ? "Tutup Rincian Belanja" : "Bantu Rinci Belanja Bahan"}
+                  </button>
+                </div>
+
+                {showExpenseBreakdown && (
+                  <div className="bg-white border border-amber-200 rounded-lg p-3 space-y-2.5">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      <div>
+                        <label htmlFor={`${baseId}-ing-main`} className="block text-[10px] font-medium text-gray-600 mb-0.5">
+                          Bahan Utama
+                        </label>
+                        <input
+                          id={`${baseId}-ing-main`}
+                          type="number"
+                          min="0"
+                          placeholder="0"
+                          value={mainIngredientCost}
+                          onChange={(e) => setMainIngredientCost(e.target.value)}
+                          className="w-full border border-gray-300 rounded-md p-1.5 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor={`${baseId}-ing-spice`} className="block text-[10px] font-medium text-gray-600 mb-0.5">
+                          Bumbu &amp; Pelengkap
+                        </label>
+                        <input
+                          id={`${baseId}-ing-spice`}
+                          type="number"
+                          min="0"
+                          placeholder="0"
+                          value={spiceCost}
+                          onChange={(e) => setSpiceCost(e.target.value)}
+                          className="w-full border border-gray-300 rounded-md p-1.5 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor={`${baseId}-ing-gas`} className="block text-[10px] font-medium text-gray-600 mb-0.5">
+                          Minyak &amp; Gas
+                        </label>
+                        <input
+                          id={`${baseId}-ing-gas`}
+                          type="number"
+                          min="0"
+                          placeholder="0"
+                          value={gasOilCost}
+                          onChange={(e) => setGasOilCost(e.target.value)}
+                          className="w-full border border-gray-300 rounded-md p-1.5 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor={`${baseId}-ing-pack`} className="block text-[10px] font-medium text-gray-600 mb-0.5">
+                          Kemasan
+                        </label>
+                        <input
+                          id={`${baseId}-ing-pack`}
+                          type="number"
+                          min="0"
+                          placeholder="0"
+                          value={packagingCost}
+                          onChange={(e) => setPackagingCost(e.target.value)}
+                          className="w-full border border-gray-300 rounded-md p-1.5 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor={`${baseId}-ing-other`} className="block text-[10px] font-medium text-gray-600 mb-0.5">
+                          Tenaga / Lainnya
+                        </label>
+                        <input
+                          id={`${baseId}-ing-other`}
+                          type="number"
+                          min="0"
+                          placeholder="0"
+                          value={laborOtherCost}
+                          onChange={(e) => setLaborOtherCost(e.target.value)}
+                          className="w-full border border-gray-300 rounded-md p-1.5 text-xs"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex justify-between items-center pt-1.5 border-t border-gray-100">
+                      <span className="text-xs font-semibold text-gray-700">
+                        Total Rincian: Rp {breakdownSum.toLocaleString("id-ID")}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleApplyBreakdown}
+                        className="px-2.5 py-1 rounded bg-[#143628] text-white text-[11px] font-semibold cursor-pointer"
+                      >
+                        Pakai Total Ini
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor={`${baseId}-total-exp-belum`}
+                      className="block text-xs font-medium text-gray-700 mb-1"
+                    >
+                      Total Pengeluaran per Menu (Rp) <span className="text-rose-600">*</span>
+                    </label>
+                    <input
+                      id={`${baseId}-total-exp-belum`}
+                      type="number"
+                      min="0"
+                      required
+                      placeholder="cth: 150000"
+                      value={expenseAmount}
+                      onChange={(e) => handleTotalExpenseChange(e.target.value)}
+                      className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor={`${baseId}-portions-belum`}
+                      className="block text-xs font-medium text-gray-700 mb-1"
+                    >
+                      Estimasi Jadi Berapa Porsi?
+                    </label>
+                    <input
+                      id={`${baseId}-portions-belum`}
+                      type="number"
+                      min="1"
+                      required
+                      value={portionProduced}
+                      onChange={(e) => handlePortionProducedChange(e.target.value)}
+                      className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="bg-lime-50/60 border border-lime-300 rounded-xl p-3.5 space-y-3">
+              <div className="text-xs font-bold text-[#143628]">
+                2. Harga Jual per Menu &amp; Simulasi Pendapatan
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor={`${baseId}-selling-price`}
+                    className="block text-xs font-medium text-gray-700 mb-1"
+                  >
+                    Harga Jual per Porsi (Rp) <span className="text-rose-600">*</span>
+                  </label>
+                  <input
+                    id={`${baseId}-selling-price`}
+                    type="number"
+                    min="1"
+                    required
+                    placeholder="cth: 18000"
+                    value={sellingPrice}
+                    onChange={(e) => setSellingPrice(e.target.value)}
+                    className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white font-semibold"
+                  />
+                  {modalPreview.costPerPortion > 0 && (
+                    <div className="text-[11px] text-gray-600 mt-1 flex flex-wrap items-center gap-1.5">
+                      <span>
+                        Modal/porsi ≈ <strong>Rp {modalPreview.costPerPortion.toLocaleString("id-ID")}</strong>. Saran:{" "}
+                        <strong>Rp {modalPreview.recommendedSellingPrice.toLocaleString("id-ID")}</strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleApplyRecommendedPrice()}
+                        className="px-1.5 py-0.5 rounded bg-[#143628] text-white text-[10px] font-semibold cursor-pointer"
+                      >
+                        Pakai
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {!editingMenu ? (
+                  <div>
+                    <label
+                      htmlFor={`${baseId}-initial-sold`}
+                      className="block text-xs font-medium text-gray-700 mb-1"
+                    >
+                      Sudah Terjual Berapa Porsi?
+                    </label>
+                    <input
+                      id={`${baseId}-initial-sold`}
+                      type="number"
+                      min="0"
+                      value={initialSoldCount}
+                      onChange={(e) => setInitialSoldCount(e.target.value)}
+                      className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex flex-col justify-center bg-white/80 rounded-lg p-2.5 border border-lime-200">
+                    <span className="text-[11px] text-gray-500">Porsi Terjual Saat Ini</span>
+                    <span className="text-sm font-bold text-gray-900">
+                      {editingMenu.soldCount} porsi
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="bg-white rounded-lg border border-lime-200 p-3 grid grid-cols-2 gap-2 text-xs">
+                <div>
+                  <span className="text-gray-500 block text-[11px]">Titik Balik Modal (BEP)</span>
+                  <span className="font-bold text-gray-900">
+                    {modalPreview.bepPortions > 0 ? `${modalPreview.bepPortions} porsi` : "—"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-gray-500 block text-[11px]">Potensi Omzet Batch</span>
+                  <span className="font-bold text-[#143628]">
+                    Rp {modalPreview.projectedRevenue.toLocaleString("id-ID")}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor={`${baseId}-menu-notes`}
+                className="block text-xs font-medium text-gray-700 mb-1"
+              >
+                Deskripsi / Catatan Menu <span className="text-gray-400 font-normal">(Ditampilkan ke pelanggan)</span>
+              </label>
+              <input
+                id={`${baseId}-menu-notes`}
+                type="text"
+                placeholder="cth: Nasi goreng spesial dengan ayam suwir, telur mata sapi, dan acar segar"
+                value={menuNotes}
+                onChange={(e) => setMenuNotes(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-2 border-t border-gray-200">
+              <button
+                type="button"
+                onClick={() => setIsMenuModalOpen(false)}
+                className="flex-1 py-2 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="flex-1 py-2 text-xs font-semibold text-white bg-[#143628] hover:bg-[#0e271d] rounded-lg disabled:opacity-50 cursor-pointer"
+              >
+                {submitting
+                  ? "Menyimpan..."
+                  : editingMenu
+                  ? "Simpan Perubahan Menu"
+                  : "Simpan Menu"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </ModalDialog>
+
+      {/* Modal Catat Penjualan Menu */}
+      <ModalDialog
+        isOpen={isSaleModalOpen}
+        onClose={() => setIsSaleModalOpen(false)}
+        titleId={`${baseId}-sale-modal-title`}
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-4">
+          <div className="flex justify-between items-center border-b border-gray-200 pb-3">
+            <h1 id={`${baseId}-sale-modal-title`} className="font-bold text-gray-900 text-sm">
+              Catat Penjualan Menu (Pemasukan)
+            </h1>
+            <button
+              type="button"
+              onClick={() => setIsSaleModalOpen(false)}
+              className="text-gray-400 hover:text-gray-600 text-sm p-1 cursor-pointer"
+              aria-label="Tutup dialog"
+            >
+              ✕
+            </button>
+          </div>
+
+          <form method="POST" onSubmit={handleRecordSale} className="space-y-3">
+            <div>
+              <label htmlFor={`${baseId}-sale-menu`} className="block text-xs font-medium text-gray-700 mb-1">
+                Pilih Menu Restoran
+              </label>
+              <select
+                id={`${baseId}-sale-menu`}
+                required
+                value={saleMenuId}
+                onChange={(e) => setSaleMenuId(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+              >
+                {menus.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name} — Rp {m.sellingPrice.toLocaleString("id-ID")}/porsi
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor={`${baseId}-sale-portions`} className="block text-xs font-medium text-gray-700 mb-1">
+                  Jumlah Porsi
+                </label>
+                <input
+                  id={`${baseId}-sale-portions`}
+                  type="number"
+                  required
+                  min="1"
+                  max="100000"
+                  value={salePortions}
+                  onChange={(e) => setSalePortions(e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor={`${baseId}-sale-date`} className="block text-xs font-medium text-gray-700 mb-1">
+                  Tanggal
+                </label>
+                <input
+                  id={`${baseId}-sale-date`}
+                  type="date"
+                  required
+                  value={saleDate}
+                  onChange={(e) => setSaleDate(e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                />
+              </div>
+            </div>
+
+            {selectedSaleMenu && (
+              <div className="bg-lime-50 border border-lime-200 rounded-lg p-2.5 text-xs flex justify-between items-center">
+                <span className="text-gray-700">Total Pendapatan Masuk:</span>
+                <span className="font-extrabold text-[#143628] text-sm">
+                  + Rp{" "}
+                  {(
+                    (selectedSaleMenu.sellingPrice || 0) * Math.max(0, Number(salePortions) || 0)
+                  ).toLocaleString("id-ID")}
+                </span>
+              </div>
+            )}
+
+            <div>
+              <label htmlFor={`${baseId}-sale-notes`} className="block text-xs font-medium text-gray-700 mb-1">
+                Catatan <span className="text-gray-400 font-normal">(Opsional)</span>
+              </label>
+              <input
+                id={`${baseId}-sale-notes`}
+                type="text"
+                placeholder="cth: Makan di tempat / Meja 3"
+                value={saleNotes}
+                onChange={(e) => setSaleNotes(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-2 border-t border-gray-200">
+              <button
+                type="button"
+                onClick={() => setIsSaleModalOpen(false)}
+                className="flex-1 py-2 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="flex-1 py-2 text-xs font-semibold text-white bg-[#143628] hover:bg-[#0e271d] rounded-lg disabled:opacity-50 cursor-pointer"
+              >
+                {submitting ? "Menyimpan..." : "Simpan Penjualan"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </ModalDialog>
+
+      {/* Modal Catat Pengeluaran Dapur */}
+      <ModalDialog
+        isOpen={isAddingExpense}
+        onClose={() => setIsAddingExpense(false)}
+        titleId={`${baseId}-exp-modal-title`}
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-4">
+          <div className="flex justify-between items-center border-b border-gray-200 pb-3">
+            <h1 id={`${baseId}-exp-modal-title`} className="font-bold text-gray-900 text-sm">
+              Catat Pengeluaran Operasional Dapur
+            </h1>
+            <button
+              type="button"
+              onClick={() => setIsAddingExpense(false)}
+              className="text-gray-400 hover:text-gray-600 text-sm p-1 cursor-pointer"
+              aria-label="Tutup dialog"
+            >
+              ✕
+            </button>
+          </div>
+
+          <form method="POST" onSubmit={handleAddExpense} className="space-y-3">
+            <div>
+              <label htmlFor={`${baseId}-exp-title`} className="block text-xs font-medium text-gray-700 mb-1">
+                Keterangan Pengeluaran
+              </label>
+              <input
+                id={`${baseId}-exp-title`}
+                type="text"
+                required
+                placeholder="cth: Gas LPG 12kg / Belanja Bumbu"
+                value={expenseTitle}
+                onChange={(e) => setExpenseTitle(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor={`${baseId}-exp-amount`} className="block text-xs font-medium text-gray-700 mb-1">
+                  Jumlah Biaya (Rp)
+                </label>
+                <input
+                  id={`${baseId}-exp-amount`}
+                  type="number"
+                  required
+                  min="100"
+                  placeholder="cth: 150000"
+                  value={expenseCost}
+                  onChange={(e) => setExpenseCost(e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor={`${baseId}-exp-cat`} className="block text-xs font-medium text-gray-700 mb-1">
+                  Kategori
+                </label>
+                <select
+                  id={`${baseId}-exp-cat`}
+                  value={expenseCategory}
+                  onChange={(e) => setExpenseCategory(e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                >
+                  <option value="BAHAN_DAPUR">Bahan Dapur &amp; Kemasan</option>
+                  <option value="OPERASIONAL">Operasional, Sewa &amp; Gaji</option>
+                  <option value="LOGISTIK">Gas, BBM &amp; Logistik</option>
+                  <option value="LAINNYA">Lain-lain</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor={`${baseId}-exp-date`} className="block text-xs font-medium text-gray-700 mb-1">
+                Tanggal Pengeluaran
+              </label>
+              <input
+                id={`${baseId}-exp-date`}
+                type="date"
+                required
+                value={expenseDate}
+                onChange={(e) => setExpenseDate(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+              />
+            </div>
+
+            <div>
+              <label htmlFor={`${baseId}-exp-notes`} className="block text-xs font-medium text-gray-700 mb-1">
+                Catatan <span className="text-gray-400 font-normal">(Opsional)</span>
+              </label>
+              <input
+                id={`${baseId}-exp-notes`}
+                type="text"
+                placeholder="cth: Nota pasar pagi"
+                value={expenseNotes}
+                onChange={(e) => setExpenseNotes(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-2 border-t border-gray-200">
+              <button
+                type="button"
+                onClick={() => setIsAddingExpense(false)}
+                className="flex-1 py-2 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="flex-1 py-2 text-xs font-semibold text-white bg-[#143628] hover:bg-[#0e271d] rounded-lg disabled:opacity-50 cursor-pointer"
+              >
+                {submitting ? "Menyimpan..." : "Simpan Pengeluaran"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </ModalDialog>
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteMenuTarget)}
+        title="Hapus Menu Restoran?"
+        description={`Menu "${deleteMenuTarget?.name}" beserta riwayat hitungannya akan dihapus dari restoran Anda.`}
+        confirmText="Hapus Menu"
+        isDanger
+        isLoading={submitting}
+        onConfirm={handleConfirmDeleteMenu}
+        onCancel={() => setDeleteMenuTarget(null)}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteExpenseTarget)}
+        title="Hapus Catatan Pengeluaran?"
+        description={`Pengeluaran "${deleteExpenseTarget?.title}" sebesar Rp ${(
+          deleteExpenseTarget?.amount || 0
+        ).toLocaleString("id-ID")} akan dihapus.`}
+        confirmText="Hapus Pengeluaran"
+        isDanger
+        isLoading={submitting}
+        onConfirm={handleConfirmDeleteExpense}
+        onCancel={() => setDeleteExpenseTarget(null)}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteSaleTarget)}
+        title="Hapus Riwayat Penjualan Menu?"
+        description={`Catatan penjualan ${deleteSaleTarget?.portionsSold} porsi "${deleteSaleTarget?.menuName}" (Rp ${(
+          deleteSaleTarget?.totalRevenue || 0
+        ).toLocaleString("id-ID")}) akan dihapus.`}
+        confirmText="Hapus Penjualan"
+        isDanger
+        isLoading={submitting}
+        onConfirm={handleConfirmDeleteSale}
+        onCancel={() => setDeleteSaleTarget(null)}
+      />
+    </div>
+  );
+}
