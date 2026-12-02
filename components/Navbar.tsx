@@ -2,7 +2,7 @@
 
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import NotificationBell from "./NotificationBell";
 import { getRoleLabel } from "@/lib/formatters";
@@ -10,14 +10,18 @@ import { getRoleLabel } from "@/lib/formatters";
 export default function Navbar() {
   const { data: session, status } = useSession();
   const pathname = usePathname();
-  const router = useRouter();
   const [prevPathname, setPrevPathname] = useState(pathname);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const handleLogout = async () => {
-    await signOut({ redirect: false });
-    router.refresh();
-    window.location.replace("/login");
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await signOut({ redirect: false });
+    } finally {
+      window.location.replace("/login");
+    }
   };
 
   // Close mobile menu when route changes (Adjusting state during render)
@@ -26,8 +30,15 @@ export default function Navbar() {
     setMobileMenuOpen(false);
   }
 
-  // Jangan render jika belum login atau sedang loading
-  if (status === "loading" || !session) return null;
+  // Jangan render navbar dashboard di halaman login/register atau saat belum terotentikasi
+  if (
+    status === "loading" ||
+    !session ||
+    pathname === "/login" ||
+    pathname === "/register"
+  ) {
+    return null;
+  }
 
   const role = session.user?.role;
   const username = session.user?.username || session.user?.name || "pengguna";

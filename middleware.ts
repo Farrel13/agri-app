@@ -7,21 +7,24 @@ import {
   sanitizeCallbackUrl,
 } from "@/lib/security-validators";
 
-// Helper untuk menyusun CSP Header dinamis berbasis nonce kriptografi
-const getCspValue = (nonce?: string) => {
-  if (nonce) {
-    return `default-src 'self'; script-src 'self' 'nonce-${nonce}' 'strict-dynamic'; style-src 'self' 'nonce-${nonce}'; img-src 'self' data: blob: https://*.vercel.app; font-src 'self' data:; connect-src 'self' https://*.vercel.app; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests;`;
-  }
-  return `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://*.vercel.app; font-src 'self' data:; connect-src 'self' https://*.vercel.app; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests;`;
+// Helper untuk menyusun CSP Header yang kompatibel dengan Next.js static & dynamic pages
+const getCspValue = (isHttps: boolean, isDev: boolean) => {
+  const scriptSrc = isDev
+    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+    : "script-src 'self' 'unsafe-inline'";
+  const upgradeDirective = isHttps ? " upgrade-insecure-requests;" : "";
+  return `default-src 'self'; ${scriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.vercel.app; font-src 'self' data:; connect-src 'self' https://*.vercel.app; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';${upgradeDirective}`;
 };
 
 // Helper terpusat untuk menginjeksi seluruh security headers pada setiap respons (termasuk error, redirect, dan API)
-const applySecurityHeaders = (res: NextResponse, nonce?: string) => {
+const applySecurityHeaders = (res: NextResponse, isHttps: boolean, isDev: boolean) => {
   res.headers.set("X-DNS-Prefetch-Control", "on");
-  res.headers.set(
-    "Strict-Transport-Security",
-    "max-age=63072000; includeSubDomains; preload"
-  );
+  if (isHttps) {
+    res.headers.set(
+      "Strict-Transport-Security",
+      "max-age=63072000; includeSubDomains; preload"
+    );
+  }
   res.headers.set("X-Frame-Options", "DENY");
   res.headers.set("X-Content-Type-Options", "nosniff");
   res.headers.set("Referrer-Policy", "origin-when-cross-origin");
@@ -31,7 +34,7 @@ const applySecurityHeaders = (res: NextResponse, nonce?: string) => {
   );
   res.headers.set("Cross-Origin-Opener-Policy", "same-origin");
   res.headers.set("Cross-Origin-Resource-Policy", "same-origin");
-  res.headers.set("Content-Security-Policy", getCspValue(nonce));
+  res.headers.set("Content-Security-Policy", getCspValue(isHttps, isDev));
   return res;
 };
 
@@ -67,23 +70,27 @@ function checkLoginEdgeRateLimit(
 }
 
 export async function middleware(req: NextRequest) {
-  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const url = req.nextUrl.pathname;
+  const isDev = process.env.NODE_ENV !== "production";
+  const isHttps =
+    req.nextUrl.protocol === "https:" ||
+    req.headers.get("x-forwarded-proto") === "https" ||
+    (process.env.NEXTAUTH_URL?.startsWith("https://") ?? false);
 
   // Helper untuk mencocokkan route prefix dengan batas segmen '/' yang valid
   const matchRoutePrefix = (path: string, prefix: string) =>
     path === prefix || path.startsWith(`${prefix}/`);
 
-  // Helper untuk redirect dengan header anti-cache & security headers lengkap
-  const createRedirect = (target: string) => {
-    const res = NextResponse.redirect(new URL(target, req.url));
+  // Helper untuk redirect dengan header anti-cache & security headers lengkap (pakai 303 agar POST beralih ke GET)
+  const createRedirect = (target: string, statusCode: 303 | 307 = 307) => {
+    const res = NextResponse.redirect(new URL(target, req.url), statusCode);
     res.headers.set(
       "Cache-Control",
       "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0"
     );
     res.headers.set("Pragma", "no-cache");
     res.headers.set("Expires", "0");
-    return applySecurityHeaders(res, nonce);
+    return applySecurityHeaders(res, isHttps, isDev);
   };
 
   // Helper untuk respons blokir WAF dengan status error dan security headers lengkap
@@ -92,7 +99,7 @@ export async function middleware(req: NextRequest) {
       status,
       headers: { "Content-Type": "application/json" },
     });
-    return applySecurityHeaders(res, nonce);
+    return applySecurityHeaders(res, isHttps, isDev);
   };
 
   // Validasi CORS & Isolasi Domain: Mencegah domain pihak ketiga sembarang membaca respons API
@@ -107,7 +114,7 @@ export async function middleware(req: NextRequest) {
 
   if (req.method === "OPTIONS") {
     if (!isAllowedOrigin) {
-      return applySecurityHeaders(new NextResponse(null, { status: 403 }), nonce);
+      return applySecurityHeaders(new NextResponse(null, { status: 403 }), isHttps, isDev);
     }
     const preflightRes = new NextResponse(null, { status: 204 });
     preflightRes.headers.set("Access-Control-Allow-Origin", origin || "");
@@ -121,7 +128,7 @@ export async function middleware(req: NextRequest) {
     );
     preflightRes.headers.set("Access-Control-Allow-Credentials", "true");
     preflightRes.headers.set("Vary", "Origin");
-    return applySecurityHeaders(preflightRes, nonce);
+    return applySecurityHeaders(preflightRes, isHttps, isDev);
   }
 
   // Helper untuk membuat HMAC signature internal Edge -> /api/waf/log (Anti-Log Forging OWASP A09)
@@ -209,7 +216,7 @@ export async function middleware(req: NextRequest) {
           },
         }
       );
-      return applySecurityHeaders(rateLimitRes, nonce);
+      return applySecurityHeaders(rateLimitRes, isHttps, isDev);
     }
   }
 
@@ -374,12 +381,6 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  // Cek apakah request memakai HTTPS (baik langsung atau via header reverse proxy di Vercel)
-  const isHttps =
-    req.nextUrl.protocol === "https:" ||
-    req.headers.get("x-forwarded-proto") === "https" ||
-    (process.env.NEXTAUTH_URL?.startsWith("https://") ?? false);
-
   // Coba ambil token JWT NextAuth dari cookie HTTPS maupun non-HTTPS sebagai fallback
   let token = await getToken({
     req,
@@ -397,9 +398,11 @@ export async function middleware(req: NextRequest) {
 
   const role = token?.role;
 
-  // Cegah error 405 Method Not Allowed jika ada native POST langsung ke halaman /register atau /login
-  if (req.method === "POST" && (url === "/register" || url === "/login")) {
-    return createRedirect(url);
+  const isServerAction = req.headers.has("next-action");
+
+  // Cegah error 405 Method Not Allowed jika ada native POST (bukan Server Action) langsung ke halaman /register atau /login
+  if (req.method === "POST" && !isServerAction && (url === "/register" || url === "/login")) {
+    return createRedirect(url, 303);
   }
 
   // Sanitasi URL /login jika terdapat query parameter kredensial (username/password)
@@ -434,8 +437,12 @@ export async function middleware(req: NextRequest) {
     return createRedirect(`/login?callbackUrl=${encodeURIComponent(safeUrl)}`);
   }
 
-  // 2. Jika SUDAH login tapi membuka halaman utama (/), login, atau register, redirect ke dashboard role masing-masing (body kosong agar tidak memicu Big Redirect)
-  if (token && (url === "/" || url === "/login" || url === "/register")) {
+  // 2. Jika SUDAH login tapi membuka halaman utama (/), login, atau register (GET/HEAD), redirect ke dashboard role masing-masing
+  if (
+    token &&
+    (req.method === "GET" || req.method === "HEAD") &&
+    (url === "/" || url === "/login" || url === "/register")
+  ) {
     const targetHome = getRoleHome(role);
     if (targetHome !== "/" || url !== "/") {
       return createRedirect(targetHome);
@@ -481,9 +488,8 @@ export async function middleware(req: NextRequest) {
   }
 
   // Teruskan request yang terotorisasi secara normal dengan seluruh security headers
-  const csp = getCspValue(nonce);
+  const csp = getCspValue(isHttps, isDev);
   const requestHeaders = new Headers(req.headers);
-  requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", csp);
 
   const res = NextResponse.next({
@@ -512,7 +518,7 @@ export async function middleware(req: NextRequest) {
     res.headers.set("Access-Control-Allow-Origin", origin);
     res.headers.set("Vary", "Origin");
   }
-  return applySecurityHeaders(res, nonce);
+  return applySecurityHeaders(res, isHttps, isDev);
 }
 
 export const config = {

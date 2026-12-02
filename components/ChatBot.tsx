@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
+import { usePathname } from "next/navigation";
 
 // Tipe pesan dalam UI
 interface Message {
@@ -82,6 +83,7 @@ const SUGGESTIONS: Record<string, string[]> = {
 
 export default function ChatBot() {
   const { data: session, status } = useSession();
+  const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
@@ -258,8 +260,8 @@ export default function ChatBot() {
     setGeminiHistory([]);
   };
 
-  // Hanya tampil jika sudah login
-  if (status !== "authenticated") return null;
+  // Hanya tampil jika sudah login dan bukan di halaman auth
+  if (status !== "authenticated" || pathname === "/login" || pathname === "/register") return null;
 
   return (
     <>

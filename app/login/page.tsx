@@ -2,7 +2,6 @@
 
 import { getSession, signIn, useSession } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   getRoleHomePath,
@@ -11,7 +10,6 @@ import {
 } from "@/lib/security-validators";
 
 export default function LoginPage() {
-  const router = useRouter();
   const { data: session, status } = useSession();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -95,7 +93,6 @@ export default function LoginPage() {
           ? safeCallback
           : roleHome;
 
-      router.refresh();
       window.location.replace(target);
     } catch (err) {
       console.error("Login error:", err);
