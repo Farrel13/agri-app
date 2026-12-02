@@ -52,14 +52,33 @@ export function safeDecodeRecursive(raw: string): { decoded: string; malformed: 
 }
 
 /**
- * Validasi ketat callbackUrl / redirect path agar hanya mengizinkan path relatif internal yang aman.
+ * Validasi ketat callbackUrl / redirect path agar hanya mengizinkan path relatif internal yang aman
+ * (atau URL dengan origin identik jika allowedOrigin diberikan, lalu dikonversi ke path relatif).
  * Mencegah Open Redirect (//evil.com, /\evil.com, https://evil.com, /@evil.com, %2f%2fevil.com).
  */
-export function sanitizeCallbackUrl(raw: string | null | undefined): string | null {
+export function sanitizeCallbackUrl(
+  raw: string | null | undefined,
+  allowedOrigin?: string | null
+): string | null {
   if (!raw || typeof raw !== "string") return null;
-  const trimmed = raw.trim();
-  if (!trimmed || trimmed.length > 256) return null;
+  let trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 512) return null;
   if (CONTROL_CHARS_REGEX.test(trimmed)) return null;
+
+  // Jika merupakan URL penuh same-origin (misal dihasilkan oleh NextAuth signIn/signOut), ekstrak path relatifnya
+  if (allowedOrigin && (trimmed.startsWith("http://") || trimmed.startsWith("https://"))) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.origin !== allowedOrigin || parsed.username || parsed.password) {
+        return null;
+      }
+      trimmed = `${parsed.pathname}${parsed.search}`;
+    } catch {
+      return null;
+    }
+  }
+
+  if (trimmed.length > 256) return null;
 
   const { decoded, malformed } = safeDecodeRecursive(trimmed);
   if (malformed) return null;
@@ -82,6 +101,47 @@ export function sanitizeCallbackUrl(raw: string | null | undefined): string | nu
   }
 
   return trimmed;
+}
+
+/**
+ * Mengembalikan path home default untuk setiap role.
+ */
+export function getRoleHomePath(role?: string | null): string {
+  switch (role) {
+    case "PETANI":
+      return "/petani";
+    case "HUB":
+      return "/hub";
+    case "RESTAURANT":
+      return "/restoran";
+    case "PEMBELI":
+      return "/menu";
+    case "ADMIN":
+      return "/admin";
+    default:
+      return "/";
+  }
+}
+
+/**
+ * Memastikan callbackUrl kompatibel dengan role pengguna yang baru login
+ * agar tidak memicu redirect loop / halaman 403 setelah ganti akun.
+ */
+export function isCallbackAllowedForRole(
+  callbackPath: string,
+  role?: string | null
+): boolean {
+  if (!callbackPath || !callbackPath.startsWith("/")) return false;
+  const pathOnly = callbackPath.split("?")[0];
+
+  if (pathOnly === "/petani" || pathOnly.startsWith("/petani/")) return role === "PETANI";
+  if (pathOnly === "/hub" || pathOnly.startsWith("/hub/")) return role === "HUB";
+  if (pathOnly === "/restoran" || pathOnly.startsWith("/restoran/")) return role === "RESTAURANT";
+  if (pathOnly === "/admin" || pathOnly.startsWith("/admin/")) return role === "ADMIN";
+  if (pathOnly === "/menu" || pathOnly.startsWith("/menu/")) {
+    return role === "PEMBELI" || role === "RESTAURANT" || role === "ADMIN";
+  }
+  return pathOnly === "/";
 }
 
 export function isValidUsername(username: string): boolean {

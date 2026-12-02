@@ -1,10 +1,14 @@
 "use client";
 
-import { signIn, useSession } from "next-auth/react";
-import { useState, useEffect } from "react";
+import { getSession, signIn, useSession } from "next-auth/react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { sanitizeCallbackUrl } from "@/lib/security-validators";
+import {
+  getRoleHomePath,
+  isCallbackAllowedForRole,
+  sanitizeCallbackUrl,
+} from "@/lib/security-validators";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -14,9 +18,14 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const isSubmittingRef = useRef(false);
 
   // Validasi callbackUrl secara ketat terhadap celah Open Redirect (OWASP A01)
-  const getSafeCallbackUrl = (raw: string | null): string | null => sanitizeCallbackUrl(raw);
+  const getSafeCallbackUrl = (raw: string | null): string | null =>
+    sanitizeCallbackUrl(
+      raw,
+      typeof window !== "undefined" ? window.location.origin : undefined
+    );
 
   // Bersihkan parameter sensitif di URL jika terbawa dari riwayat/cache peramban
   useEffect(() => {
@@ -32,24 +41,20 @@ export default function LoginPage() {
     }
   }, []);
 
-  // Jika sudah terotentikasi, otomatis alihkan ke halaman callbackUrl atau dashboard role
+  // Jika sudah terotentikasi (bukan saat form sedang memproses login baru), alihkan sesuai role
   useEffect(() => {
+    if (isSubmittingRef.current) return;
     if (status === "authenticated" && session) {
+      const role = session.user?.role;
       const params = new URLSearchParams(window.location.search);
       const safeCallback = getSafeCallbackUrl(params.get("callbackUrl"));
-      if (safeCallback) {
-        router.replace(safeCallback);
-      } else {
-        const role = session.user?.role;
-        if (role === "PETANI") router.replace("/petani");
-        else if (role === "HUB") router.replace("/hub");
-        else if (role === "RESTAURANT") router.replace("/restoran");
-        else if (role === "PEMBELI") router.replace("/menu");
-        else if (role === "ADMIN") router.replace("/admin");
-        else router.replace("/");
-      }
+      const target =
+        safeCallback && isCallbackAllowedForRole(safeCallback, role)
+          ? safeCallback
+          : getRoleHomePath(role);
+      window.location.replace(target);
     }
-  }, [status, session, router]);
+  }, [status, session]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,6 +64,7 @@ export default function LoginPage() {
     }
     setError("");
     setLoading(true);
+    isSubmittingRef.current = true;
 
     try {
       const res = await signIn("credentials", {
@@ -67,16 +73,33 @@ export default function LoginPage() {
         redirect: false,
       });
 
-      if (res?.error) {
-        setError("Login gagal. Periksa kembali username dan password Anda.");
+      if (!res || res.error || !res.ok) {
+        isSubmittingRef.current = false;
+        if (res?.status === 429) {
+          setError("Terlalu banyak percobaan login. Silakan tunggu 1 menit lalu coba lagi.");
+        } else {
+          setError("Login gagal. Periksa kembali username dan password Anda.");
+        }
         setLoading(false);
-      } else {
-        const params = new URLSearchParams(window.location.search);
-        const safeCallback = getSafeCallbackUrl(params.get("callbackUrl"));
-        window.location.href = safeCallback || "/";
+        return;
       }
+
+      // Ambil session terbaru langsung dari server dan bersihkan Router Cache sebelum navigasi
+      const freshSession = await getSession();
+      const role = freshSession?.user?.role;
+      const roleHome = getRoleHomePath(role);
+      const params = new URLSearchParams(window.location.search);
+      const safeCallback = getSafeCallbackUrl(params.get("callbackUrl"));
+      const target =
+        safeCallback && isCallbackAllowedForRole(safeCallback, role)
+          ? safeCallback
+          : roleHome;
+
+      router.refresh();
+      window.location.replace(target);
     } catch (err) {
       console.error("Login error:", err);
+      isSubmittingRef.current = false;
       setError("Terjadi kesalahan jaringan saat mencoba masuk.");
       setLoading(false);
     }

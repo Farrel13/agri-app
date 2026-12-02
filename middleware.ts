@@ -1,7 +1,11 @@
 import { getToken } from "next-auth/jwt";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { safeDecodeRecursive, sanitizeCallbackUrl } from "@/lib/security-validators";
+import {
+  getRoleHomePath,
+  safeDecodeRecursive,
+  sanitizeCallbackUrl,
+} from "@/lib/security-validators";
 
 // Helper untuk menyusun CSP Header dinamis berbasis nonce kriptografi
 const getCspValue = (nonce?: string) => {
@@ -184,7 +188,7 @@ export async function middleware(req: NextRequest) {
       req.headers.get("x-real-ip") ||
       "127.0.0.1";
 
-    const rateCheck = checkLoginEdgeRateLimit(clientIp, 3, 60 * 1000);
+    const rateCheck = checkLoginEdgeRateLimit(clientIp, 15, 60 * 1000);
     if (!rateCheck.allowed) {
       sendWafAlert(
         "AUTH_BRUTE_FORCE_BLOCKED",
@@ -341,14 +345,22 @@ export async function middleware(req: NextRequest) {
       return createBlockedResponse("Permintaan diblokir oleh WAF AgriApp (Pola SQL Injection terdeteksi).");
     }
 
-    // Validasi Open Redirect pada query parameter navigasi
+    // Validasi Open Redirect pada query parameter navigasi (izinkan path relatif aman atau full URL same-origin)
     const redirectParamKeys = ["callbackUrl", "redirect", "next", "returnUrl", "url"];
     for (const key of redirectParamKeys) {
       const val = req.nextUrl.searchParams.get(key);
       if (val !== null && val.trim() !== "") {
-        const safeTarget = sanitizeCallbackUrl(val);
-        // Izinkan /login atau /register hanya jika bukan loop dari luar domain
-        const isSafeAuthPath = val.trim() === "/login" || val.trim() === "/register";
+        const safeTarget = sanitizeCallbackUrl(val, req.nextUrl.origin);
+        let parsedPath = val.trim();
+        if (parsedPath.startsWith("http://") || parsedPath.startsWith("https://")) {
+          try {
+            const p = new URL(parsedPath);
+            if (p.origin === req.nextUrl.origin) {
+              parsedPath = p.pathname;
+            }
+          } catch {}
+        }
+        const isSafeAuthPath = parsedPath === "/login" || parsedPath === "/register";
         if (!safeTarget && !isSafeAuthPath) {
           sendWafAlert(
             "OPEN_REDIRECT_ATTEMPT",
@@ -366,21 +378,20 @@ export async function middleware(req: NextRequest) {
   const isHttps =
     req.nextUrl.protocol === "https:" ||
     req.headers.get("x-forwarded-proto") === "https" ||
-    process.env.NODE_ENV === "production";
+    (process.env.NEXTAUTH_URL?.startsWith("https://") ?? false);
 
-  // Coba ambil token JWT NextAuth dengan deteksi cookie yang sesuai
+  // Coba ambil token JWT NextAuth dari cookie HTTPS maupun non-HTTPS sebagai fallback
   let token = await getToken({
     req,
     secret: process.env.NEXTAUTH_SECRET,
     secureCookie: isHttps,
   });
 
-  // Fallback: jika null, coba tanpa secureCookie
-  if (!token && isHttps) {
+  if (!token) {
     token = await getToken({
       req,
       secret: process.env.NEXTAUTH_SECRET,
-      secureCookie: false,
+      secureCookie: !isHttps,
     });
   }
 
@@ -400,14 +411,7 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  const getRoleHome = (userRole?: string) => {
-    if (userRole === "PETANI") return "/petani";
-    if (userRole === "HUB") return "/hub";
-    if (userRole === "RESTAURANT") return "/restoran";
-    if (userRole === "PEMBELI") return "/menu";
-    if (userRole === "ADMIN") return "/admin";
-    return "/";
-  };
+  const getRoleHome = (userRole?: string) => getRoleHomePath(userRole);
 
   // 1. Jika belum login dan mencoba mengakses protected routes
   const isProtected =
@@ -487,6 +491,22 @@ export async function middleware(req: NextRequest) {
       headers: requestHeaders,
     },
   });
+
+  // Nonaktifkan cache browser/router untuk halaman auth, root, dan rute terproteksi agar status login/logout selalu segar
+  if (
+    isProtected ||
+    url === "/" ||
+    url === "/login" ||
+    url === "/register" ||
+    url.startsWith("/api/auth")
+  ) {
+    res.headers.set(
+      "Cache-Control",
+      "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0"
+    );
+    res.headers.set("Pragma", "no-cache");
+    res.headers.set("Expires", "0");
+  }
 
   if (origin && isAllowedOrigin) {
     res.headers.set("Access-Control-Allow-Origin", origin);

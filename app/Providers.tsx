@@ -1,13 +1,12 @@
 "use client";
 
 import { SessionProvider, useSession } from "next-auth/react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
 function SessionWatcher() {
   const { status } = useSession();
   const pathname = usePathname();
-  const router = useRouter();
 
   // 1. Tangani BFCache (Back-Forward Cache): Jika halaman dipanggil kembali dari cache browser setelah logout
   useEffect(() => {
@@ -20,7 +19,7 @@ function SessionWatcher() {
     return () => window.removeEventListener("pageshow", handlePageShow);
   }, []);
 
-  // 2. Client-side guard: jika user sudah unauthenticated pada rute terlindungi, redirect segera ke /login
+  // 2. Client-side guard: jika user unauthenticated pada rute terlindungi, hard-replace ke /login agar Router Cache bersih
   useEffect(() => {
     const isProtectedRoute =
       pathname.startsWith("/petani") ||
@@ -29,16 +28,16 @@ function SessionWatcher() {
       pathname.startsWith("/admin");
 
     if (isProtectedRoute && status === "unauthenticated") {
-      router.replace("/login");
+      window.location.replace("/login");
     }
-  }, [status, pathname, router]);
+  }, [status, pathname]);
 
   return null;
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
-    <SessionProvider>
+    <SessionProvider refetchOnWindowFocus={true}>
       <SessionWatcher />
       {children}
     </SessionProvider>

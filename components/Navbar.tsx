@@ -2,7 +2,7 @@
 
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import NotificationBell from "./NotificationBell";
 import { getRoleLabel } from "@/lib/formatters";
@@ -10,8 +10,15 @@ import { getRoleLabel } from "@/lib/formatters";
 export default function Navbar() {
   const { data: session, status } = useSession();
   const pathname = usePathname();
+  const router = useRouter();
   const [prevPathname, setPrevPathname] = useState(pathname);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const handleLogout = async () => {
+    await signOut({ redirect: false });
+    router.refresh();
+    window.location.replace("/login");
+  };
 
   // Close mobile menu when route changes (Adjusting state during render)
   if (pathname !== prevPathname) {
@@ -196,7 +203,7 @@ export default function Navbar() {
 
           <button
             type="button"
-            onClick={() => signOut({ callbackUrl: "/", redirect: true })}
+            onClick={handleLogout}
             className="text-xs bg-white text-rose-600 px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-xl font-semibold hover:bg-rose-50 transition border border-rose-200 cursor-pointer shadow-2xs"
           >
             Logout

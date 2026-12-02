@@ -1077,7 +1077,7 @@ export default function AdminClient({
                 disabled={loading || isPending}
                 className="px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-slate-100 text-orange-700 border border-orange-200 rounded-md transition shadow-sm cursor-pointer"
               >
-                ⏱ Uji Rate Limit (Flood 15 Req)
+                 Uji Rate Limit (Flood 15 Req)
               </button>
               <button
                 type="button"
@@ -1085,7 +1085,7 @@ export default function AdminClient({
                 disabled={loading || isPending}
                 className="px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-slate-100 text-indigo-700 border border-indigo-200 rounded-md transition shadow-sm cursor-pointer"
               >
-                🖼️ Uji Magic Bytes (Polyglot Fake JPG)
+                 Uji Magic Bytes (Polyglot Fake JPG)
               </button>
               <button
                 type="button"
@@ -1093,7 +1093,7 @@ export default function AdminClient({
                 disabled={loading || isPending}
                 className="px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-slate-100 text-red-700 border border-red-200 rounded-md transition shadow-sm cursor-pointer"
               >
-                ☁️ Uji SSRF (Cloud Metadata IP)
+                 Uji SSRF (Cloud Metadata IP)
               </button>
             </div>
           </div>

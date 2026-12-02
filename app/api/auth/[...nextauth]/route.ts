@@ -141,42 +141,50 @@ export const authOptions: NextAuthOptions = {
     strategy: "jwt",
     maxAge: 8 * 60 * 60, // Sesi berlaku maks 8 jam (OWASP A07)
   },
-  useSecureCookies: process.env.NODE_ENV === "production",
+  useSecureCookies:
+    process.env.NEXTAUTH_URL?.startsWith("https://") ??
+    process.env.VERCEL === "1",
   cookies: {
     sessionToken: {
       name:
-        process.env.NODE_ENV === "production"
+        (process.env.NEXTAUTH_URL?.startsWith("https://") ?? process.env.VERCEL === "1")
           ? "__Secure-next-auth.session-token"
           : "next-auth.session-token",
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: "/",
-        secure: process.env.NODE_ENV === "production",
+        secure:
+          process.env.NEXTAUTH_URL?.startsWith("https://") ??
+          process.env.VERCEL === "1",
       },
     },
     callbackUrl: {
       name:
-        process.env.NODE_ENV === "production"
+        (process.env.NEXTAUTH_URL?.startsWith("https://") ?? process.env.VERCEL === "1")
           ? "__Secure-next-auth.callback-url"
           : "next-auth.callback-url",
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: "/",
-        secure: process.env.NODE_ENV === "production",
+        secure:
+          process.env.NEXTAUTH_URL?.startsWith("https://") ??
+          process.env.VERCEL === "1",
       },
     },
     csrfToken: {
       name:
-        process.env.NODE_ENV === "production"
+        (process.env.NEXTAUTH_URL?.startsWith("https://") ?? process.env.VERCEL === "1")
           ? "__Host-next-auth.csrf-token"
           : "next-auth.csrf-token",
       options: {
         httpOnly: true,
         sameSite: "lax",
         path: "/",
-        secure: process.env.NODE_ENV === "production",
+        secure:
+          process.env.NEXTAUTH_URL?.startsWith("https://") ??
+          process.env.VERCEL === "1",
       },
     },
   },
