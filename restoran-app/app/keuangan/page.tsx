@@ -20,20 +20,20 @@ export default async function KeuanganPage() {
   return (
     <main className="min-h-screen bg-[#F8FAFC]">
       <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-gray-200 pb-4">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-200 pb-4">
           <div>
-            <h1 className="text-xl font-bold text-gray-900">
+            <h1 className="text-xl font-bold text-slate-900">
               Kelola Menu &amp; Laporan Keuangan — {restoName}
             </h1>
-            <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+            <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
               Kelola seluruh menu milik {restoName}, hitung modal hingga pendapatan, dan pantau laba bersih restoran.
             </p>
           </div>
 
-          <div className="flex bg-gray-100 p-1 rounded-xl border border-gray-200 text-xs font-semibold shrink-0">
+          <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold shrink-0">
             <Link
               href="/"
-              className="px-3 py-1.5 rounded-lg transition text-gray-600 hover:text-gray-900"
+              className="px-3 py-1.5 rounded-lg transition text-slate-600 hover:text-slate-900"
             >
               Menu &amp; Kasir
             </Link>

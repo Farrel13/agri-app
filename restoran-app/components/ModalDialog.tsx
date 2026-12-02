@@ -43,7 +43,7 @@ export default function ModalDialog({
           dialogRef.current.returnValue = "";
         }
       }}
-      className={`m-auto bg-white rounded-2xl border border-gray-200 shadow-xl w-[calc(100%-2rem)] ${maxWidthClass} max-h-[90vh] overflow-y-auto overscroll-contain p-5 backdrop:bg-black/40 backdrop:backdrop-blur-[2px] fixed inset-0`}
+      className={`m-auto bg-white rounded-2xl border border-slate-200 shadow-xl w-[calc(100%-2rem)] ${maxWidthClass} max-h-[90vh] overflow-y-auto overscroll-contain p-5 backdrop:bg-black/40 backdrop:backdrop-blur-[2px] fixed inset-0`}
     >
       {children}
     </dialog>

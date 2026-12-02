@@ -3,12 +3,27 @@
 :root {
   --background: #f8fafc;
   --foreground: #0f172a;
+  --brand-primary: #143628;
+  --brand-primary-hover: #0e271d;
+  --profit-text: #047857;
+  --profit-bg: #ecfdf5;
+  --profit-border: #a7f3d0;
+  --loss-text: #be123c;
+  --loss-bg: #fff1f2;
+  --loss-border: #fda4af;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
+  accent-color: var(--brand-primary);
   min-height: 100vh;
+}
+
+@media (forced-colors: active) {
+  .finance-card {
+    border: 1px solid CanvasText;
+  }
 }
 
 dialog:modal {
