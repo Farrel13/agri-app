@@ -15,6 +15,7 @@ export interface PublicRestaurantMenuItem {
   name: string;
   category: string;
   sellingPrice: number;
+  stock: number;
   soldCount: number;
   notes: string | null;
   createdAt: string;
@@ -36,10 +37,41 @@ export interface RestaurantMenuItem {
   expenseDetails?: MenuExpenseDetails | null;
   portionProduced: number;
   sellingPrice: number;
+  stock: number;
   soldCount: number;
   notes: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface BuyerMenuOrderLineItem {
+  id: string;
+  menuId: string;
+  menuName: string;
+  category: string;
+  quantity: number;
+  pricePerUnit: number;
+  subtotal: number;
+}
+
+export interface BuyerMenuOrderView {
+  id: string;
+  orderNumber: string;
+  status: string;
+  totalAmount: number;
+  paymentMethod: "QRIS" | "TRANSFER_BANK" | "E_WALLET" | "COD";
+  paymentStatus: "PENDING" | "LUNAS" | "GAGAL" | "REFUND";
+  paidAt: string | null;
+  sandboxRef: string | null;
+  customerName: string;
+  tableOrNote: string | null;
+  createdAt: string;
+  restaurant: {
+    id: string;
+    name: string;
+    username: string;
+  };
+  items: BuyerMenuOrderLineItem[];
 }
 
 export interface RestaurantMenuSaleItem {

@@ -70,6 +70,7 @@ export async function getRestoranFinancialData(
     expenseDetails: (m.expenseDetails as MenuExpenseDetails | null) ?? null,
     portionProduced: m.portionProduced,
     sellingPrice: m.sellingPrice,
+    stock: m.stock,
     soldCount: m.soldCount,
     notes: m.notes,
     createdAt: m.createdAt.toISOString(),
@@ -181,6 +182,7 @@ export async function getPublicRestaurantMenuByUsername(username: string): Promi
           name: true,
           category: true,
           sellingPrice: true,
+          stock: true,
           soldCount: true,
           notes: true,
           createdAt: true,
@@ -206,9 +208,58 @@ export async function getPublicRestaurantMenuByUsername(username: string): Promi
       name: m.name,
       category: m.category,
       sellingPrice: m.sellingPrice,
+      stock: m.stock,
       soldCount: m.soldCount,
       notes: m.notes,
       createdAt: m.createdAt.toISOString(),
     })),
   };
+}
+
+export async function getBuyerMenuOrders(buyerId: string) {
+  const orders = await prisma.menuOrder.findMany({
+    where: { buyerId },
+    include: {
+      restaurant: {
+        select: { id: true, name: true, username: true },
+      },
+      items: {
+        include: {
+          menu: {
+            select: { id: true, name: true, category: true },
+          },
+        },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 30,
+  });
+
+  return orders.map((order) => ({
+    id: order.id,
+    orderNumber: order.orderNumber,
+    status: order.status,
+    totalAmount: order.totalAmount,
+    paymentMethod: order.paymentMethod,
+    paymentStatus: order.paymentStatus,
+    paidAt: order.paidAt ? order.paidAt.toISOString() : null,
+    sandboxRef: order.sandboxRef,
+    customerName: order.customerName,
+    tableOrNote: order.tableOrNote,
+    createdAt: order.createdAt.toISOString(),
+    restaurant: {
+      id: order.restaurant.id,
+      name: order.restaurant.name,
+      username: order.restaurant.username,
+    },
+    items: order.items.map((item) => ({
+      id: item.id,
+      menuId: item.menuId,
+      menuName: item.menu.name,
+      category: item.menu.category,
+      quantity: item.quantity,
+      pricePerUnit: item.pricePerUnit,
+      subtotal: item.subtotal,
+    })),
+  }));
 }

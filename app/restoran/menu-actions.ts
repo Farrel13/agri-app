@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { checkServerActionRateLimit } from "@/lib/rate-limit";
 import { logServerEvent } from "@/lib/system-logger";
 import { sanitizePlainText } from "@/lib/security-validators";
+import { notifyMenuOutOfStock } from "@/lib/menu-order-security";
 import type { MenuExpenseDetails, MenuPricingModeType } from "@/lib/restaurant-finance";
 import type { Prisma } from "@prisma/client";
 
@@ -21,6 +22,7 @@ export interface RestaurantMenuInput {
   expenseDetails?: MenuExpenseDetails | null;
   portionProduced?: number;
   sellingPrice: number;
+  stock?: number;
   initialSoldCount?: number;
   notes?: string;
 }
@@ -80,6 +82,11 @@ export async function createRestaurantMenuAction(input: RestaurantMenuInput) {
     const expenseAmount = Math.floor(Number(input.expenseAmount));
     const sellingPrice = Math.floor(Number(input.sellingPrice));
     const portionProduced = Math.max(1, Math.floor(Number(input.portionProduced) || 1));
+    const rawStock =
+      input.stock !== undefined && input.stock !== null && !isNaN(Number(input.stock))
+        ? Math.floor(Number(input.stock))
+        : Math.max(10, portionProduced);
+    const stock = Math.min(Math.max(0, rawStock), 100_000);
     const initialSoldCount = Math.max(0, Math.floor(Number(input.initialSoldCount) || 0));
     const notes = sanitizePlainText(input.notes, 250) || null;
 
@@ -117,11 +124,21 @@ export async function createRestaurantMenuAction(input: RestaurantMenuInput) {
           expenseDetails: expenseDetailsJson,
           portionProduced,
           sellingPrice,
+          stock,
           soldCount: initialSoldCount,
           notes,
           userId: session.user.id,
         },
       });
+
+      if (stock <= 0) {
+        await notifyMenuOutOfStock(tx, {
+          menuName: name,
+          currentStock: stock,
+          ownerId: session.user.id,
+          restaurantUsername: session.user.username,
+        });
+      }
 
       if (initialSoldCount > 0) {
         await tx.restaurantMenuSale.create({
@@ -202,6 +219,10 @@ export async function updateRestaurantMenuAction(
     const expenseAmount = Math.floor(Number(input.expenseAmount));
     const sellingPrice = Math.floor(Number(input.sellingPrice));
     const portionProduced = Math.max(1, Math.floor(Number(input.portionProduced) || 1));
+    const stock =
+      input.stock !== undefined && input.stock !== null && !isNaN(Number(input.stock))
+        ? Math.min(Math.max(0, Math.floor(Number(input.stock))), 100_000)
+        : existing.stock;
     const notes = sanitizePlainText(input.notes, 250) || null;
 
     if (!name) {
@@ -222,18 +243,30 @@ export async function updateRestaurantMenuAction(
 
     const expenseDetailsJson = sanitizeExpenseDetails(input.expenseDetails);
 
-    await prisma.restaurantMenu.update({
-      where: { id: menuId },
-      data: {
-        name,
-        category,
-        pricingMode,
-        expenseAmount,
-        expenseDetails: expenseDetailsJson,
-        portionProduced,
-        sellingPrice,
-        notes,
-      },
+    await prisma.$transaction(async (tx) => {
+      await tx.restaurantMenu.update({
+        where: { id: menuId },
+        data: {
+          name,
+          category,
+          pricingMode,
+          expenseAmount,
+          expenseDetails: expenseDetailsJson,
+          portionProduced,
+          sellingPrice,
+          stock,
+          notes,
+        },
+      });
+
+      if (stock <= 0 && existing.stock > 0) {
+        await notifyMenuOutOfStock(tx, {
+          menuName: name,
+          currentStock: stock,
+          ownerId: session.user.id,
+          restaurantUsername: session.user.username,
+        });
+      }
     });
 
     revalidateRestaurantPaths(session.user.username);
@@ -338,7 +371,7 @@ export async function recordMenuSaleAction(input: {
     const notes = (input.notes || "").trim().slice(0, 200) || null;
     const totalRevenue = menu.sellingPrice * portionsSold;
 
-    await prisma.$transaction(async (tx) => {
+    const updatedStock = await prisma.$transaction(async (tx) => {
       await tx.restaurantMenuSale.create({
         data: {
           menuId: menu.id,
@@ -351,19 +384,37 @@ export async function recordMenuSaleAction(input: {
         },
       });
 
-      await tx.restaurantMenu.update({
+      const updatedMenu = await tx.restaurantMenu.update({
         where: { id: menu.id },
         data: {
           soldCount: { increment: portionsSold },
+          stock: { decrement: portionsSold },
         },
+        select: { stock: true },
       });
+
+      if (updatedMenu.stock <= 0) {
+        await notifyMenuOutOfStock(tx, {
+          menuName: menu.name,
+          currentStock: updatedMenu.stock,
+          ownerId: session.user.id,
+          restaurantUsername: session.user.username,
+        });
+      }
+
+      return updatedMenu.stock;
     });
 
     revalidateRestaurantPaths(session.user.username);
 
+    const stockWarning =
+      updatedStock <= 0
+        ? ` ⚠️ Stok tersisa ${updatedStock} porsi (habis) — notifikasi dikirim.`
+        : "";
+
     return {
       success: true,
-      message: `Penjualan ${portionsSold} porsi "${menu.name}" (+Rp ${totalRevenue.toLocaleString("id-ID")}) berhasil dicatat!`,
+      message: `Penjualan ${portionsSold} porsi "${menu.name}" (+Rp ${totalRevenue.toLocaleString("id-ID")}) berhasil dicatat!${stockWarning}`,
     };
   } catch (error) {
     console.error("Gagal mencatat penjualan menu:", error);

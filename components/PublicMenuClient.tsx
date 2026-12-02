@@ -12,6 +12,11 @@ import {
   updateRestaurantMenuAction,
 } from "@/app/restoran/menu-actions";
 import {
+  confirmSandboxMenuPaymentAction,
+  placeMenuOrderAction,
+  type SandboxPaymentMethod,
+} from "@/app/menu/actions";
+import {
   MENU_CATEGORY_BADGES,
   MENU_CATEGORY_LABELS,
   type PublicRestaurantMenuItem,
@@ -24,11 +29,30 @@ interface PublicCartItem {
   quantity: number;
 }
 
+interface SandboxOrderModalData {
+  id: string;
+  orderNumber: string;
+  totalAmount: number;
+  paymentMethod: SandboxPaymentMethod;
+  paymentStatus: string;
+  sandboxRef: string | null;
+  customerName: string;
+  tableOrNote: string | null;
+  paidAt?: string | null;
+  items: Array<{
+    id: string;
+    menuName: string;
+    quantity: number;
+    subtotal: number;
+  }>;
+}
+
 interface PublicMenuClientProps {
   restaurant: PublicRestaurantProfile;
   menus: PublicRestaurantMenuItem[];
   allRestaurants?: PublicRestaurantProfile[];
   isLoggedIn?: boolean;
+  defaultCustomerName?: string;
   isOwner?: boolean;
   ownerMenus?: RestaurantMenuItem[];
 }
@@ -40,6 +64,7 @@ export default function PublicMenuClient({
   menus,
   allRestaurants = [],
   isLoggedIn = false,
+  defaultCustomerName = "",
   isOwner = false,
   ownerMenus = [],
 }: PublicMenuClientProps) {
@@ -53,10 +78,20 @@ export default function PublicMenuClient({
     "POPULAR"
   );
   const [cart, setCart] = useState<PublicCartItem[]>([]);
-  const [customerName, setCustomerName] = useState("");
+  const [customerName, setCustomerName] = useState(defaultCustomerName);
   const [tableOrNote, setTableOrNote] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<SandboxPaymentMethod>("QRIS");
   const [isSlipOpen, setIsSlipOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  // State Checkout & Sandbox Payment Modal
+  const [submittingOrder, setSubmittingOrder] = useState(false);
+  const [activeSandboxOrder, setActiveSandboxOrder] = useState<SandboxOrderModalData | null>(
+    null
+  );
+  const [activeSandboxToken, setActiveSandboxToken] = useState<string>("");
+  const [sandboxMethod, setSandboxMethod] = useState<SandboxPaymentMethod>("QRIS");
+  const [processingSandboxPay, setProcessingSandboxPay] = useState(false);
 
   // State CRUD khusus pemilik restoran yang sedang login
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
@@ -70,6 +105,7 @@ export default function PublicMenuClient({
   const [menuSellingPrice, setMenuSellingPrice] = useState("");
   const [menuExpenseAmount, setMenuExpenseAmount] = useState("0");
   const [menuPortionProduced, setMenuPortionProduced] = useState("1");
+  const [menuStock, setMenuStock] = useState("10");
   const [menuNotes, setMenuNotes] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<PublicRestaurantMenuItem | null>(null);
 
@@ -86,6 +122,7 @@ export default function PublicMenuClient({
     setMenuSellingPrice("");
     setMenuExpenseAmount("0");
     setMenuPortionProduced("1");
+    setMenuStock("10");
     setMenuNotes("");
     setIsMenuModalOpen(true);
   };
@@ -99,6 +136,7 @@ export default function PublicMenuClient({
       setMenuSellingPrice(String(full.sellingPrice));
       setMenuExpenseAmount(String(full.expenseAmount));
       setMenuPortionProduced(String(full.portionProduced));
+      setMenuStock(String(full.stock));
       setMenuNotes(full.notes || "");
     } else {
       setEditingMenu({
@@ -110,6 +148,7 @@ export default function PublicMenuClient({
         expenseDetails: null,
         portionProduced: 1,
         sellingPrice: publicMenu.sellingPrice,
+        stock: publicMenu.stock,
         soldCount: publicMenu.soldCount,
         notes: publicMenu.notes,
         createdAt: publicMenu.createdAt,
@@ -120,6 +159,7 @@ export default function PublicMenuClient({
       setMenuSellingPrice(String(publicMenu.sellingPrice));
       setMenuExpenseAmount("0");
       setMenuPortionProduced("1");
+      setMenuStock(String(publicMenu.stock));
       setMenuNotes(publicMenu.notes || "");
     }
     setIsMenuModalOpen(true);
@@ -130,6 +170,8 @@ export default function PublicMenuClient({
     if (!isOwner) return;
     setSubmittingMenu(true);
 
+    const parsedStock = Math.max(0, Math.floor(Number(menuStock) || 0));
+
     const res = editingMenu
       ? await updateRestaurantMenuAction(editingMenu.id, {
           name: menuName,
@@ -139,6 +181,7 @@ export default function PublicMenuClient({
           expenseDetails: editingMenu.expenseDetails ?? undefined,
           portionProduced: Math.max(1, Number(menuPortionProduced) || 1),
           sellingPrice: Number(menuSellingPrice) || 0,
+          stock: parsedStock,
           notes: menuNotes,
         })
       : await createRestaurantMenuAction({
@@ -148,6 +191,7 @@ export default function PublicMenuClient({
           expenseAmount: Math.max(0, Number(menuExpenseAmount) || 0),
           portionProduced: Math.max(1, Number(menuPortionProduced) || 1),
           sellingPrice: Number(menuSellingPrice) || 0,
+          stock: parsedStock,
           notes: menuNotes,
         });
 
@@ -203,7 +247,21 @@ export default function PublicMenuClient({
   };
 
   const addToCart = (menu: PublicRestaurantMenuItem) => {
+    if (menu.stock <= 0) {
+      setFeedback({
+        type: "error",
+        text: `Stok "${menu.name}" sedang habis (0 porsi).`,
+      });
+      return;
+    }
     const existing = cart.find((c) => c.menu.id === menu.id);
+    if (existing && existing.quantity >= menu.stock) {
+      setFeedback({
+        type: "error",
+        text: `Jumlah maksimal stok tersedia untuk "${menu.name}" adalah ${menu.stock} porsi.`,
+      });
+      return;
+    }
     const nextCart = existing
       ? cart.map((c) => (c.menu.id === menu.id ? { ...c, quantity: c.quantity + 1 } : c))
       : [...cart, { menu, quantity: 1 }];
@@ -215,10 +273,97 @@ export default function PublicMenuClient({
       updateCartAndPersist(cart.filter((c) => c.menu.id !== menuId));
       return;
     }
-    const clamped = Math.min(100, Math.floor(nextQty));
+    const target = cart.find((c) => c.menu.id === menuId);
+    const maxAllowed = target ? Math.max(1, target.menu.stock) : 100;
+    const clamped = Math.min(100, maxAllowed, Math.floor(nextQty));
     updateCartAndPersist(
       cart.map((c) => (c.menu.id === menuId ? { ...c, quantity: clamped } : c))
     );
+  };
+
+  const handlePlaceOrderAndOpenSandbox = async () => {
+    if (cart.length === 0) return;
+    const safeName = sanitizePlainText(customerName, 80);
+    if (safeName.length < 2) {
+      setFeedback({
+        type: "error",
+        text: "Isi Nama Pemesan (min. 2 karakter) terlebih dahulu sebelum membayar.",
+      });
+      return;
+    }
+
+    setSubmittingOrder(true);
+    const res = await placeMenuOrderAction({
+      restaurantUsername: restaurant.username,
+      items: cart.map((item) => ({ menuId: item.menu.id, quantity: item.quantity })),
+      customerName: safeName,
+      tableOrNote,
+      paymentMethod,
+    });
+    setSubmittingOrder(false);
+
+    if (res.success && res.order) {
+      updateCartAndPersist([]);
+      setActiveSandboxOrder({
+        id: res.order.id,
+        orderNumber: res.order.orderNumber,
+        totalAmount: res.order.totalAmount,
+        paymentMethod: res.order.paymentMethod,
+        paymentStatus: res.order.paymentStatus,
+        sandboxRef: res.order.sandboxRef,
+        customerName: res.order.customerName,
+        tableOrNote: res.order.tableOrNote,
+        items: res.order.items.map((i) => ({
+          id: i.id,
+          menuName: i.menuName,
+          quantity: i.quantity,
+          subtotal: i.subtotal,
+        })),
+      });
+      setActiveSandboxToken(res.paymentToken || "");
+      setSandboxMethod(res.order.paymentMethod);
+      setFeedback({ type: "success", text: res.message });
+      router.refresh();
+    } else {
+      setFeedback({ type: "error", text: res.message });
+      router.refresh();
+    }
+  };
+
+  const handleConfirmSandboxPayment = async (simulateFailure = false) => {
+    if (!activeSandboxOrder) return;
+    setProcessingSandboxPay(true);
+    const res = await confirmSandboxMenuPaymentAction({
+      orderId: activeSandboxOrder.id,
+      paymentMethod: sandboxMethod,
+      paymentToken: activeSandboxToken,
+      simulateFailure,
+    });
+    setProcessingSandboxPay(false);
+
+    if (res.success) {
+      setActiveSandboxOrder((prev) =>
+        prev
+          ? {
+              ...prev,
+              paymentStatus: "LUNAS",
+              paymentMethod: (res.paymentMethod as SandboxPaymentMethod) || sandboxMethod,
+              sandboxRef: res.sandboxRef || prev.sandboxRef,
+              paidAt: res.paidAt || new Date().toISOString(),
+            }
+          : null
+      );
+      setFeedback({ type: "success", text: res.message });
+      router.refresh();
+    } else {
+      if (res.paymentFailed) {
+        setActiveSandboxOrder((prev) =>
+          prev ? { ...prev, paymentStatus: "GAGAL" } : null
+        );
+      }
+      setFeedback({ type: "error", text: res.message });
+      router.refresh();
+    }
   };
 
   const filteredMenus = useMemo(() => {
@@ -528,17 +673,32 @@ export default function PublicMenuClient({
                       className="bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md transition-shadow p-4 flex flex-col justify-between gap-3"
                     >
                       <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center justify-between gap-1.5 flex-wrap">
                           <span
                             className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${catBadge}`}
                           >
                             {MENU_CATEGORY_LABELS[menu.category] || menu.category}
                           </span>
-                          {menu.soldCount > 0 && (
-                            <span className="text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full">
-                              Favorit ({menu.soldCount}+)
-                            </span>
-                          )}
+                          <div className="flex items-center gap-1">
+                            {menu.stock <= 0 ? (
+                              <span className="text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full">
+                                Habis ({menu.stock} porsi)
+                              </span>
+                            ) : menu.stock <= 5 ? (
+                              <span className="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">
+                                Sisa {menu.stock} porsi
+                              </span>
+                            ) : (
+                              <span className="text-[10px] font-semibold bg-emerald-50 text-[#143628] border border-emerald-200 px-2 py-0.5 rounded-full">
+                                Stok: {menu.stock} porsi
+                              </span>
+                            )}
+                            {menu.soldCount > 0 && (
+                              <span className="text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full">
+                                Terjual {menu.soldCount}
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         <h2 className="font-bold text-slate-900 text-base leading-snug">
@@ -566,10 +726,19 @@ export default function PublicMenuClient({
                       <div className="space-y-2">
                         <button
                           type="button"
+                          disabled={menu.stock <= 0 || inCartQty >= menu.stock}
                           onClick={() => addToCart(menu)}
-                          className="w-full py-2.5 px-3 rounded-xl text-xs font-bold transition bg-[#143628] hover:bg-[#0e271d] text-white cursor-pointer shadow-xs active:scale-[0.99]"
+                          className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold transition shadow-xs ${
+                            menu.stock <= 0 || inCartQty >= menu.stock
+                              ? "bg-slate-100 text-slate-500 border border-slate-200 cursor-not-allowed"
+                              : "bg-[#143628] hover:bg-[#0e271d] text-white cursor-pointer active:scale-[0.99]"
+                          }`}
                         >
-                          {inCartQty > 0
+                          {menu.stock <= 0
+                            ? "Stok Menu Habis"
+                            : inCartQty >= menu.stock
+                            ? `Maksimal Stok (${menu.stock} porsi)`
+                            : inCartQty > 0
                             ? `+ Tambah Lagi (${inCartQty} dipilih)`
                             : "+ Pilih Menu Ini"}
                         </button>
@@ -652,8 +821,9 @@ export default function PublicMenuClient({
                           </span>
                           <button
                             type="button"
+                            disabled={item.quantity >= item.menu.stock}
                             onClick={() => updateQuantity(item.menu.id, item.quantity + 1)}
-                            className="w-7 h-7 flex items-center justify-center rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer"
+                            className="w-7 h-7 flex items-center justify-center rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-slate-700 cursor-pointer"
                             aria-label={`Tambah ${item.menu.name}`}
                           >
                             +
@@ -669,7 +839,7 @@ export default function PublicMenuClient({
                         htmlFor={`${baseId}-cust-name`}
                         className="block text-xs font-semibold text-slate-700 mb-1"
                       >
-                        Nama Pemesan
+                        Nama Pemesan <span className="text-rose-700">*</span>
                       </label>
                       <input
                         id={`${baseId}-cust-name`}
@@ -699,30 +869,60 @@ export default function PublicMenuClient({
                         className="w-full border border-slate-300 rounded-xl p-2 text-xs outline-none focus:border-[#143628]"
                       />
                     </div>
+                    <div>
+                      <label
+                        htmlFor={`${baseId}-pay-method`}
+                        className="block text-xs font-semibold text-slate-700 mb-1"
+                      >
+                        Metode Pembayaran Sandbox
+                      </label>
+                      <select
+                        id={`${baseId}-pay-method`}
+                        value={paymentMethod}
+                        onChange={(e) =>
+                          setPaymentMethod(e.target.value as SandboxPaymentMethod)
+                        }
+                        className="w-full border border-slate-300 rounded-xl p-2 text-xs bg-white text-slate-900 outline-none focus:border-[#143628]"
+                      >
+                        <option value="QRIS">QRIS (Sandbox Instan)</option>
+                        <option value="TRANSFER_BANK">Transfer Bank Virtual Account (Sandbox)</option>
+                        <option value="E_WALLET">E-Wallet / Dompet Digital (Sandbox)</option>
+                      </select>
+                    </div>
                   </div>
 
                   <div className="flex justify-between items-center font-bold text-base border-t border-slate-100 pt-3">
-                    <span className="text-slate-900">Estimasi Total</span>
+                    <span className="text-slate-900">Total Pembayaran</span>
                     <span className="text-emerald-700">
                       Rp {totalAmount.toLocaleString("id-ID")}
                     </span>
                   </div>
 
-                  <div className="flex gap-2">
+                  <div className="space-y-2">
                     <button
                       type="button"
-                      onClick={() => updateCartAndPersist([])}
-                      className="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition cursor-pointer"
+                      disabled={submittingOrder}
+                      onClick={handlePlaceOrderAndOpenSandbox}
+                      className="w-full py-2.5 px-3 bg-[#143628] hover:bg-[#0e271d] disabled:opacity-50 text-white rounded-xl font-bold text-xs sm:text-sm transition shadow-xs cursor-pointer"
                     >
-                      Reset
+                      {submittingOrder ? "Memproses Pesanan..." : "Beli & Bayar (Sandbox)"}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsSlipOpen(true)}
-                      className="flex-1 py-2.5 bg-[#143628] hover:bg-[#0e271d] text-white rounded-xl font-bold text-xs sm:text-sm transition shadow-xs cursor-pointer"
-                    >
-                      Lihat Ringkasan Pesanan
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => updateCartAndPersist([])}
+                        className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition cursor-pointer"
+                      >
+                        Reset
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIsSlipOpen(true)}
+                        className="flex-1 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl font-semibold text-xs transition cursor-pointer"
+                      >
+                        Lihat Slip Teks
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
@@ -802,6 +1002,184 @@ export default function PublicMenuClient({
         </div>
       </ModalDialog>
 
+      {/* Modal Simulasi Pembayaran Sandbox */}
+      <ModalDialog
+        isOpen={Boolean(activeSandboxOrder)}
+        onClose={() => {
+          if (!processingSandboxPay) setActiveSandboxOrder(null);
+        }}
+        titleId={`${baseId}-sandbox-pay-title`}
+        maxWidthClass="max-w-md"
+      >
+        {activeSandboxOrder && (
+          <div className="space-y-4">
+            <div className="flex justify-between items-start border-b border-slate-200 pb-3 gap-2">
+              <div>
+                <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 mb-1">
+                  Mode Sandbox • Simulasi Pembayaran
+                </span>
+                <h2
+                  id={`${baseId}-sandbox-pay-title`}
+                  className="font-bold text-slate-900 text-base"
+                >
+                  Pembayaran #{activeSandboxOrder.orderNumber}
+                </h2>
+              </div>
+              <button
+                type="button"
+                disabled={processingSandboxPay}
+                onClick={() => setActiveSandboxOrder(null)}
+                className="text-slate-500 hover:text-slate-700 text-sm p-1 cursor-pointer"
+                aria-label="Tutup dialog"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2 text-xs">
+              <div className="flex justify-between">
+                <span className="text-slate-600">Restoran</span>
+                <span className="font-bold text-slate-900">{restaurant.name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-600">Pemesan</span>
+                <span className="font-semibold text-slate-900">
+                  {activeSandboxOrder.customerName}
+                </span>
+              </div>
+              <div className="border-t border-slate-200 pt-2 space-y-1">
+                {activeSandboxOrder.items.map((it) => (
+                  <div key={it.id} className="flex justify-between text-slate-700">
+                    <span>
+                      {it.menuName} x{it.quantity}
+                    </span>
+                    <span className="font-semibold">
+                      Rp {it.subtotal.toLocaleString("id-ID")}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="border-t border-slate-200 pt-2 flex justify-between items-center text-sm font-extrabold">
+                <span className="text-slate-900">Total Tagihan</span>
+                <span className="text-emerald-700">
+                  Rp {activeSandboxOrder.totalAmount.toLocaleString("id-ID")}
+                </span>
+              </div>
+            </div>
+
+            {activeSandboxOrder.paymentStatus === "LUNAS" ? (
+              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-center space-y-2">
+                <p className="text-sm font-extrabold text-[#143628]">
+                  Pembayaran Sandbox Lunas ✓
+                </p>
+                <p className="text-xs text-slate-700">
+                  Metode: <strong>{activeSandboxOrder.paymentMethod}</strong> • Ref:{" "}
+                  <code className="font-mono text-[11px] bg-white px-1.5 py-0.5 rounded border border-emerald-200">
+                    {activeSandboxOrder.sandboxRef}
+                  </code>
+                </p>
+                <p className="text-[11px] text-slate-600">
+                  Pesanan Anda sudah tercatat ke dapur &amp; laporan pendapatan restoran.
+                </p>
+                <div className="flex gap-2 pt-2">
+                  {isLoggedIn && (
+                    <Link
+                      href="/menu"
+                      className="flex-1 py-2 px-3 rounded-xl bg-white border border-emerald-300 text-[#143628] text-xs font-bold hover:bg-emerald-100/50 transition"
+                    >
+                      Lihat Riwayat Pesanan
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setActiveSandboxOrder(null)}
+                    className="flex-1 py-2 px-3 rounded-xl bg-[#143628] hover:bg-[#0e271d] text-white text-xs font-bold cursor-pointer"
+                  >
+                    Selesai
+                  </button>
+                </div>
+              </div>
+            ) : activeSandboxOrder.paymentStatus === "GAGAL" ? (
+              <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 text-center space-y-2">
+                <p className="text-sm font-bold text-rose-700">
+                  Simulasi Pembayaran Dibatalkan / Gagal
+                </p>
+                <p className="text-xs text-slate-600">
+                  Stok porsi yang dipesan telah dikembalikan ke etalase restoran.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveSandboxOrder(null)}
+                  className="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer"
+                >
+                  Tutup
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div>
+                  <label
+                    htmlFor={`${baseId}-sandbox-modal-method`}
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Pilih Channel Sandbox
+                  </label>
+                  <select
+                    id={`${baseId}-sandbox-modal-method`}
+                    value={sandboxMethod}
+                    onChange={(e) =>
+                      setSandboxMethod(e.target.value as SandboxPaymentMethod)
+                    }
+                    className="w-full border border-slate-300 rounded-xl p-2 text-xs bg-white text-slate-900 outline-none focus:border-[#143628]"
+                  >
+                    <option value="QRIS">QRIS Sandbox</option>
+                    <option value="TRANSFER_BANK">Transfer Bank (Virtual Account Sandbox)</option>
+                    <option value="E_WALLET">E-Wallet Sandbox</option>
+                  </select>
+                </div>
+
+                <div className="border border-dashed border-slate-300 rounded-xl p-3.5 bg-white text-center space-y-1.5">
+                  <p className="text-[11px] font-bold text-slate-700 uppercase">
+                    {sandboxMethod === "QRIS"
+                      ? "QRIS Sandbox Preview"
+                      : sandboxMethod === "TRANSFER_BANK"
+                      ? "Nomor Virtual Account Sandbox"
+                      : "Akun E-Wallet Sandbox"}
+                  </p>
+                  <p className="font-mono text-sm font-extrabold text-[#143628] tracking-wide">
+                    {activeSandboxOrder.sandboxRef || "SBX-PAYMENT-READY"}
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Simulasi aman tanpa dana sungguhan. Klik tombol di bawah untuk menguji status LUNAS atau GAGAL.
+                  </p>
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={processingSandboxPay}
+                    onClick={() => handleConfirmSandboxPayment(true)}
+                    className="px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold disabled:opacity-50 cursor-pointer"
+                  >
+                    Simulasi Gagal
+                  </button>
+                  <button
+                    type="button"
+                    disabled={processingSandboxPay}
+                    onClick={() => handleConfirmSandboxPayment(false)}
+                    className="flex-1 py-2.5 rounded-xl bg-[#143628] hover:bg-[#0e271d] text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+                  >
+                    {processingSandboxPay
+                      ? "Memverifikasi..."
+                      : "Simulasi Bayar Lunas (Sandbox)"}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </ModalDialog>
+
       {/* Modal Tambah / Edit Menu Khusus Pemilik Restoran */}
       {isOwner && (
         <ModalDialog
@@ -879,7 +1257,7 @@ export default function PublicMenuClient({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label htmlFor={`${baseId}-owner-menu-exp`} className="block text-xs font-semibold text-slate-700 mb-1">
                     Modal / Pengeluaran (Rp)
@@ -898,7 +1276,7 @@ export default function PublicMenuClient({
 
                 <div>
                   <label htmlFor={`${baseId}-owner-menu-portions`} className="block text-xs font-semibold text-slate-700 mb-1">
-                    Estimasi Porsi Batch
+                    Porsi Batch
                   </label>
                   <input
                     id={`${baseId}-owner-menu-portions`}
@@ -908,6 +1286,21 @@ export default function PublicMenuClient({
                     value={menuPortionProduced}
                     onChange={(e) => setMenuPortionProduced(e.target.value)}
                     className="w-full border border-slate-300 rounded-xl p-2.5 text-xs text-slate-900 outline-none focus:border-[#143628]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor={`${baseId}-owner-menu-stock`} className="block text-xs font-semibold text-slate-700 mb-1">
+                    Stok Tersedia (Porsi)
+                  </label>
+                  <input
+                    id={`${baseId}-owner-menu-stock`}
+                    type="number"
+                    min={0}
+                    max={100000}
+                    value={menuStock}
+                    onChange={(e) => setMenuStock(e.target.value)}
+                    className="w-full border border-slate-300 rounded-xl p-2.5 text-xs font-bold text-slate-900 outline-none focus:border-[#143628]"
                   />
                 </div>
               </div>

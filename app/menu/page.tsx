@@ -3,13 +3,18 @@ export const dynamic = "force-dynamic";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
-import { getPublicRestaurants } from "@/lib/restoran-data";
+import { getBuyerMenuOrders, getPublicRestaurants } from "@/lib/restoran-data";
+import BuyerMenuOrdersClient from "@/components/BuyerMenuOrdersClient";
 
 export default async function MenuDirectoryPage() {
   const [restaurants, session] = await Promise.all([
     getPublicRestaurants(),
     getServerSession(authOptions),
   ]);
+
+  const buyerOrders = session?.user?.id
+    ? await getBuyerMenuOrders(session.user.id)
+    : [];
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
@@ -101,6 +106,8 @@ export default async function MenuDirectoryPage() {
             ))}
           </div>
         )}
+
+        {session && <BuyerMenuOrdersClient orders={buyerOrders} />}
       </main>
     </div>
   );

@@ -105,6 +105,7 @@ export default function RestoranKeuanganView({
   const [portionProduced, setPortionProduced] = useState("1");
   const [targetMarginPercent, setTargetMarginPercent] = useState("30");
   const [sellingPrice, setSellingPrice] = useState("");
+  const [menuStock, setMenuStock] = useState("10");
   const [initialSoldCount, setInitialSoldCount] = useState("0");
   const [menuNotes, setMenuNotes] = useState("");
 
@@ -293,6 +294,7 @@ export default function RestoranKeuanganView({
     setPortionProduced("1");
     setTargetMarginPercent("30");
     setSellingPrice("");
+    setMenuStock("10");
     setInitialSoldCount("0");
     setMenuNotes("");
     setShowExpenseBreakdown(false);
@@ -317,6 +319,7 @@ export default function RestoranKeuanganView({
     setExpenseAmount(String(menu.expenseAmount));
     setPortionProduced(String(menu.portionProduced));
     setSellingPrice(String(menu.sellingPrice));
+    setMenuStock(String(menu.stock));
     setInitialSoldCount(String(menu.soldCount));
     setMenuNotes(menu.notes || "");
 
@@ -409,6 +412,7 @@ export default function RestoranKeuanganView({
           expenseDetails: details,
           portionProduced: Number(portionProduced) || 1,
           sellingPrice: Number(sellingPrice) || 0,
+          stock: Math.max(0, Math.floor(Number(menuStock) || 0)),
           notes: menuNotes,
         })
       : await createRestaurantMenuAction({
@@ -419,6 +423,7 @@ export default function RestoranKeuanganView({
           expenseDetails: details,
           portionProduced: Number(portionProduced) || 1,
           sellingPrice: Number(sellingPrice) || 0,
+          stock: Math.max(0, Math.floor(Number(menuStock) || 0)),
           initialSoldCount: Number(initialSoldCount) || 0,
           notes: menuNotes,
         });
@@ -916,6 +921,13 @@ export default function RestoranKeuanganView({
                       <td className="p-3 text-center align-top">
                         <div className="font-extrabold text-slate-900 text-sm">
                           {menu.soldCount} porsi
+                        </div>
+                        <div
+                          className={`text-[10px] font-bold mt-0.5 ${
+                            menu.stock <= 0 ? "text-rose-700" : "text-slate-600"
+                          }`}
+                        >
+                          {menu.stock <= 0 ? `Habis (${menu.stock})` : `Stok: ${menu.stock}`}
                         </div>
                         <button
                           type="button"
@@ -1642,34 +1654,50 @@ export default function RestoranKeuanganView({
                   )}
                 </div>
 
-                {!editingMenu ? (
+                <div className="space-y-2">
                   <div>
                     <label
-                      htmlFor={`${baseId}-initial-sold`}
+                      htmlFor={`${baseId}-menu-stock`}
                       className="block text-xs font-medium text-slate-700 mb-1"
                     >
-                      Sudah Terjual Berapa Porsi?
+                      Stok Porsi di Etalase
                     </label>
                     <input
-                      id={`${baseId}-initial-sold`}
+                      id={`${baseId}-menu-stock`}
                       type="number"
                       min="0"
-                      value={initialSoldCount}
-                      onChange={(e) => setInitialSoldCount(e.target.value)}
+                      max="100000"
+                      value={menuStock}
+                      onChange={(e) => setMenuStock(e.target.value)}
                       className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
                     />
-                    <span className="text-[10px] text-slate-600">
-                      Isi 0 jika baru mau mulai jual (bisa dicatat nanti kapan saja).
-                    </span>
                   </div>
-                ) : (
-                  <div className="flex flex-col justify-center bg-white/80 rounded-lg p-2.5 border border-emerald-200">
-                    <span className="text-[11px] text-slate-600">Porsi Terjual Saat Ini</span>
-                    <span className="text-sm font-bold text-slate-900">
-                      {editingMenu.soldCount} porsi
-                    </span>
-                  </div>
-                )}
+                  {!editingMenu ? (
+                    <div>
+                      <label
+                        htmlFor={`${baseId}-initial-sold`}
+                        className="block text-xs font-medium text-slate-700 mb-1"
+                      >
+                        Sudah Terjual Berapa Porsi?
+                      </label>
+                      <input
+                        id={`${baseId}-initial-sold`}
+                        type="number"
+                        min="0"
+                        value={initialSoldCount}
+                        onChange={(e) => setInitialSoldCount(e.target.value)}
+                        className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex flex-col justify-center bg-white/80 rounded-lg p-2 border border-emerald-200">
+                      <span className="text-[11px] text-slate-600">Porsi Terjual Saat Ini</span>
+                      <span className="text-sm font-bold text-slate-900">
+                        {editingMenu.soldCount} porsi
+                      </span>
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Box Hasil Hitungan Pengeluaran Jadi Pendapatan */}

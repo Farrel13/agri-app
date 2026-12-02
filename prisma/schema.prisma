@@ -106,6 +106,8 @@ model User {
   // Relasi: Daftar menu & hitungan keuangan restoran
   restaurantMenus     RestaurantMenu[]
   restaurantMenuSales RestaurantMenuSale[]
+  menuOrdersAsBuyer   MenuOrder[]          @relation("BuyerMenuOrders")
+  menuOrdersAsResto   MenuOrder[]          @relation("RestaurantMenuOrders")
 
   // Relasi: Harga acuan pemerintah yang dibuat/diupdate admin
   benchmarkPrices  BenchmarkPrice[]
@@ -388,6 +390,7 @@ model RestaurantMenu {
   expenseDetails  Json?           // Rincian opsional: { mainIngredientCost, spiceCost, gasOilCost, packagingCost, laborOtherCost, targetMarginPercent }
   portionProduced Int             @default(1) // Estimasi porsi yang dihasilkan dari pengeluaran tersebut
   sellingPrice    Int             // Harga jual per menu (per porsi untuk pembeli, Rp)
+  stock           Int             @default(10) // Stok porsi tersedia untuk dijual di etalase
   soldCount       Int             @default(0) // Total porsi terjual
   notes           String?
 
@@ -395,6 +398,7 @@ model RestaurantMenu {
   user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   sales           RestaurantMenuSale[]
+  orderItems      MenuOrderItem[]
 
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
@@ -421,4 +425,49 @@ model RestaurantMenuSale {
   @@index([userId])
   @@index([menuId])
   @@index([soldAt])
+}
+
+model MenuOrder {
+  id            String        @id @default(cuid())
+  orderNumber   String        @unique // Misal: "MENU-ORD-20261202-XXXX"
+  status        OrderStatus   @default(MENUNGGU_PEMBAYARAN)
+  totalAmount   Int
+  paymentMethod PaymentMethod @default(QRIS)
+  paymentStatus PaymentStatus @default(PENDING)
+  paidAt        DateTime?
+  sandboxRef    String?       // Referensi sandbox payment / virtual account / QRIS mock
+  customerName  String
+  tableOrNote   String?
+
+  buyerId       String?
+  buyer         User?         @relation("BuyerMenuOrders", fields: [buyerId], references: [id], onDelete: SetNull)
+
+  restaurantId  String
+  restaurant    User          @relation("RestaurantMenuOrders", fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  items         MenuOrderItem[]
+
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([buyerId])
+  @@index([restaurantId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model MenuOrderItem {
+  id           String         @id @default(cuid())
+  quantity     Int
+  pricePerUnit Int
+  subtotal     Int
+
+  menuOrderId  String
+  menuOrder    MenuOrder      @relation(fields: [menuOrderId], references: [id], onDelete: Cascade)
+
+  menuId       String
+  menu         RestaurantMenu @relation(fields: [menuId], references: [id], onDelete: Cascade)
+
+  @@index([menuOrderId])
+  @@index([menuId])
 }
