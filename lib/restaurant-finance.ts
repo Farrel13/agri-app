@@ -10,6 +10,23 @@ export interface MenuExpenseDetails {
   unitCostInput?: number;
 }
 
+export interface PublicRestaurantMenuItem {
+  id: string;
+  name: string;
+  category: string;
+  sellingPrice: number;
+  soldCount: number;
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface PublicRestaurantProfile {
+  id: string;
+  name: string;
+  username: string;
+  menuCount: number;
+}
+
 export interface RestaurantMenuItem {
   id: string;
   name: string;
@@ -140,3 +157,15 @@ export const MENU_CATEGORY_LABELS: Record<string, string> = {
   PAKET: "Paket Hemat",
   LAINNYA: "Lainnya",
 };
+
+export const MENU_CATEGORY_BADGES: Record<string, string> = {
+  MAKANAN: "bg-emerald-50 text-[#143628] border-emerald-200",
+  MINUMAN: "bg-sky-50 text-sky-900 border-sky-200",
+  CAMILAN: "bg-amber-50 text-amber-900 border-amber-200",
+  PAKET: "bg-teal-50 text-teal-900 border-teal-200",
+  LAINNYA: "bg-slate-100 text-slate-700 border-slate-200",
+};
+
+export function formatRupiah(amount: number): string {
+  return "Rp " + (amount || 0).toLocaleString("id-ID");
+}

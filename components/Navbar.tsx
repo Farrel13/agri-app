@@ -78,11 +78,21 @@ export default function Navbar() {
                 href="/restoran/keuangan"
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname === "/restoran/keuangan"
-                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
+                    ? "bg-emerald-50 text-[#143628] font-bold border border-emerald-300"
                     : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                 }`}
               >
                 Laporan Keuangan
+              </Link>
+              <Link
+                href={`/menu/${encodeURIComponent(username)}`}
+                className={`px-3 py-1.5 rounded-lg transition ${
+                  pathname.startsWith("/menu/")
+                    ? "bg-emerald-50 text-[#143628] font-bold border border-emerald-300"
+                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                }`}
+              >
+                Etalase Publik
               </Link>
             </div>
           )}
@@ -212,11 +222,21 @@ export default function Navbar() {
                 href="/restoran/keuangan"
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                   pathname === "/restoran/keuangan"
-                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
+                    ? "bg-emerald-50 text-[#143628] font-bold border border-emerald-300"
                     : "text-gray-600 hover:bg-gray-50"
                 }`}
               >
                 Laporan Keuangan
+              </Link>
+              <Link
+                href={`/menu/${encodeURIComponent(username)}`}
+                className={`px-3 py-2 rounded-lg text-xs font-semibold ${
+                  pathname.startsWith("/menu/")
+                    ? "bg-emerald-50 text-[#143628] font-bold border border-emerald-300"
+                    : "text-gray-600 hover:bg-gray-50"
+                }`}
+              >
+                Etalase Publik
               </Link>
             </div>
           )}

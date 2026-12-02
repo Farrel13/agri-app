@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import type {
   MenuExpenseDetails,
   MenuPricingModeType,
+  PublicRestaurantMenuItem,
+  PublicRestaurantProfile,
   RestaurantExpenseItem,
   RestaurantHubOrderItem,
   RestaurantMenuItem,
@@ -122,5 +124,91 @@ export async function getRestoranFinancialData(
     menuSales,
     hubOrders,
     expenses,
+  };
+}
+
+/**
+ * Daftar restoran yang tersedia untuk direktori / etalase publik.
+ * Hanya mengambil field publik yang aman (tanpa email/password/data finansial).
+ */
+export async function getPublicRestaurants(): Promise<PublicRestaurantProfile[]> {
+  const users = await prisma.user.findMany({
+    where: { role: "RESTAURANT" },
+    select: {
+      id: true,
+      name: true,
+      username: true,
+      _count: {
+        select: { restaurantMenus: true },
+      },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+
+  return users.map((u) => ({
+    id: u.id,
+    name: u.name,
+    username: u.username,
+    menuCount: u._count.restaurantMenus,
+  }));
+}
+
+/**
+ * Mengambil etalase menu publik untuk SATU restoran spesifik berdasarkan username.
+ * Hanya menampilkan field publik menu (tanpa biaya modal/pengeluaran/profit).
+ */
+export async function getPublicRestaurantMenuByUsername(username: string): Promise<{
+  restaurant: PublicRestaurantProfile | null;
+  menus: PublicRestaurantMenuItem[];
+}> {
+  const cleanUsername = username.trim();
+  if (!cleanUsername) {
+    return { restaurant: null, menus: [] };
+  }
+
+  const user = await prisma.user.findFirst({
+    where: {
+      username: cleanUsername,
+      role: "RESTAURANT",
+    },
+    select: {
+      id: true,
+      name: true,
+      username: true,
+      restaurantMenus: {
+        select: {
+          id: true,
+          name: true,
+          category: true,
+          sellingPrice: true,
+          soldCount: true,
+          notes: true,
+          createdAt: true,
+        },
+        orderBy: [{ soldCount: "desc" }, { createdAt: "desc" }],
+      },
+    },
+  });
+
+  if (!user) {
+    return { restaurant: null, menus: [] };
+  }
+
+  return {
+    restaurant: {
+      id: user.id,
+      name: user.name,
+      username: user.username,
+      menuCount: user.restaurantMenus.length,
+    },
+    menus: user.restaurantMenus.map((m) => ({
+      id: m.id,
+      name: m.name,
+      category: m.category,
+      sellingPrice: m.sellingPrice,
+      soldCount: m.soldCount,
+      notes: m.notes,
+      createdAt: m.createdAt.toISOString(),
+    })),
   };
 }
