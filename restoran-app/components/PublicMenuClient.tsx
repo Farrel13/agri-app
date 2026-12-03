@@ -465,7 +465,9 @@ export default function PublicMenuClient({
                           <span className="text-lg font-extrabold text-[#143628]">
                             Rp {menu.sellingPrice.toLocaleString("id-ID")}
                           </span>
-                          <span className="text-xs font-medium text-gray-500">/ porsi</span>
+                          <span className="text-xs font-medium text-gray-500">
+                            / {menu.yieldUnit || "porsi"}
+                          </span>
                         </div>
                       </div>
 

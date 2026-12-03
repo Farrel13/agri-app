@@ -12,17 +12,22 @@ import {
   recordSelfConsumptionAction,
   updateRestaurantMenuAction,
 } from "@/app/actions/menu";
+import AiPricingAdvisorBox from "@/components/AiPricingAdvisorBox";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import ModalDialog from "@/components/ModalDialog";
+import RestaurantIngredientSection from "@/components/RestaurantIngredientSection";
 import {
   calculateMenuMetrics,
   MENU_CATEGORY_LABELS,
   type BalanceMenuOrderItem,
   type MenuExpenseDetails,
+  type MenuIngredientInput,
   type MenuPricingModeType,
   type RestaurantBalanceSummary,
   type RestaurantExpenseItem,
   type RestaurantHubOrderItem,
+  type RestaurantIngredientItem,
+  type RestaurantMenuIngredientUsageItem,
   type RestaurantMenuItem,
   type RestaurantMenuSaleItem,
   type RestaurantSelfConsumptionItem,
@@ -36,6 +41,8 @@ interface RestoranKeuanganViewProps {
   balanceSummary?: RestaurantBalanceSummary;
   hubOrders: RestaurantHubOrderItem[];
   expenses: RestaurantExpenseItem[];
+  ingredients?: RestaurantIngredientItem[];
+  menuIngredientUsages?: RestaurantMenuIngredientUsageItem[];
   onNotify?: (msg: { type: "success" | "error"; text: string }) => void;
 }
 
@@ -47,6 +54,8 @@ export default function RestoranKeuanganView({
   balanceSummary,
   hubOrders,
   expenses,
+  ingredients = [],
+  menuIngredientUsages = [],
   onNotify,
 }: RestoranKeuanganViewProps) {
   const router = useRouter();
@@ -61,6 +70,7 @@ export default function RestoranKeuanganView({
   const [editingMenu, setEditingMenu] = useState<RestaurantMenuItem | null>(null);
   const [menuName, setMenuName] = useState("");
   const [menuCategory, setMenuCategory] = useState("MAKANAN");
+  const [yieldUnit, setYieldUnit] = useState<"porsi" | "pcs" | "potong">("porsi");
   const [pricingMode, setPricingMode] = useState<MenuPricingModeType>("BELUM_BIASA");
   const [expenseAmount, setExpenseAmount] = useState("");
   const [unitCostInput, setUnitCostInput] = useState("");
@@ -70,6 +80,9 @@ export default function RestoranKeuanganView({
   const [menuStock, setMenuStock] = useState("10");
   const [initialSoldCount, setInitialSoldCount] = useState("0");
   const [menuNotes, setMenuNotes] = useState("");
+  const [selectedIngredients, setSelectedIngredients] = useState<
+    Array<{ ingredientId: string; quantityUsed: string }>
+  >([]);
 
   // Rincian belanja bahan per menu
   const [showExpenseBreakdown, setShowExpenseBreakdown] = useState(false);
@@ -251,8 +264,46 @@ export default function RestoranKeuanganView({
     );
   }, [mainIngredientCost, spiceCost, gasOilCost, packagingCost, laborOtherCost]);
 
+  const availableIngredients = useMemo(
+    () => ingredients.filter((i) => i.remainingQty > 0),
+    [ingredients]
+  );
+
+  const selectedIngredientsDetail = useMemo(() => {
+    return selectedIngredients
+      .map((row) => {
+        const ing = ingredients.find((i) => i.id === row.ingredientId);
+        const qty = Math.max(0, Number(row.quantityUsed) || 0);
+        const totalCost = ing ? Math.round(qty * ing.costPerUnit) : 0;
+        const isOverStock = ing ? qty > ing.remainingQty : false;
+        return {
+          ingredientId: row.ingredientId,
+          ingredient: ing || null,
+          name: ing?.name || "Bahan",
+          unit: ing?.unit || "unit",
+          unitCost: ing?.costPerUnit || 0,
+          remainingQty: ing?.remainingQty || 0,
+          quantityUsed: qty,
+          totalCost,
+          isOverStock,
+        };
+      })
+      .filter((item) => item.ingredient !== null);
+  }, [selectedIngredients, ingredients]);
+
+  const selectedIngredientTotalCost = useMemo(
+    () => selectedIngredientsDetail.reduce((sum, item) => sum + item.totalCost, 0),
+    [selectedIngredientsDetail]
+  );
+
+  const hasOverStockIngredient = useMemo(
+    () => selectedIngredientsDetail.some((item) => item.isOverStock),
+    [selectedIngredientsDetail]
+  );
+
   const modalPreview = useMemo(() => {
-    const exp = Math.max(0, Number(expenseAmount) || 0);
+    const rawExp = Math.max(0, Number(expenseAmount) || 0);
+    const exp = Math.max(rawExp, selectedIngredientTotalCost);
     const sell = Math.max(0, Number(sellingPrice) || 0);
     const portions = Math.max(1, Number(portionProduced) || 1);
     const sold = editingMenu
@@ -275,6 +326,7 @@ export default function RestoranKeuanganView({
     };
   }, [
     expenseAmount,
+    selectedIngredientTotalCost,
     sellingPrice,
     portionProduced,
     initialSoldCount,
@@ -286,6 +338,7 @@ export default function RestoranKeuanganView({
     setEditingMenu(null);
     setMenuName("");
     setMenuCategory("MAKANAN");
+    setYieldUnit("porsi");
     setPricingMode("BELUM_BIASA");
     setExpenseAmount("");
     setUnitCostInput("");
@@ -295,12 +348,86 @@ export default function RestoranKeuanganView({
     setMenuStock("10");
     setInitialSoldCount("0");
     setMenuNotes("");
+    setSelectedIngredients([]);
     setShowExpenseBreakdown(false);
     setMainIngredientCost("");
     setSpiceCost("");
     setGasOilCost("");
     setPackagingCost("");
     setLaborOtherCost("");
+  };
+
+  const syncIngredientCosts = (
+    nextSelected: Array<{ ingredientId: string; quantityUsed: string }>,
+    portionsStr = portionProduced
+  ) => {
+    let ingCostSum = 0;
+    for (const row of nextSelected) {
+      const ing = ingredients.find((i) => i.id === row.ingredientId);
+      const qty = Math.max(0, Number(row.quantityUsed) || 0);
+      if (ing && qty > 0) {
+        ingCostSum += Math.round(qty * ing.costPerUnit);
+      }
+    }
+    const extraNonMainCost =
+      Math.max(0, Number(spiceCost) || 0) +
+      Math.max(0, Number(gasOilCost) || 0) +
+      Math.max(0, Number(packagingCost) || 0) +
+      Math.max(0, Number(laborOtherCost) || 0);
+    setMainIngredientCost(ingCostSum > 0 ? String(ingCostSum) : "");
+    const nextTotalExp = ingCostSum + extraNonMainCost;
+    setExpenseAmount(nextTotalExp > 0 ? String(nextTotalExp) : "");
+    const portions = Math.max(1, Number(portionsStr) || 1);
+    setUnitCostInput(nextTotalExp > 0 ? String(Math.round(nextTotalExp / portions)) : "");
+  };
+
+  const handleAddIngredientRow = () => {
+    const unused = availableIngredients.find(
+      (ing) => !selectedIngredients.some((s) => s.ingredientId === ing.id)
+    );
+    const target = unused || availableIngredients[0];
+    if (!target) {
+      notify({
+        type: "error",
+        text: "Belum ada stok bahan tersedia. Pesanan bahan Hub berstatus SELESAI otomatis masuk ke stok.",
+      });
+      return;
+    }
+    const defaultQty = target.remainingQty >= 1 ? "1" : String(target.remainingQty);
+    const next = [...selectedIngredients, { ingredientId: target.id, quantityUsed: defaultQty }];
+    setSelectedIngredients(next);
+    syncIngredientCosts(next);
+  };
+
+  const handleChangeIngredientRow = (
+    idx: number,
+    patch: Partial<{ ingredientId: string; quantityUsed: string }>
+  ) => {
+    const next = selectedIngredients.map((row, i) => (i === idx ? { ...row, ...patch } : row));
+    setSelectedIngredients(next);
+    syncIngredientCosts(next);
+  };
+
+  const handleRemoveIngredientRow = (idx: number) => {
+    const next = selectedIngredients.filter((_, i) => i !== idx);
+    setSelectedIngredients(next);
+    syncIngredientCosts(next);
+  };
+
+  const openCreateMenuFromIngredient = (ing: RestaurantIngredientItem) => {
+    resetMenuForm();
+    setPricingMode("BELUM_BIASA");
+    setYieldUnit("potong");
+    setPortionProduced("10");
+    setMenuStock("10");
+    const defaultQty = ing.remainingQty >= 1 ? "1" : String(ing.remainingQty);
+    const next = [{ ingredientId: ing.id, quantityUsed: defaultQty }];
+    setSelectedIngredients(next);
+    const ingCost = Math.round((Number(defaultQty) || 0) * ing.costPerUnit);
+    setMainIngredientCost(ingCost > 0 ? String(ingCost) : "");
+    setExpenseAmount(ingCost > 0 ? String(ingCost) : "");
+    setUnitCostInput(ingCost > 0 ? String(Math.round(ingCost / 10)) : "");
+    setIsMenuModalOpen(true);
   };
 
   const openCreateMenuModal = (defaultMode: MenuPricingModeType = "BELUM_BIASA") => {
@@ -313,6 +440,9 @@ export default function RestoranKeuanganView({
     setEditingMenu(menu);
     setMenuName(menu.name);
     setMenuCategory(menu.category);
+    setYieldUnit(
+      menu.yieldUnit === "pcs" || menu.yieldUnit === "potong" ? menu.yieldUnit : "porsi"
+    );
     setPricingMode(menu.pricingMode);
     setExpenseAmount(String(menu.expenseAmount));
     setPortionProduced(String(menu.portionProduced));
@@ -320,6 +450,7 @@ export default function RestoranKeuanganView({
     setMenuStock(String(menu.stock));
     setInitialSoldCount(String(menu.soldCount));
     setMenuNotes(menu.notes || "");
+    setSelectedIngredients([]);
 
     const det = menu.expenseDetails || {};
     setMainIngredientCost(det.mainIngredientCost ? String(det.mainIngredientCost) : "");
@@ -389,10 +520,21 @@ export default function RestoranKeuanganView({
 
   const handleSubmitMenu = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!editingMenu && hasOverStockIngredient) {
+      notify({
+        type: "error",
+        text: "Jumlah bahan pokok yang dipakai melebihi sisa stok yang tersedia.",
+      });
+      return;
+    }
     setSubmitting(true);
 
     const details: MenuExpenseDetails = {
-      mainIngredientCost: Math.max(0, Number(mainIngredientCost) || 0),
+      mainIngredientCost: Math.max(
+        0,
+        Number(mainIngredientCost) || 0,
+        selectedIngredientTotalCost
+      ),
       spiceCost: Math.max(0, Number(spiceCost) || 0),
       gasOilCost: Math.max(0, Number(gasOilCost) || 0),
       packagingCost: Math.max(0, Number(packagingCost) || 0),
@@ -401,10 +543,25 @@ export default function RestoranKeuanganView({
       unitCostInput: Math.max(0, Number(unitCostInput) || 0),
     };
 
+    const usedIngredients: MenuIngredientInput[] = !editingMenu
+      ? selectedIngredientsDetail
+          .filter((item) => item.quantityUsed > 0)
+          .map((item) => ({
+            ingredientId: item.ingredientId,
+            quantityUsed: item.quantityUsed,
+          }))
+      : [];
+
+    const finalExpenseAmount = Math.max(
+      Number(expenseAmount) || 0,
+      selectedIngredientTotalCost
+    );
+
     const res = editingMenu
       ? await updateRestaurantMenuAction(editingMenu.id, {
           name: menuName,
           category: menuCategory,
+          yieldUnit,
           pricingMode,
           expenseAmount: Number(expenseAmount) || 0,
           expenseDetails: details,
@@ -416,14 +573,16 @@ export default function RestoranKeuanganView({
       : await createRestaurantMenuAction({
           name: menuName,
           category: menuCategory,
+          yieldUnit,
           pricingMode,
-          expenseAmount: Number(expenseAmount) || 0,
+          expenseAmount: finalExpenseAmount,
           expenseDetails: details,
           portionProduced: Number(portionProduced) || 1,
           sellingPrice: Number(sellingPrice) || 0,
           stock: Math.max(0, Math.floor(Number(menuStock) || 0)),
           initialSoldCount: Number(initialSoldCount) || 0,
           notes: menuNotes,
+          usedIngredients,
         });
 
     setSubmitting(false);
@@ -855,6 +1014,15 @@ export default function RestoranKeuanganView({
         </div>
       </div>
 
+      {/* Stok Bahan Pokok & Acuan HPP */}
+      <RestaurantIngredientSection
+        ingredients={ingredients}
+        usages={menuIngredientUsages}
+        menus={menus}
+        onCreateMenuFromIngredient={openCreateMenuFromIngredient}
+        onNotify={notify}
+      />
+
       {/* Hitungan per Menu Restoran */}
       <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-slate-100 pb-3">
@@ -1031,27 +1199,27 @@ export default function RestoranKeuanganView({
                           Rp {menu.expenseAmount.toLocaleString("id-ID")}
                         </div>
                         <div className="text-[11px] text-slate-600">
-                          {menu.portionProduced} porsi (≈ Rp{" "}
-                          {calc.costPerPortion.toLocaleString("id-ID")}/porsi)
+                          {menu.portionProduced} {menu.yieldUnit || "porsi"} (≈ Rp{" "}
+                          {calc.costPerPortion.toLocaleString("id-ID")}/{menu.yieldUnit || "porsi"})
                         </div>
                       </td>
 
                       <td data-label="Harga Jual" className="p-3 text-right align-top">
                         <div className="font-bold text-slate-900">
-                          Rp {menu.sellingPrice.toLocaleString("id-ID")} / porsi
+                          Rp {menu.sellingPrice.toLocaleString("id-ID")} / {menu.yieldUnit || "porsi"}
                         </div>
                         <div className="text-[11px] text-slate-600">
-                          Balik modal: {calc.bepPortions} porsi
+                          Balik modal: {calc.bepPortions} {menu.yieldUnit || "porsi"}
                         </div>
                         <div className="text-[10px] text-emerald-700 font-medium">
-                          Margin/porsi: Rp {calc.profitPerPortion.toLocaleString("id-ID")} (
+                          Margin/{menu.yieldUnit || "porsi"}: Rp {calc.profitPerPortion.toLocaleString("id-ID")} (
                           {calc.unitMarginPercent}%)
                         </div>
                       </td>
 
                       <td data-label="Terjual" className="p-3 text-center align-top">
                         <div className="font-extrabold text-slate-900 text-sm">
-                          {menu.soldCount} porsi
+                          {menu.soldCount} {menu.yieldUnit || "porsi"}
                         </div>
                         <div
                           className={`text-[10px] font-bold mt-0.5 ${
@@ -1525,6 +1693,168 @@ export default function RestoranKeuanganView({
               </div>
             </div>
 
+            {/* Satuan Hasil Jual (Per Porsi / Per Pcs / Per Potong) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+              <div>
+                <label
+                  htmlFor={`${baseId}-yield-unit`}
+                  className="block text-xs font-medium text-slate-700 mb-1"
+                >
+                  Satuan Hitungan Jual
+                </label>
+                <select
+                  id={`${baseId}-yield-unit`}
+                  value={yieldUnit}
+                  onChange={(e) =>
+                    setYieldUnit(
+                      e.target.value === "pcs" || e.target.value === "potong"
+                        ? e.target.value
+                        : "porsi"
+                    )
+                  }
+                  className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white font-semibold"
+                >
+                  <option value="porsi">Per Porsi (porsi)</option>
+                  <option value="pcs">Per Pcs (pcs)</option>
+                  <option value="potong">Per Potong (potong)</option>
+                </select>
+              </div>
+              <div className="sm:col-span-2 text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                HPP &amp; saran harga AI akan dihitung per{" "}
+                <strong className="text-slate-900">{yieldUnit}</strong> (HPP saat ini:{" "}
+                <strong className="text-[#143628]">
+                  Rp {modalPreview.costPerPortion.toLocaleString("id-ID")}/{yieldUnit}
+                </strong>
+                ).
+              </div>
+            </div>
+
+            {/* Ambil Bahan Pokok dari Stok yang Dibeli */}
+            {!editingMenu ? (
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-bold text-slate-900">
+                      Bahan Pokok dari Stok yang Dibeli (Potong Stok Otomatis → Acuan HPP)
+                    </div>
+                    <p className="text-[11px] text-slate-600">
+                      Pilih bahan yang dipakai untuk batch ini. Stok bahan berkurang otomatis &amp;
+                      biayanya masuk ke HPP.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddIngredientRow}
+                    disabled={availableIngredients.length === 0}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#143628] hover:bg-[#0e271d] disabled:bg-slate-300 text-white text-[11px] font-semibold transition cursor-pointer shrink-0"
+                  >
+                    + Pakai Bahan Stok
+                  </button>
+                </div>
+
+                {availableIngredients.length === 0 ? (
+                  <p className="text-[11px] text-slate-500 bg-white border border-dashed border-slate-300 rounded-lg px-3 py-2">
+                    Belum ada stok bahan tersedia dari pesanan Hub yang selesai. Anda tetap bisa
+                    mengisi biaya manual di bawah.
+                  </p>
+                ) : selectedIngredients.length === 0 ? (
+                  <p className="text-[11px] text-slate-600 bg-white border border-dashed border-slate-300 rounded-lg px-3 py-2">
+                    Klik <strong>+ Pakai Bahan Stok</strong> jika menu ini memakai bahan yang sudah
+                    Anda beli (ayam, beras, minyak, dll).
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {selectedIngredients.map((row, idx) => {
+                      const ing = ingredients.find((i) => i.id === row.ingredientId);
+                      const qty = Math.max(0, Number(row.quantityUsed) || 0);
+                      const lineCost = ing ? Math.round(qty * ing.costPerUnit) : 0;
+                      const isOver = ing ? qty > ing.remainingQty : false;
+
+                      return (
+                        <div
+                          key={`${row.ingredientId}-${idx}`}
+                          className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white border border-slate-200 rounded-lg p-2"
+                        >
+                          <div className="sm:col-span-6">
+                            <select
+                              aria-label={`Pilih bahan ${idx + 1}`}
+                              value={row.ingredientId}
+                              onChange={(e) =>
+                                handleChangeIngredientRow(idx, { ingredientId: e.target.value })
+                              }
+                              className="w-full border border-slate-300 rounded-md p-1.5 text-xs bg-white"
+                            >
+                              {availableIngredients.map((opt) => (
+                                <option key={opt.id} value={opt.id}>
+                                  {opt.name} — sisa {opt.remainingQty} {opt.unit} (Rp{" "}
+                                  {opt.costPerUnit.toLocaleString("id-ID")}/{opt.unit})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div className="sm:col-span-3 flex items-center gap-1">
+                            <input
+                              type="number"
+                              step="0.001"
+                              min="0.001"
+                              aria-label={`Jumlah bahan ${idx + 1}`}
+                              value={row.quantityUsed}
+                              onChange={(e) =>
+                                handleChangeIngredientRow(idx, { quantityUsed: e.target.value })
+                              }
+                              className={`w-full border rounded-md p-1.5 text-xs ${
+                                isOver ? "border-rose-500 bg-rose-50" : "border-slate-300 bg-white"
+                              }`}
+                            />
+                            <span className="text-[11px] font-medium text-slate-600 shrink-0">
+                              {ing?.unit || ""}
+                            </span>
+                          </div>
+
+                          <div className="sm:col-span-2 text-right">
+                            <span className="text-xs font-bold text-slate-900">
+                              Rp {lineCost.toLocaleString("id-ID")}
+                            </span>
+                            {isOver && (
+                              <span className="block text-[10px] font-semibold text-rose-700">
+                                Melebihi sisa ({ing?.remainingQty})
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="sm:col-span-1 text-right">
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveIngredientRow(idx)}
+                              className="px-2 py-1 rounded text-[11px] font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer"
+                              aria-label="Hapus baris bahan"
+                            >
+                              Hapus
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    <div className="flex flex-wrap justify-between items-center text-xs pt-1 px-1">
+                      <span className="text-slate-600">
+                        Total HPP Bahan Baku Terpilih ({selectedIngredientsDetail.length} bahan):
+                      </span>
+                      <span className="font-extrabold text-[#143628]">
+                        Rp {selectedIngredientTotalCost.toLocaleString("id-ID")}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-[11px] text-slate-600">
+                Untuk menambah pemakaian bahan stok dapur pada menu yang sudah ada, gunakan tombol{" "}
+                <strong>Pakai ke Menu</strong> pada panel Stok Bahan Pokok.
+              </div>
+            )}
+
             {pricingMode === "BIASA_HITUNG" ? (
               <div className="bg-sky-50/50 border border-sky-200 rounded-xl p-3.5 space-y-3">
                 <div className="text-xs font-bold text-sky-900">
@@ -1770,7 +2100,7 @@ export default function RestoranKeuanganView({
 
             <div className="bg-emerald-50/50 border border-emerald-200 rounded-xl p-3.5 space-y-3">
               <div className="text-xs font-bold text-[#143628]">
-                2. Harga Jual per Menu &amp; Simulasi Pendapatan
+                2. Harga Jual per {yieldUnit === "pcs" ? "Pcs" : yieldUnit === "potong" ? "Potong" : "Menu / Porsi"} &amp; Rekomendasi AI
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1779,7 +2109,7 @@ export default function RestoranKeuanganView({
                     htmlFor={`${baseId}-selling-price`}
                     className="block text-xs font-medium text-slate-700 mb-1"
                   >
-                    Harga Jual per Porsi (Rp) <span className="text-rose-700">*</span>
+                    Harga Jual per {yieldUnit} (Rp / {yieldUnit}) <span className="text-rose-700">*</span>
                   </label>
                   <input
                     id={`${baseId}-selling-price`}
@@ -1794,7 +2124,7 @@ export default function RestoranKeuanganView({
                   {modalPreview.costPerPortion > 0 && (
                     <div className="text-[11px] text-slate-600 mt-1 flex flex-wrap items-center gap-1.5">
                       <span>
-                        Modal/porsi ≈ <strong>Rp {modalPreview.costPerPortion.toLocaleString("id-ID")}</strong>. Saran:{" "}
+                        HPP/{yieldUnit} ≈ <strong>Rp {modalPreview.costPerPortion.toLocaleString("id-ID")}</strong>. Saran:{" "}
                         <strong>Rp {modalPreview.recommendedSellingPrice.toLocaleString("id-ID")}</strong>
                       </span>
                       <button
@@ -1814,7 +2144,7 @@ export default function RestoranKeuanganView({
                       htmlFor={`${baseId}-menu-stock`}
                       className="block text-xs font-medium text-slate-700 mb-1"
                     >
-                      Stok Porsi Tersedia
+                      Stok Tersedia ({yieldUnit})
                     </label>
                     <input
                       id={`${baseId}-menu-stock`}
@@ -1832,7 +2162,7 @@ export default function RestoranKeuanganView({
                         htmlFor={`${baseId}-initial-sold`}
                         className="block text-xs font-medium text-slate-700 mb-1"
                       >
-                        Sudah Terjual Berapa Porsi?
+                        Sudah Terjual Berapa {yieldUnit}?
                       </label>
                       <input
                         id={`${baseId}-initial-sold`}
@@ -1845,14 +2175,41 @@ export default function RestoranKeuanganView({
                     </div>
                   ) : (
                     <div className="flex flex-col justify-center bg-white/80 rounded-lg p-2.5 border border-emerald-200">
-                      <span className="text-[11px] text-slate-600">Porsi Terjual Saat Ini</span>
+                      <span className="text-[11px] text-slate-600">Terjual Saat Ini</span>
                       <span className="text-sm font-bold text-slate-900">
-                        {editingMenu.soldCount} porsi
+                        {editingMenu.soldCount} {yieldUnit}
                       </span>
                     </div>
                   )}
                 </div>
               </div>
+
+              {/* Asisten AI Google Gemini untuk Rekomendasi Harga Jual per Pcs/Potong & per Menu */}
+              <AiPricingAdvisorBox
+                menuName={menuName}
+                category={menuCategory}
+                yieldUnit={yieldUnit}
+                portionProduced={modalPreview.portionsInput}
+                ingredients={selectedIngredientsDetail.map((item) => ({
+                  name: item.name,
+                  quantityUsed: item.quantityUsed,
+                  unit: item.unit,
+                  unitCost: item.unitCost,
+                  totalCost: item.totalCost,
+                }))}
+                extraCost={Math.max(0, modalPreview.expenseInput - selectedIngredientTotalCost)}
+                totalBatchHpp={modalPreview.expenseInput}
+                hppPerUnit={modalPreview.costPerPortion}
+                onSelectPrice={(price, labelInfo) => {
+                  setSellingPrice(String(price));
+                  if (labelInfo) {
+                    notify({
+                      type: "success",
+                      text: `Harga jual diisi Rp ${price.toLocaleString("id-ID")} dari rekomendasi AI (${labelInfo}).`,
+                    });
+                  }
+                }}
+              />
 
               <div className="bg-white rounded-lg border border-emerald-200 p-3 grid grid-cols-2 gap-2 text-xs">
                 <div>

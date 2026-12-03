@@ -327,6 +327,14 @@ export default function PesananRestoranClient({
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-slate-900 text-sm">#{ord.orderNumber}</span>
                       {getStatusBadge(ord.status)}
+                      {isCompleted && (
+                        <Link
+                          href="/restoran/keuangan"
+                          className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-[#143628] border border-emerald-200 hover:bg-emerald-100 transition"
+                        >
+                          Bahan masuk stok dapur → Kelola Menu &amp; HPP
+                        </Link>
+                      )}
                     </div>
                     <span className="text-xs text-slate-400">
                       Dibuat: {new Date(ord.createdAt).toLocaleString("id-ID")}

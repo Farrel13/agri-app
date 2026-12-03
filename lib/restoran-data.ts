@@ -9,6 +9,8 @@ import type {
   RestaurantBalanceSummary,
   RestaurantExpenseItem,
   RestaurantHubOrderItem,
+  RestaurantIngredientItem,
+  RestaurantMenuIngredientUsageItem,
   RestaurantMenuItem,
   RestaurantMenuSaleItem,
   RestaurantSelfConsumptionItem,
@@ -22,11 +24,54 @@ export interface RestoranFinancialPayload {
   balanceSummary: RestaurantBalanceSummary;
   hubOrders: RestaurantHubOrderItem[];
   expenses: RestaurantExpenseItem[];
+  ingredients: RestaurantIngredientItem[];
+  menuIngredientUsages: RestaurantMenuIngredientUsageItem[];
+}
+
+/**
+ * Menyinkronkan item pesanan bahan baku yang sudah diterima (status SELESAI)
+ * ke stok bahan pokok dapur restoran (idempoten per orderItemId).
+ */
+export async function syncCompletedOrdersToIngredients(userId: string): Promise<void> {
+  const unlinkedItems = await prisma.orderItem.findMany({
+    where: {
+      restaurantIngredient: null,
+      order: {
+        buyerId: userId,
+        status: "SELESAI",
+      },
+    },
+    include: {
+      product: { select: { id: true, name: true, unit: true } },
+      order: { select: { orderNumber: true, receivedAt: true, createdAt: true } },
+    },
+  });
+
+  if (unlinkedItems.length === 0) return;
+
+  await prisma.restaurantIngredient.createMany({
+    data: unlinkedItems.map((item) => ({
+      userId,
+      productId: item.productId,
+      orderItemId: item.id,
+      name: item.product?.name || "Bahan Pokok",
+      unit: item.product?.unit || "kg",
+      purchasedQty: item.quantity,
+      remainingQty: item.quantity,
+      costPerUnit: item.pricePerUnit,
+      totalCost: item.subtotal,
+      orderNumber: item.order.orderNumber,
+      purchasedAt: item.order.receivedAt || item.order.createdAt,
+    })),
+    skipDuplicates: true,
+  });
 }
 
 export async function getRestoranFinancialData(
   userId: string
 ): Promise<RestoranFinancialPayload> {
+  await syncCompletedOrdersToIngredients(userId);
+
   const [
     rawMenus,
     rawMenuSales,
@@ -35,6 +80,8 @@ export async function getRestoranFinancialData(
     balanceSummary,
     rawOrders,
     rawExpenses,
+    rawIngredients,
+    rawMenuIngredients,
   ] = await Promise.all([
       prisma.restaurantMenu.findMany({
         where: { userId },
@@ -108,6 +155,18 @@ export async function getRestoranFinancialData(
         where: { userId },
         orderBy: { date: "desc" },
       }),
+      prisma.restaurantIngredient.findMany({
+        where: { userId },
+        orderBy: [{ remainingQty: "desc" }, { purchasedAt: "desc" }],
+      }),
+      prisma.restaurantMenuIngredient.findMany({
+        where: { userId },
+        include: {
+          menu: { select: { name: true } },
+          ingredient: { select: { name: true } },
+        },
+        orderBy: { usedAt: "desc" },
+      }),
     ]);
 
   const menus: RestaurantMenuItem[] = rawMenus.map((m) => ({
@@ -118,6 +177,7 @@ export async function getRestoranFinancialData(
     expenseAmount: m.expenseAmount,
     expenseDetails: (m.expenseDetails as MenuExpenseDetails | null) ?? null,
     portionProduced: m.portionProduced,
+    yieldUnit: m.yieldUnit || "porsi",
     sellingPrice: m.sellingPrice,
     stock: m.stock,
     soldCount: m.soldCount,
@@ -209,6 +269,33 @@ export async function getRestoranFinancialData(
     date: e.date.toISOString(),
   }));
 
+  const ingredients: RestaurantIngredientItem[] = rawIngredients.map((ing) => ({
+    id: ing.id,
+    name: ing.name,
+    unit: ing.unit,
+    purchasedQty: ing.purchasedQty,
+    remainingQty: ing.remainingQty,
+    costPerUnit: ing.costPerUnit,
+    totalCost: ing.totalCost,
+    orderNumber: ing.orderNumber,
+    purchasedAt: ing.purchasedAt.toISOString(),
+    productId: ing.productId,
+  }));
+
+  const menuIngredientUsages: RestaurantMenuIngredientUsageItem[] = rawMenuIngredients.map((u) => ({
+    id: u.id,
+    menuId: u.menuId,
+    menuName: u.menu?.name || "Menu",
+    ingredientId: u.ingredientId,
+    ingredientName: u.ingredient?.name || "Bahan",
+    quantityUsed: u.quantityUsed,
+    unit: u.unit,
+    unitCost: u.unitCost,
+    totalCost: u.totalCost,
+    notes: u.notes,
+    usedAt: u.usedAt.toISOString(),
+  }));
+
   return {
     menus,
     menuSales,
@@ -217,6 +304,8 @@ export async function getRestoranFinancialData(
     balanceSummary,
     hubOrders,
     expenses,
+    ingredients,
+    menuIngredientUsages,
   };
 }
 
@@ -273,6 +362,7 @@ export async function getPublicRestaurantMenuByUsername(username: string): Promi
           id: true,
           name: true,
           category: true,
+          yieldUnit: true,
           sellingPrice: true,
           stock: true,
           soldCount: true,
@@ -299,6 +389,7 @@ export async function getPublicRestaurantMenuByUsername(username: string): Promi
       id: m.id,
       name: m.name,
       category: m.category,
+      yieldUnit: m.yieldUnit || "porsi",
       sellingPrice: m.sellingPrice,
       stock: m.stock,
       soldCount: m.soldCount,

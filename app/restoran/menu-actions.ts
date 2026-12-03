@@ -9,11 +9,16 @@ import { logServerEvent } from "@/lib/system-logger";
 import { sanitizePlainText } from "@/lib/security-validators";
 import { notifyMenuOutOfStock } from "@/lib/menu-order-security";
 import { lockAndGetRestaurantBalance } from "@/lib/restaurant-balance";
-import type { MenuExpenseDetails, MenuPricingModeType } from "@/lib/restaurant-finance";
+import type {
+  MenuExpenseDetails,
+  MenuIngredientInput,
+  MenuPricingModeType,
+} from "@/lib/restaurant-finance";
 import type { Prisma } from "@prisma/client";
 
 const ALLOWED_MENU_CATEGORIES = ["MAKANAN", "MINUMAN", "CAMILAN", "PAKET", "LAINNYA"];
 const ALLOWED_PRICING_MODES: MenuPricingModeType[] = ["BIASA_HITUNG", "BELUM_BIASA"];
+const ALLOWED_YIELD_UNITS = ["porsi", "pcs", "potong"];
 
 export interface RestaurantMenuInput {
   name: string;
@@ -22,10 +27,12 @@ export interface RestaurantMenuInput {
   expenseAmount: number;
   expenseDetails?: MenuExpenseDetails | null;
   portionProduced?: number;
+  yieldUnit?: string;
   sellingPrice: number;
   stock?: number;
   initialSoldCount?: number;
   notes?: string;
+  usedIngredients?: MenuIngredientInput[];
 }
 
 function sanitizeExpenseDetails(
@@ -83,13 +90,29 @@ export async function createRestaurantMenuAction(input: RestaurantMenuInput) {
     const expenseAmount = Math.floor(Number(input.expenseAmount));
     const sellingPrice = Math.floor(Number(input.sellingPrice));
     const portionProduced = Math.max(1, Math.floor(Number(input.portionProduced) || 1));
+    const rawYieldUnit = (input.yieldUnit || "porsi").trim().toLowerCase();
+    const yieldUnit = ALLOWED_YIELD_UNITS.includes(rawYieldUnit) ? rawYieldUnit : "porsi";
     const rawStock =
       input.stock !== undefined && input.stock !== null && !isNaN(Number(input.stock))
         ? Math.floor(Number(input.stock))
-        : Math.max(10, portionProduced);
+        : portionProduced;
     const stock = Math.min(Math.max(0, rawStock), 100_000);
     const initialSoldCount = Math.max(0, Math.floor(Number(input.initialSoldCount) || 0));
     const notes = sanitizePlainText(input.notes, 250) || null;
+
+    // Agregasi bahan pokok yang dipakai dari stok yang sudah dibeli
+    const mergedIngredients = new Map<string, number>();
+    if (Array.isArray(input.usedIngredients)) {
+      for (const item of input.usedIngredients) {
+        const ingId = (item?.ingredientId || "").trim();
+        const qty = Math.round((Number(item?.quantityUsed) || 0) * 1000) / 1000;
+        if (!ingId || !Number.isFinite(qty) || qty <= 0 || qty > 100_000) continue;
+        mergedIngredients.set(
+          ingId,
+          Math.round(((mergedIngredients.get(ingId) || 0) + qty) * 1000) / 1000
+        );
+      }
+    }
 
     if (!name) {
       return { success: false, message: "Nama menu wajib diisi." };
@@ -116,14 +139,63 @@ export async function createRestaurantMenuAction(input: RestaurantMenuInput) {
     const expenseDetailsJson = sanitizeExpenseDetails(input.expenseDetails);
 
     const createdMenu = await prisma.$transaction(async (tx) => {
+      let ingredientCostSum = 0;
+      const usageRows: Array<{
+        ingredientId: string;
+        quantityUsed: number;
+        unit: string;
+        unitCost: number;
+        totalCost: number;
+      }> = [];
+
+      if (mergedIngredients.size > 0) {
+        await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${session.user.id} FOR UPDATE`;
+        const ingIds = Array.from(mergedIngredients.keys());
+        const dbIngredients = await tx.restaurantIngredient.findMany({
+          where: { id: { in: ingIds }, userId: session.user.id },
+        });
+        if (dbIngredients.length !== ingIds.length) {
+          throw new Error("INGREDIENT_NOT_FOUND");
+        }
+        const ingMap = new Map(dbIngredients.map((i) => [i.id, i]));
+
+        for (const [ingId, qtyUsed] of mergedIngredients.entries()) {
+          const ing = ingMap.get(ingId)!;
+          if (ing.remainingQty + 1e-6 < qtyUsed) {
+            throw new Error(`BAHAN_TIDAK_CUKUP:${ing.name}:${ing.remainingQty}:${ing.unit}`);
+          }
+          const nextRemaining = Math.max(
+            0,
+            Math.round((ing.remainingQty - qtyUsed) * 1000) / 1000
+          );
+          await tx.restaurantIngredient.update({
+            where: { id: ing.id },
+            data: { remainingQty: nextRemaining },
+          });
+
+          const totalCost = Math.round(qtyUsed * ing.costPerUnit);
+          ingredientCostSum += totalCost;
+          usageRows.push({
+            ingredientId: ing.id,
+            quantityUsed: qtyUsed,
+            unit: ing.unit,
+            unitCost: ing.costPerUnit,
+            totalCost,
+          });
+        }
+      }
+
+      const finalExpenseAmount = Math.max(expenseAmount, ingredientCostSum);
+
       const menu = await tx.restaurantMenu.create({
         data: {
           name,
           category,
           pricingMode,
-          expenseAmount,
+          expenseAmount: finalExpenseAmount,
           expenseDetails: expenseDetailsJson,
           portionProduced,
+          yieldUnit,
           sellingPrice,
           stock,
           soldCount: initialSoldCount,
@@ -131,6 +203,21 @@ export async function createRestaurantMenuAction(input: RestaurantMenuInput) {
           userId: session.user.id,
         },
       });
+
+      if (usageRows.length > 0) {
+        await tx.restaurantMenuIngredient.createMany({
+          data: usageRows.map((u) => ({
+            menuId: menu.id,
+            userId: session.user.id,
+            ingredientId: u.ingredientId,
+            quantityUsed: u.quantityUsed,
+            unit: u.unit,
+            unitCost: u.unitCost,
+            totalCost: u.totalCost,
+            notes: `Pemakaian awal bahan pokok untuk menu "${name}"`,
+          })),
+        });
+      }
 
       if (stock <= 0) {
         await notifyMenuOutOfStock(tx, {
@@ -161,19 +248,37 @@ export async function createRestaurantMenuAction(input: RestaurantMenuInput) {
     logServerEvent({
       severity: "INFO",
       action: "RESTAURANT_CREATE_MENU",
-      message: `Restoran '${session.user.username}' menambah menu '${name}' (Mode: ${pricingMode}, Pengeluaran: Rp ${expenseAmount.toLocaleString("id-ID")}, Harga Jual: Rp ${sellingPrice.toLocaleString("id-ID")})`,
+      message: `Restoran '${session.user.username}' menambah menu '${name}' (Mode: ${pricingMode}, Pengeluaran: Rp ${createdMenu.expenseAmount.toLocaleString("id-ID")}, Harga Jual: Rp ${sellingPrice.toLocaleString("id-ID")}/${yieldUnit})`,
       userId: session.user.id,
       endpoint: "ServerAction:createRestaurantMenuAction",
-      metadata: { menuId: createdMenu.id, pricingMode, expenseAmount, sellingPrice },
+      metadata: {
+        menuId: createdMenu.id,
+        pricingMode,
+        expenseAmount: createdMenu.expenseAmount,
+        sellingPrice,
+        yieldUnit,
+      },
     }).catch(() => {});
 
     revalidateRestaurantPaths(session.user.username);
 
     return {
       success: true,
-      message: `Menu "${name}" dan hitungannya berhasil disimpan!`,
+      message: `Menu "${name}" (${portionProduced} ${yieldUnit}) berhasil disimpan & tampil di halaman menu!`,
     };
   } catch (error) {
+    if (error instanceof Error) {
+      if (error.message === "INGREDIENT_NOT_FOUND") {
+        return { success: false, message: "Sebagian bahan pokok tidak ditemukan di stok Anda." };
+      }
+      if (error.message.startsWith("BAHAN_TIDAK_CUKUP:")) {
+        const [, ingName, rem, unit] = error.message.split(":");
+        return {
+          success: false,
+          message: `Stok bahan "${ingName}" tidak mencukupi (tersisa ${rem} ${unit}).`,
+        };
+      }
+    }
     console.error("Gagal menambah menu restoran:", error);
     return {
       success: false,
@@ -220,6 +325,8 @@ export async function updateRestaurantMenuAction(
     const expenseAmount = Math.floor(Number(input.expenseAmount));
     const sellingPrice = Math.floor(Number(input.sellingPrice));
     const portionProduced = Math.max(1, Math.floor(Number(input.portionProduced) || 1));
+    const rawYieldUnit = (input.yieldUnit || existing.yieldUnit || "porsi").trim().toLowerCase();
+    const yieldUnit = ALLOWED_YIELD_UNITS.includes(rawYieldUnit) ? rawYieldUnit : existing.yieldUnit;
     const stock =
       input.stock !== undefined && input.stock !== null && !isNaN(Number(input.stock))
         ? Math.min(Math.max(0, Math.floor(Number(input.stock))), 100_000)
@@ -254,6 +361,7 @@ export async function updateRestaurantMenuAction(
           expenseAmount,
           expenseDetails: expenseDetailsJson,
           portionProduced,
+          yieldUnit,
           sellingPrice,
           stock,
           notes,
@@ -698,5 +806,255 @@ export async function deleteSelfConsumptionAction(consumptionId: string) {
       success: false,
       message: "Terjadi kesalahan saat menghapus catatan konsumsi sendiri.",
     };
+  }
+}
+
+export async function addIngredientUsageToMenuAction(input: {
+  menuId: string;
+  ingredientId: string;
+  quantityUsed: number;
+  addedStock?: number;
+  notes?: string;
+}) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session || session.user.role !== "RESTAURANT") {
+      return { success: false, message: "Akses tidak diizinkan." };
+    }
+
+    const rateCheck = await checkServerActionRateLimit(
+      "add_menu_ingredient_usage",
+      session.user.id,
+      30,
+      60 * 1000
+    );
+    if (!rateCheck.allowed) {
+      return { success: false, message: rateCheck.message };
+    }
+
+    const quantityUsed = Math.round((Number(input.quantityUsed) || 0) * 1000) / 1000;
+    if (!Number.isFinite(quantityUsed) || quantityUsed <= 0 || quantityUsed > 100_000) {
+      return {
+        success: false,
+        message: "Jumlah pemakaian bahan pokok harus lebih dari 0.",
+      };
+    }
+
+    const addedStock = Math.max(0, Math.min(100_000, Math.floor(Number(input.addedStock) || 0)));
+    const notes = sanitizePlainText(input.notes, 200) || null;
+
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${session.user.id} FOR UPDATE`;
+
+      const [menu, ing] = await Promise.all([
+        tx.restaurantMenu.findUnique({ where: { id: input.menuId } }),
+        tx.restaurantIngredient.findUnique({ where: { id: input.ingredientId } }),
+      ]);
+
+      if (!menu || menu.userId !== session.user.id) {
+        throw new Error("MENU_NOT_FOUND");
+      }
+      if (!ing || ing.userId !== session.user.id) {
+        throw new Error("INGREDIENT_NOT_FOUND");
+      }
+      if (ing.remainingQty + 1e-6 < quantityUsed) {
+        throw new Error(`BAHAN_TIDAK_CUKUP:${ing.name}:${ing.remainingQty}:${ing.unit}`);
+      }
+
+      const nextRemaining = Math.max(
+        0,
+        Math.round((ing.remainingQty - quantityUsed) * 1000) / 1000
+      );
+      const totalCost = Math.round(quantityUsed * ing.costPerUnit);
+
+      await tx.restaurantIngredient.update({
+        where: { id: ing.id },
+        data: { remainingQty: nextRemaining },
+      });
+
+      await tx.restaurantMenuIngredient.create({
+        data: {
+          menuId: menu.id,
+          ingredientId: ing.id,
+          userId: session.user.id,
+          quantityUsed,
+          unit: ing.unit,
+          unitCost: ing.costPerUnit,
+          totalCost,
+          notes: notes || `Pemakaian bahan untuk menu "${menu.name}"`,
+        },
+      });
+
+      await tx.restaurantMenu.update({
+        where: { id: menu.id },
+        data: {
+          expenseAmount: { increment: totalCost },
+          ...(addedStock > 0
+            ? {
+                stock: { increment: addedStock },
+                portionProduced: { increment: addedStock },
+              }
+            : {}),
+        },
+      });
+
+      return {
+        menuName: menu.name,
+        ingName: ing.name,
+        unit: ing.unit,
+        totalCost,
+        nextRemaining,
+      };
+    });
+
+    revalidateRestaurantPaths(session.user.username);
+
+    return {
+      success: true,
+      message: `Pemakaian ${quantityUsed} ${result.unit} "${result.ingName}" (+HPP Rp ${result.totalCost.toLocaleString("id-ID")}) dicatat ke "${result.menuName}"! Sisa stok bahan: ${result.nextRemaining} ${result.unit}.`,
+    };
+  } catch (error) {
+    if (error instanceof Error) {
+      if (error.message === "MENU_NOT_FOUND") {
+        return { success: false, message: "Menu tidak ditemukan." };
+      }
+      if (error.message === "INGREDIENT_NOT_FOUND") {
+        return { success: false, message: "Stok bahan pokok tidak ditemukan." };
+      }
+      if (error.message.startsWith("BAHAN_TIDAK_CUKUP:")) {
+        const [, ingName, rem, unit] = error.message.split(":");
+        return {
+          success: false,
+          message: `Stok bahan "${ingName}" tidak mencukupi (tersisa ${rem} ${unit}).`,
+        };
+      }
+    }
+    console.error("Gagal mencatat pemakaian bahan:", error);
+    return { success: false, message: "Terjadi kesalahan saat mencatat pemakaian bahan." };
+  }
+}
+
+export async function deleteMenuIngredientUsageAction(usageId: string) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session || session.user.role !== "RESTAURANT") {
+      return { success: false, message: "Akses tidak diizinkan." };
+    }
+
+    const rateCheck = await checkServerActionRateLimit(
+      "delete_menu_ingredient_usage",
+      session.user.id,
+      20,
+      60 * 1000
+    );
+    if (!rateCheck.allowed) {
+      return { success: false, message: rateCheck.message };
+    }
+
+    const usage = await prisma.restaurantMenuIngredient.findUnique({
+      where: { id: usageId },
+      include: {
+        menu: { select: { id: true, name: true, expenseAmount: true } },
+        ingredient: { select: { id: true, name: true, remainingQty: true } },
+      },
+    });
+
+    if (!usage || usage.userId !== session.user.id) {
+      return { success: false, message: "Catatan pemakaian bahan tidak ditemukan." };
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${session.user.id} FOR UPDATE`;
+
+      await tx.restaurantMenuIngredient.delete({ where: { id: usageId } });
+
+      if (usage.ingredient) {
+        const restored = Math.round((usage.ingredient.remainingQty + usage.quantityUsed) * 1000) / 1000;
+        await tx.restaurantIngredient.update({
+          where: { id: usage.ingredientId },
+          data: { remainingQty: restored },
+        });
+      }
+
+      if (usage.menu) {
+        await tx.restaurantMenu.update({
+          where: { id: usage.menuId },
+          data: {
+            expenseAmount: Math.max(0, usage.menu.expenseAmount - usage.totalCost),
+          },
+        });
+      }
+    });
+
+    revalidateRestaurantPaths(session.user.username);
+
+    return {
+      success: true,
+      message: `Pemakaian "${usage.ingredient?.name || "bahan"}" dihapus — stok bahan dikembalikan & HPP menu disesuaikan.`,
+    };
+  } catch (error) {
+    console.error("Gagal menghapus pemakaian bahan:", error);
+    return { success: false, message: "Terjadi kesalahan saat menghapus catatan pemakaian bahan." };
+  }
+}
+
+export async function addManualIngredientAction(input: {
+  name: string;
+  unit: string;
+  purchasedQty: number;
+  costPerUnit: number;
+}) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session || session.user.role !== "RESTAURANT") {
+      return { success: false, message: "Akses tidak diizinkan." };
+    }
+
+    const rateCheck = await checkServerActionRateLimit(
+      "add_manual_ingredient",
+      session.user.id,
+      20,
+      60 * 1000
+    );
+    if (!rateCheck.allowed) {
+      return { success: false, message: rateCheck.message };
+    }
+
+    const name = sanitizePlainText(input.name, 100);
+    const unit = sanitizePlainText(input.unit, 20) || "kg";
+    const purchasedQty = Math.round((Number(input.purchasedQty) || 0) * 1000) / 1000;
+    const costPerUnit = Math.floor(Number(input.costPerUnit));
+
+    if (!name || !Number.isFinite(purchasedQty) || purchasedQty <= 0 || purchasedQty > 100_000) {
+      return { success: false, message: "Nama bahan dan jumlah stok (> 0) wajib diisi." };
+    }
+    if (isNaN(costPerUnit) || costPerUnit < 0 || costPerUnit > 100_000_000) {
+      return { success: false, message: "Harga beli per satuan tidak valid." };
+    }
+
+    const totalCost = Math.round(purchasedQty * costPerUnit);
+
+    await prisma.restaurantIngredient.create({
+      data: {
+        name,
+        unit,
+        purchasedQty,
+        remainingQty: purchasedQty,
+        costPerUnit,
+        totalCost,
+        orderNumber: "INPUT-MANUAL",
+        userId: session.user.id,
+      },
+    });
+
+    revalidateRestaurantPaths(session.user.username);
+
+    return {
+      success: true,
+      message: `Stok bahan "${name}" (${purchasedQty} ${unit} @ Rp ${costPerUnit.toLocaleString("id-ID")}) berhasil ditambahkan!`,
+    };
+  } catch (error) {
+    console.error("Gagal menambah bahan pokok:", error);
+    return { success: false, message: "Terjadi kesalahan saat menyimpan bahan pokok." };
   }
 }

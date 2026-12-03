@@ -14,6 +14,7 @@ export interface PublicRestaurantMenuItem {
   id: string;
   name: string;
   category: string;
+  yieldUnit?: string;
   sellingPrice: number;
   stock: number;
   soldCount: number;
@@ -36,12 +37,46 @@ export interface RestaurantMenuItem {
   expenseAmount: number;
   expenseDetails?: MenuExpenseDetails | null;
   portionProduced: number;
+  yieldUnit: string;
   sellingPrice: number;
   stock: number;
   soldCount: number;
   notes: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface RestaurantIngredientItem {
+  id: string;
+  name: string;
+  unit: string;
+  purchasedQty: number;
+  remainingQty: number;
+  costPerUnit: number;
+  totalCost: number;
+  orderNumber: string | null;
+  purchasedAt: string;
+  productId: string | null;
+}
+
+export interface RestaurantMenuIngredientUsageItem {
+  id: string;
+  menuId: string;
+  menuName: string;
+  ingredientId: string;
+  ingredientName: string;
+  quantityUsed: number;
+  unit: string;
+  unitCost: number;
+  totalCost: number;
+  notes: string | null;
+  usedAt: string;
+}
+
+export interface MenuIngredientInput {
+  ingredientId: string;
+  quantityUsed: number;
+  notes?: string;
 }
 
 export interface BuyerMenuOrderLineItem {

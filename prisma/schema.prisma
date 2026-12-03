@@ -108,6 +108,8 @@ model User {
   restaurantMenus            RestaurantMenu[]
   restaurantMenuSales        RestaurantMenuSale[]
   restaurantSelfConsumptions RestaurantSelfConsumption[]
+  restaurantIngredients      RestaurantIngredient[]
+  restaurantMenuIngredients  RestaurantMenuIngredient[]
   menuOrdersAsBuyer          MenuOrder[]                 @relation("BuyerMenuOrders")
   menuOrdersAsResto          MenuOrder[]                 @relation("RestaurantMenuOrders")
 
@@ -151,6 +153,9 @@ model Product {
 
   // Relasi ke Catatan Pengeluaran khusus panen ini
   expenses       Expense[]
+
+  // Relasi ke Stok Bahan Pokok Restoran yang dibeli
+  restaurantIngredients RestaurantIngredient[]
 }
 
 // ==========================================
@@ -215,6 +220,9 @@ model OrderItem {
   // Relasi ke Produk
   productId      String
   product        Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  // Relasi ke Stok Bahan Pokok Restoran (saat pesanan SELESAI)
+  restaurantIngredient RestaurantIngredient?
 
   createdAt      DateTime @default(now())
 }
@@ -390,8 +398,9 @@ model RestaurantMenu {
   pricingMode     MenuPricingMode @default(BELUM_BIASA)
   expenseAmount   Int             // Total pengeluaran per menu (Rp)
   expenseDetails  Json?           // Rincian opsional: { mainIngredientCost, spiceCost, gasOilCost, packagingCost, laborOtherCost, targetMarginPercent }
-  portionProduced Int             @default(1) // Estimasi porsi yang dihasilkan dari pengeluaran tersebut
-  sellingPrice    Int             // Harga jual per menu (per porsi untuk pembeli, Rp)
+  portionProduced Int             @default(1) // Estimasi porsi / pcs / potong yang dihasilkan dari pengeluaran tersebut
+  yieldUnit       String          @default("porsi") // "porsi", "pcs", "potong"
+  sellingPrice    Int             // Harga jual per menu (per porsi/pcs/potong untuk pembeli, Rp)
   stock           Int             @default(10) // Stok porsi tersedia untuk dijual di etalase
   soldCount       Int             @default(0) // Total porsi terjual
   notes           String?
@@ -401,6 +410,7 @@ model RestaurantMenu {
 
   sales            RestaurantMenuSale[]
   selfConsumptions RestaurantSelfConsumption[]
+  ingredients      RestaurantMenuIngredient[]
   orderItems       MenuOrderItem[]
 
   createdAt       DateTime        @default(now())
@@ -494,4 +504,61 @@ model MenuOrderItem {
 
   @@index([menuOrderId])
   @@index([menuId])
+}
+
+// ==========================================
+// 13. STOK BAHAN POKOK RESTORAN & PEMAKAIAN HPP MENU
+// ==========================================
+model RestaurantIngredient {
+  id           String   @id @default(cuid())
+  name         String
+  unit         String   // kg, ikat, liter, sak, gram
+  purchasedQty Float    // Jumlah total yang dibeli restoran
+  remainingQty Float    // Sisa stok yang belum terpakai untuk menu
+  costPerUnit  Int      // Harga beli per unit (Rp)
+  totalCost    Int      // Total modal pembelian batch (Rp)
+  orderNumber  String?
+  purchasedAt  DateTime @default(now())
+
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  productId    String?
+  product      Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  orderItemId  String?    @unique
+  orderItem    OrderItem? @relation(fields: [orderItemId], references: [id], onDelete: SetNull)
+
+  usages       RestaurantMenuIngredient[]
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+  @@index([productId])
+}
+
+model RestaurantMenuIngredient {
+  id           String   @id @default(cuid())
+  quantityUsed Float    // Jumlah bahan pokok yang dipakai (mengurangi remainingQty)
+  unit         String
+  unitCost     Int      // Snapshot costPerUnit saat dipakai (Rp)
+  totalCost    Int      // Math.round(quantityUsed * unitCost) -> Acuan HPP
+  notes        String?
+  usedAt       DateTime @default(now())
+
+  menuId       String
+  menu         RestaurantMenu @relation(fields: [menuId], references: [id], onDelete: Cascade)
+
+  ingredientId String
+  ingredient   RestaurantIngredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+
+  userId       String
+  user         User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt    DateTime @default(now())
+
+  @@index([menuId])
+  @@index([ingredientId])
+  @@index([userId])
 }

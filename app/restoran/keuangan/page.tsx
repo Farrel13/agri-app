@@ -54,6 +54,8 @@ export default async function RestoranKeuanganPage() {
           balanceSummary={financialData.balanceSummary}
           hubOrders={financialData.hubOrders}
           expenses={financialData.expenses}
+          ingredients={financialData.ingredients}
+          menuIngredientUsages={financialData.menuIngredientUsages}
         />
       </div>
     </div>

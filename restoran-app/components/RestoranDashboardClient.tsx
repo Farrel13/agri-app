@@ -323,6 +323,8 @@ export default function RestoranDashboardClient({
             balanceSummary={financialData.balanceSummary}
             hubOrders={financialData.hubOrders}
             expenses={financialData.expenses}
+            ingredients={financialData.ingredients}
+            menuIngredientUsages={financialData.menuIngredientUsages}
             onNotify={setMessage}
           />
         ) : (
@@ -577,7 +579,9 @@ export default function RestoranDashboardClient({
                               <span className="text-lg font-extrabold text-[#143628]">
                                 Rp {menu.sellingPrice.toLocaleString("id-ID")}
                               </span>
-                              <span className="text-xs font-medium text-gray-500">/ porsi</span>
+                              <span className="text-xs font-medium text-gray-500">
+                                / {menu.yieldUnit || "porsi"}
+                              </span>
                             </div>
 
                             {/* Insight Modal & Margin Khusus Pemilik Restoran */}

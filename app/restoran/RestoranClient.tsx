@@ -370,6 +370,8 @@ export default function RestoranClient({
             balanceSummary={financialData.balanceSummary}
             hubOrders={financialData.hubOrders}
             expenses={financialData.expenses}
+            ingredients={financialData.ingredients}
+            menuIngredientUsages={financialData.menuIngredientUsages}
             onNotify={setMessage}
           />
         ) : (

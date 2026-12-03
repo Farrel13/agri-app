@@ -6,6 +6,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { revalidatePath } from "next/cache";
 import { validateImageBuffer } from "@/lib/file-validator";
 import { checkServerActionRateLimit } from "@/lib/rate-limit";
+import { syncCompletedOrdersToIngredients } from "@/lib/restoran-data";
 
 // Restoran mengonfirmasi barang diterima & upload foto bukti penerimaan (berlaku 24 jam)
 export async function completeOrderAction(formData: FormData) {
@@ -83,9 +84,17 @@ export async function completeOrderAction(formData: FormData) {
       },
     });
 
+    await syncCompletedOrdersToIngredients(session.user.id);
+
+    revalidatePath("/restoran");
+    revalidatePath("/restoran/keuangan");
     revalidatePath("/restoran/pesanan");
     revalidatePath("/hub/pesanan");
-    return { success: true, message: "Penerimaan barang berhasil dikonfirmasi! Pesanan Selesai." };
+    return {
+      success: true,
+      message:
+        "Penerimaan barang berhasil dikonfirmasi! Bahan baku otomatis masuk ke Stok Bahan Pokok Restoran.",
+    };
   } catch (error) {
     console.error("Gagal menyelesaikan pesanan:", error);
     return { success: false, message: "Gagal memproses penyelesaian pesanan." };

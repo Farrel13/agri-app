@@ -156,6 +156,7 @@ export default function PublicMenuClient({
         id: publicMenu.id,
         name: publicMenu.name,
         category: publicMenu.category,
+        yieldUnit: publicMenu.yieldUnit || "porsi",
         pricingMode: "BELUM_BIASA",
         expenseAmount: 0,
         expenseDetails: null,
@@ -740,15 +741,15 @@ export default function PublicMenuClient({
                           <div className="flex items-center gap-1">
                             {menu.stock <= 0 ? (
                               <span className="text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full">
-                                Habis ({menu.stock} porsi)
+                                Habis ({menu.stock} {menu.yieldUnit || "porsi"})
                               </span>
                             ) : menu.stock <= 5 ? (
                               <span className="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">
-                                Sisa {menu.stock} porsi
+                                Sisa {menu.stock} {menu.yieldUnit || "porsi"}
                               </span>
                             ) : (
                               <span className="text-[10px] font-semibold bg-emerald-50 text-[#143628] border border-emerald-200 px-2 py-0.5 rounded-full">
-                                Stok: {menu.stock} porsi
+                                Stok: {menu.stock} {menu.yieldUnit || "porsi"}
                               </span>
                             )}
                             {menu.soldCount > 0 && (
@@ -777,7 +778,9 @@ export default function PublicMenuClient({
                           <span className="text-lg font-extrabold text-emerald-700">
                             Rp {menu.sellingPrice.toLocaleString("id-ID")}
                           </span>
-                          <span className="text-xs font-medium text-slate-600">/ porsi</span>
+                          <span className="text-xs font-medium text-slate-600">
+                            / {menu.yieldUnit || "porsi"}
+                          </span>
                         </div>
                       </div>
 
