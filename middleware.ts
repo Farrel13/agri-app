@@ -7,7 +7,7 @@ import {
   sanitizeCallbackUrl,
 } from "@/lib/security-validators";
 
-// Helper untuk menyusun CSP Header ketat berbasis nonce per-request (Bebas unsafe-inline untuk OWASP ZAP)
+// Helper untuk menyusun CSP Header ketat berbasis nonce per-request (Bebas wildcard & unsafe-inline untuk OWASP ZAP)
 const getCspValue = (nonce: string, isHttps: boolean, isDev: boolean) => {
   const scriptSrc = isDev
     ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'unsafe-eval'`
@@ -16,7 +16,7 @@ const getCspValue = (nonce: string, isHttps: boolean, isDev: boolean) => {
     ? `style-src 'self' 'unsafe-inline'`
     : `style-src 'self' 'nonce-${nonce}'`;
   const upgradeDirective = isHttps ? " upgrade-insecure-requests;" : "";
-  return `default-src 'self'; ${scriptSrc}; ${styleSrc}; img-src 'self' data: blob: https://*.vercel.app; font-src 'self' data:; connect-src 'self' https://*.vercel.app; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';${upgradeDirective}`;
+  return `default-src 'self'; ${scriptSrc}; ${styleSrc}; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; child-src 'self'; media-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';${upgradeDirective}`;
 };
 
 // Helper terpusat untuk menginjeksi seluruh security headers pada setiap respons (termasuk error, redirect, dan API)
@@ -111,22 +111,37 @@ export async function middleware(req: NextRequest) {
     return applySecurityHeaders(res, nonce, isHttps, isDev);
   };
 
-  // Validasi CORS & Isolasi Domain: Mencegah domain pihak ketiga sembarang membaca respons API
+  // Validasi CORS & Isolasi Domain ketat: Hanya izinkan same-host exact match (anti Cross-Domain Misconfiguration)
   const origin = req.headers.get("origin");
-  const host = req.headers.get("host") || "";
-  const isAllowedOrigin =
-    !origin ||
-    origin.includes(host) ||
-    origin.includes("localhost") ||
-    origin.includes("127.0.0.1") ||
-    origin.endsWith(".vercel.app");
+  const host = (req.headers.get("host") || "").toLowerCase();
+  const isAllowedOrigin = (() => {
+    if (!origin) return true;
+    try {
+      const parsedOrigin = new URL(origin);
+      const originHost = parsedOrigin.host.toLowerCase();
+      if (host && originHost === host) return true;
+      if (process.env.NEXTAUTH_URL) {
+        const expected = new URL(process.env.NEXTAUTH_URL);
+        if (parsedOrigin.origin === expected.origin) return true;
+      }
+      if (
+        isDev &&
+        (parsedOrigin.hostname === "localhost" || parsedOrigin.hostname === "127.0.0.1")
+      ) {
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  })();
 
   if (req.method === "OPTIONS") {
-    if (!isAllowedOrigin) {
+    if (!origin || !isAllowedOrigin || !url.startsWith("/api/")) {
       return applySecurityHeaders(new NextResponse(null, { status: 403 }), nonce, isHttps, isDev);
     }
     const preflightRes = new NextResponse(null, { status: 204 });
-    preflightRes.headers.set("Access-Control-Allow-Origin", origin || "");
+    preflightRes.headers.set("Access-Control-Allow-Origin", origin);
     preflightRes.headers.set(
       "Access-Control-Allow-Methods",
       "GET, POST, PUT, DELETE, OPTIONS"
@@ -524,7 +539,7 @@ export async function middleware(req: NextRequest) {
     res.headers.set("Expires", "0");
   }
 
-  if (origin && isAllowedOrigin) {
+  if (origin && isAllowedOrigin && url.startsWith("/api/")) {
     res.headers.set("Access-Control-Allow-Origin", origin);
     res.headers.set("Vary", "Origin");
   }

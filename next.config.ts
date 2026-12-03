@@ -34,8 +34,9 @@ const securityHeaders = [
     value: "same-origin",
   },
   {
-    key: "Access-Control-Allow-Origin",
-    value: "https://agri-app-tawny.vercel.app",
+    key: "Content-Security-Policy",
+    value:
+      "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; child-src 'self'; media-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';",
   },
 ];
 
@@ -46,15 +47,6 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: securityHeaders,
-      },
-      {
-        source: "/_next/static/:path*",
-        headers: [
-          {
-            key: "Access-Control-Allow-Origin",
-            value: "https://agri-app-tawny.vercel.app",
-          },
-        ],
       },
     ];
   },
