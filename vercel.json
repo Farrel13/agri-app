@@ -2,6 +2,19 @@
   "regions": ["sin1"],
   "headers": [
     {
+      "source": "/_next/static/(.*)",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "https://agri-app-tawny.vercel.app"
+        },
+        {
+          "key": "Vary",
+          "value": "Origin"
+        }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         {
