@@ -84,9 +84,18 @@ export default function PublicMenuClient({
   const [cart, setCart] = useState<PublicCartItem[]>([]);
   const [customerName, setCustomerName] = useState(defaultCustomerName);
   const [tableOrNote, setTableOrNote] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<SandboxPaymentMethod>("QRIS");
+  const [paymentMethod, setPaymentMethod] = useState<SandboxPaymentMethod>(
+    isRestaurantUser ? "SALDO_PENDAPATAN" : "QRIS"
+  );
+  const [currentBalance, setCurrentBalance] = useState<number>(restaurantBalance);
+  const [prevBalanceProp, setPrevBalanceProp] = useState<number>(restaurantBalance);
   const [isSlipOpen, setIsSlipOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  if (restaurantBalance !== prevBalanceProp) {
+    setPrevBalanceProp(restaurantBalance);
+    setCurrentBalance(restaurantBalance);
+  }
 
   // State Checkout & Sandbox Payment Modal
   const [submittingOrder, setSubmittingOrder] = useState(false);
@@ -296,10 +305,14 @@ export default function PublicMenuClient({
       return;
     }
 
-    if (paymentMethod === "SALDO_PENDAPATAN" && restaurantBalance < totalAmount) {
+    const effectiveMethod: SandboxPaymentMethod = isRestaurantUser
+      ? "SALDO_PENDAPATAN"
+      : paymentMethod;
+
+    if (effectiveMethod === "SALDO_PENDAPATAN" && currentBalance < totalAmount) {
       setFeedback({
         type: "error",
-        text: `Saldo pendapatan penjualan menu (Rp ${restaurantBalance.toLocaleString("id-ID")}) tidak mencukupi untuk total Rp ${totalAmount.toLocaleString("id-ID")}.`,
+        text: `Saldo pendapatan penjualan menu (Rp ${currentBalance.toLocaleString("id-ID")}) tidak mencukupi untuk total Rp ${totalAmount.toLocaleString("id-ID")}.`,
       });
       return;
     }
@@ -310,11 +323,16 @@ export default function PublicMenuClient({
       items: cart.map((item) => ({ menuId: item.menu.id, quantity: item.quantity })),
       customerName: safeName,
       tableOrNote,
-      paymentMethod,
+      paymentMethod: effectiveMethod,
     });
     setSubmittingOrder(false);
 
     if (res.success && res.order) {
+      if (typeof res.remainingBalance === "number") {
+        setCurrentBalance(res.remainingBalance);
+      } else if (effectiveMethod === "SALDO_PENDAPATAN") {
+        setCurrentBalance((prev) => Math.max(0, prev - res.order!.totalAmount));
+      }
       updateCartAndPersist([]);
       setActiveSandboxOrder({
         id: res.order.id,
@@ -521,6 +539,27 @@ export default function PublicMenuClient({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
+            {isLoggedIn && allRestaurants.length > 1 && (
+              <div>
+                <label htmlFor={`${baseId}-logged-switch-resto`} className="sr-only">
+                  Pilih restoran
+                </label>
+                <select
+                  id={`${baseId}-logged-switch-resto`}
+                  value={restaurant.username}
+                  onChange={(e) =>
+                    router.push(`/menu/${encodeURIComponent(e.target.value)}`)
+                  }
+                  className="border border-white/25 rounded-xl px-3 py-2.5 text-xs font-semibold text-white bg-white/10 focus:outline-none focus:bg-[#143628]"
+                >
+                  {allRestaurants.map((r) => (
+                    <option key={r.id} value={r.username} className="text-slate-900 bg-white">
+                      {r.name} ({r.menuCount} menu)
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="bg-white/10 backdrop-blur-xs border border-white/20 rounded-xl px-4 py-3 text-left sm:text-right">
               <span className="text-[11px] text-emerald-200 font-semibold block">
                 Menu Tersedia
@@ -553,8 +592,7 @@ export default function PublicMenuClient({
               </div>
               <div>
                 Saldo Pendapatan Menu Tersedia:{" "}
-                <strong>Rp {restaurantBalance.toLocaleString("id-ID")}</strong> — pilih menu lalu gunakan metode{" "}
-                <strong>Saldo Pendapatan</strong> di panel pesanan untuk <strong>Konsumsi Sendiri</strong>.
+                <strong>Rp {currentBalance.toLocaleString("id-ID")}</strong> — setiap pembayaran menu oleh akun restoran langsung memotong saldo pendapatan ini.
               </div>
             </div>
             <button
@@ -889,67 +927,67 @@ export default function PublicMenuClient({
                         className="w-full border border-slate-300 rounded-xl p-2 text-xs outline-none focus:border-[#143628]"
                       />
                     </div>
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label
-                          htmlFor={`${baseId}-pay-method`}
-                          className="block text-xs font-semibold text-slate-700"
-                        >
-                          Metode Pembayaran
-                        </label>
-                        {isRestaurantUser && (
-                          <span className="text-[11px] font-bold text-[#143628]">
-                            Saldo: Rp {restaurantBalance.toLocaleString("id-ID")}
+                    {isRestaurantUser ? (
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-slate-700">
+                            Pembayaran Otomatis Akun Restoran
                           </span>
-                        )}
-                      </div>
-                      <select
-                        id={`${baseId}-pay-method`}
-                        value={paymentMethod}
-                        onChange={(e) =>
-                          setPaymentMethod(e.target.value as SandboxPaymentMethod)
-                        }
-                        className="w-full border border-slate-300 rounded-xl p-2 text-xs bg-white text-slate-900 outline-none focus:border-[#143628]"
-                      >
-                        <option value="QRIS">QRIS (Sandbox Instan)</option>
-                        <option value="TRANSFER_BANK">Transfer Bank Virtual Account (Sandbox)</option>
-                        <option value="E_WALLET">E-Wallet / Dompet Digital (Sandbox)</option>
-                        {isRestaurantUser && (
-                          <option value="SALDO_PENDAPATAN">
-                            {isOwner
-                              ? "Saldo Pendapatan Menu (Konsumsi Sendiri)"
-                              : "Saldo Pendapatan Penjualan Menu"}
-                          </option>
-                        )}
-                      </select>
-
-                      {isRestaurantUser && paymentMethod === "SALDO_PENDAPATAN" && (
+                          <span className="text-[11px] font-bold text-[#143628]">
+                            Saldo: Rp {currentBalance.toLocaleString("id-ID")}
+                          </span>
+                        </div>
                         <div
-                          className={`mt-2 rounded-xl p-2.5 text-[11px] border ${
-                            restaurantBalance < totalAmount
+                          className={`rounded-xl p-2.5 text-[11px] border ${
+                            currentBalance < totalAmount
                               ? "bg-rose-50 border-rose-200 text-rose-700"
                               : "bg-amber-50 border-amber-200 text-amber-900"
                           }`}
                         >
-                          {restaurantBalance < totalAmount ? (
+                          {currentBalance < totalAmount ? (
                             <span>
-                              Saldo pendapatan (Rp {restaurantBalance.toLocaleString("id-ID")}) tidak mencukupi untuk total Rp {totalAmount.toLocaleString("id-ID")}.
+                              Saldo pendapatan (Rp {currentBalance.toLocaleString("id-ID")}) tidak mencukupi untuk total Rp {totalAmount.toLocaleString("id-ID")}. Catat penjualan menu terlebih dahulu.
                             </span>
                           ) : isOwner ? (
                             <span>
-                              Mode <strong>Konsumsi Sendiri</strong>: memotong Saldo Pendapatan Rp{" "}
-                              {totalAmount.toLocaleString("id-ID")} (sisa Rp{" "}
-                              {(restaurantBalance - totalAmount).toLocaleString("id-ID")}) tanpa menambah omzet penjualan.
+                              Setiap bayar oleh akun restoran langsung memotong{" "}
+                              <strong>Saldo Pendapatan</strong> Anda (Rp{" "}
+                              {totalAmount.toLocaleString("id-ID")}, sisa Rp{" "}
+                              {(currentBalance - totalAmount).toLocaleString("id-ID")}) sebagai{" "}
+                              <strong>Konsumsi Sendiri</strong>.
                             </span>
                           ) : (
                             <span>
-                              Dibayar langsung dari Saldo Pendapatan Menu Anda (sisa Rp{" "}
-                              {(restaurantBalance - totalAmount).toLocaleString("id-ID")}).
+                              Setiap bayar oleh akun restoran langsung memotong{" "}
+                              <strong>Saldo Pendapatan</strong> Anda (Rp{" "}
+                              {totalAmount.toLocaleString("id-ID")}, sisa Rp{" "}
+                              {(currentBalance - totalAmount).toLocaleString("id-ID")}).
                             </span>
                           )}
                         </div>
-                      )}
-                    </div>
+                      </div>
+                    ) : (
+                      <div>
+                        <label
+                          htmlFor={`${baseId}-pay-method`}
+                          className="block text-xs font-semibold text-slate-700 mb-1"
+                        >
+                          Metode Pembayaran
+                        </label>
+                        <select
+                          id={`${baseId}-pay-method`}
+                          value={paymentMethod}
+                          onChange={(e) =>
+                            setPaymentMethod(e.target.value as SandboxPaymentMethod)
+                          }
+                          className="w-full border border-slate-300 rounded-xl p-2 text-xs bg-white text-slate-900 outline-none focus:border-[#143628]"
+                        >
+                          <option value="QRIS">QRIS (Sandbox Instan)</option>
+                          <option value="TRANSFER_BANK">Transfer Bank Virtual Account (Sandbox)</option>
+                          <option value="E_WALLET">E-Wallet / Dompet Digital (Sandbox)</option>
+                        </select>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex justify-between items-center font-bold text-base border-t border-slate-100 pt-3">
@@ -964,17 +1002,17 @@ export default function PublicMenuClient({
                       type="button"
                       disabled={
                         submittingOrder ||
-                        (paymentMethod === "SALDO_PENDAPATAN" && restaurantBalance < totalAmount)
+                        (isRestaurantUser && currentBalance < totalAmount)
                       }
                       onClick={handlePlaceOrderAndOpenSandbox}
                       className="w-full py-2.5 px-3 bg-[#143628] hover:bg-[#0e271d] disabled:opacity-50 text-white rounded-xl font-bold text-xs sm:text-sm transition shadow-xs cursor-pointer"
                     >
                       {submittingOrder
                         ? "Memproses Pesanan..."
-                        : paymentMethod === "SALDO_PENDAPATAN"
+                        : isRestaurantUser
                         ? isOwner
-                          ? "Konsumsi Sendiri (Potong Saldo)"
-                          : "Bayar Pakai Saldo Pendapatan"
+                          ? "Bayar Konsumsi Sendiri (Potong Saldo)"
+                          : "Bayar & Potong Saldo Pendapatan"
                         : "Beli & Bayar (Sandbox)"}
                     </button>
                     <div className="flex gap-2">

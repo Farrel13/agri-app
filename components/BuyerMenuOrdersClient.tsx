@@ -19,6 +19,7 @@ export default function BuyerMenuOrdersClient({
   restaurantBalance?: number;
 }) {
   const router = useRouter();
+  const [currentBalance, setCurrentBalance] = useState(restaurantBalance);
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
     null
@@ -28,17 +29,14 @@ export default function BuyerMenuOrdersClient({
 
   const handleSandboxPay = async (
     order: BuyerMenuOrderView,
-    simulateFailure = false,
-    overrideMethod?: SandboxPaymentMethod
+    simulateFailure = false
   ) => {
     setProcessingId(order.id);
-    const method: SandboxPaymentMethod =
-      overrideMethod ||
-      (order.paymentMethod === "TRANSFER_BANK" ||
-      order.paymentMethod === "E_WALLET" ||
-      order.paymentMethod === "SALDO_PENDAPATAN"
-        ? order.paymentMethod
-        : "QRIS");
+    const method: SandboxPaymentMethod = isRestaurantUser
+      ? "SALDO_PENDAPATAN"
+      : order.paymentMethod === "TRANSFER_BANK" || order.paymentMethod === "E_WALLET"
+      ? order.paymentMethod
+      : "QRIS";
 
     const res = await confirmSandboxMenuPaymentAction({
       orderId: order.id,
@@ -46,6 +44,9 @@ export default function BuyerMenuOrdersClient({
       simulateFailure,
     });
     setProcessingId(null);
+    if (res.success && typeof res.remainingBalance === "number") {
+      setCurrentBalance(res.remainingBalance);
+    }
     setFeedback({
       type: res.success ? "success" : "error",
       text: res.message,
@@ -163,23 +164,20 @@ export default function BuyerMenuOrdersClient({
                     >
                       Batal
                     </button>
-                    {isRestaurantUser && restaurantBalance >= order.totalAmount && (
-                      <button
-                        type="button"
-                        disabled={processingId === order.id}
-                        onClick={() => handleSandboxPay(order, false, "SALDO_PENDAPATAN")}
-                        className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold disabled:opacity-50 cursor-pointer"
-                      >
-                        Pakai Saldo Menu
-                      </button>
-                    )}
                     <button
                       type="button"
-                      disabled={processingId === order.id}
+                      disabled={
+                        processingId === order.id ||
+                        (isRestaurantUser && currentBalance < order.totalAmount)
+                      }
                       onClick={() => handleSandboxPay(order, false)}
                       className="px-3 py-1.5 rounded-lg bg-[#143628] hover:bg-[#0e271d] text-white text-[11px] font-bold disabled:opacity-50 cursor-pointer"
                     >
-                      {processingId === order.id ? "Memproses..." : "Bayar (Sandbox)"}
+                      {processingId === order.id
+                        ? "Memproses..."
+                        : isRestaurantUser
+                        ? "Bayar (Potong Saldo)"
+                        : "Bayar (Sandbox)"}
                     </button>
                   </div>
                 )}

@@ -90,21 +90,15 @@ export async function placeMenuOrderAction(input: {
       return { success: false, message: "Restoran tujuan tidak valid." };
     }
 
-    const paymentMethod: SandboxPaymentMethod = ALLOWED_SANDBOX_METHODS.includes(
-      input.paymentMethod
-    )
+    const isRestaurantBuyer = Boolean(session?.user?.id && session.user.role === "RESTAURANT");
+
+    // Setiap user dengan role RESTAURANT yang membeli menu otomatis memotong Saldo Pendapatan
+    const paymentMethod: SandboxPaymentMethod = isRestaurantBuyer
+      ? "SALDO_PENDAPATAN"
+      : ALLOWED_SANDBOX_METHODS.includes(input.paymentMethod) &&
+        input.paymentMethod !== "SALDO_PENDAPATAN"
       ? input.paymentMethod
       : "QRIS";
-
-    if (
-      paymentMethod === "SALDO_PENDAPATAN" &&
-      (!session?.user?.id || session.user.role !== "RESTAURANT")
-    ) {
-      return {
-        success: false,
-        message: "Pembayaran dengan Saldo Pendapatan hanya tersedia untuk akun Restoran yang sedang login.",
-      };
-    }
 
     const customerName = sanitizePlainText(input.customerName, 80);
     if (customerName.length < 2) {
@@ -388,7 +382,7 @@ export async function placeMenuOrderAction(input: {
         });
       }
 
-      return { order, depletedNames };
+      return { order, depletedNames, remainingBalance: isBalancePayment ? Math.max(0, availableBefore - totalAmount) : undefined };
     });
 
     const paymentToken = createSandboxPaymentToken(
@@ -411,14 +405,18 @@ export async function placeMenuOrderAction(input: {
     }).catch(() => {});
 
     revalidateStorefrontPaths(restaurant.username);
+    if (session?.user?.username && session.user.username !== restaurant.username) {
+      revalidateStorefrontPaths(session.user.username);
+    }
 
     return {
       success: true,
       isSelfConsumption,
+      remainingBalance: created.remainingBalance,
       message: isSelfConsumption
-        ? `Konsumsi sendiri #${created.order.orderNumber} berhasil dicatat (-Rp ${created.order.totalAmount.toLocaleString("id-ID")} dari Saldo Pendapatan)!`
+        ? `Konsumsi sendiri #${created.order.orderNumber} berhasil dicatat (-Rp ${created.order.totalAmount.toLocaleString("id-ID")} dari Saldo Pendapatan, sisa Rp ${(created.remainingBalance ?? 0).toLocaleString("id-ID")})!`
         : isBalancePayment
-        ? `Pesanan #${created.order.orderNumber} berhasil dibayar lunas dengan Saldo Pendapatan!`
+        ? `Pesanan #${created.order.orderNumber} berhasil dibayar lunas dari Saldo Pendapatan (sisa Rp ${(created.remainingBalance ?? 0).toLocaleString("id-ID")})!`
         : created.depletedNames.length > 0
         ? `Pesanan #${created.order.orderNumber} dibuat! Menu ${created.depletedNames.join(
             ", "
@@ -568,12 +566,18 @@ export async function confirmSandboxMenuPaymentAction(input: {
       };
     }
 
-    const chosenMethod: SandboxPaymentMethod =
-      input.paymentMethod && ALLOWED_SANDBOX_METHODS.includes(input.paymentMethod)
-        ? input.paymentMethod
-        : (ALLOWED_SANDBOX_METHODS.includes(order.paymentMethod as SandboxPaymentMethod)
-            ? (order.paymentMethod as SandboxPaymentMethod)
-            : "QRIS");
+    const isRestaurantBuyer = Boolean(session?.user?.id && session.user.role === "RESTAURANT");
+
+    const chosenMethod: SandboxPaymentMethod = isRestaurantBuyer
+      ? "SALDO_PENDAPATAN"
+      : input.paymentMethod &&
+        ALLOWED_SANDBOX_METHODS.includes(input.paymentMethod) &&
+        input.paymentMethod !== "SALDO_PENDAPATAN"
+      ? input.paymentMethod
+      : ALLOWED_SANDBOX_METHODS.includes(order.paymentMethod as SandboxPaymentMethod) &&
+        order.paymentMethod !== "SALDO_PENDAPATAN"
+      ? (order.paymentMethod as SandboxPaymentMethod)
+      : "QRIS";
 
     if (input.simulateFailure) {
       await prisma.$transaction(async (tx) => {
@@ -625,6 +629,8 @@ export async function confirmSandboxMenuPaymentAction(input: {
         order.restaurantId === session.user.id
     );
 
+    let remainingBalance: number | undefined;
+
     const confirmed = await prisma.$transaction(async (tx) => {
       if (chosenMethod === "SALDO_PENDAPATAN" && session?.user?.id) {
         const balance = await lockAndGetRestaurantBalance(tx, session.user.id);
@@ -633,6 +639,7 @@ export async function confirmSandboxMenuPaymentAction(input: {
             `SALDO_TIDAK_CUKUP:${balance.availableBalance}:${order.totalAmount}`
           );
         }
+        remainingBalance = Math.max(0, balance.availableBalance - order.totalAmount);
       }
 
       const claim = await tx.menuOrder.updateMany({
@@ -731,13 +738,17 @@ export async function confirmSandboxMenuPaymentAction(input: {
     }).catch(() => {});
 
     revalidateStorefrontPaths(order.restaurant.username);
+    if (session?.user?.username && session.user.username !== order.restaurant.username) {
+      revalidateStorefrontPaths(session.user.username);
+    }
 
     return {
       success: true,
+      remainingBalance,
       message: isSelfConsumptionPayment
-        ? `Konsumsi sendiri #${order.orderNumber} dibayar dari Saldo Pendapatan!`
+        ? `Konsumsi sendiri #${order.orderNumber} dibayar dari Saldo Pendapatan (sisa Rp ${(remainingBalance ?? 0).toLocaleString("id-ID")})!`
         : chosenMethod === "SALDO_PENDAPATAN"
-        ? `Pembayaran via Saldo Pendapatan LUNAS! Terima kasih, ${order.customerName}.`
+        ? `Pembayaran via Saldo Pendapatan LUNAS (sisa saldo Rp ${(remainingBalance ?? 0).toLocaleString("id-ID")})! Terima kasih, ${order.customerName}.`
         : `Pembayaran Sandbox (${chosenMethod}) LUNAS! Terima kasih, ${order.customerName}.`,
       paidAt: paidAt.toISOString(),
       sandboxRef: nextSandboxRef,

@@ -52,10 +52,17 @@ export default function PublicMenuClient({
   const [tableOrNote, setTableOrNote] = useState("");
   const [isSlipOpen, setIsSlipOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [currentBalance, setCurrentBalance] = useState(restaurantBalance);
+  const [prevBalanceProp, setPrevBalanceProp] = useState(restaurantBalance);
   const [submittingBalance, setSubmittingBalance] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
     null
   );
+
+  if (restaurantBalance !== prevBalanceProp) {
+    setPrevBalanceProp(restaurantBalance);
+    setCurrentBalance(restaurantBalance);
+  }
 
   useEffect(() => {
     if (!feedback) return;
@@ -138,10 +145,10 @@ export default function PublicMenuClient({
 
   const handleOrderWithBalance = async () => {
     if (!isLoggedIn || cart.length === 0) return;
-    if (restaurantBalance < totalAmount) {
+    if (currentBalance < totalAmount) {
       setFeedback({
         type: "error",
-        text: `Saldo pendapatan penjualan menu (Rp ${restaurantBalance.toLocaleString("id-ID")}) tidak mencukupi untuk total Rp ${totalAmount.toLocaleString("id-ID")}.`,
+        text: `Saldo pendapatan penjualan menu (Rp ${currentBalance.toLocaleString("id-ID")}) tidak mencukupi untuk total Rp ${totalAmount.toLocaleString("id-ID")}.`,
       });
       return;
     }
@@ -156,6 +163,11 @@ export default function PublicMenuClient({
     setSubmittingBalance(false);
 
     if (res.success) {
+      if (typeof res.remainingBalance === "number") {
+        setCurrentBalance(res.remainingBalance);
+      } else {
+        setCurrentBalance((prev) => Math.max(0, prev - totalAmount));
+      }
       updateCartAndPersist([]);
       setFeedback({ type: "success", text: res.message });
       router.refresh();
@@ -276,13 +288,36 @@ export default function PublicMenuClient({
               <strong>{restaurant.name}</strong>. Pilih menu favorit Anda untuk menyiapkan ringkasan pesanan.
             </p>
           </div>
-          <div className="bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl px-4 py-3 text-left sm:text-right shrink-0">
-            <span className="text-[11px] text-lime-200 font-semibold block">
-              Menu Tersedia
-            </span>
-            <span className="text-2xl font-black text-white">
-              {menus.length} <span className="text-xs font-medium">pilihan</span>
-            </span>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            {isLoggedIn && allRestaurants.length > 1 && (
+              <div>
+                <label htmlFor={`${baseId}-logged-switch-resto`} className="sr-only">
+                  Pilih restoran
+                </label>
+                <select
+                  id={`${baseId}-logged-switch-resto`}
+                  value={restaurant.username}
+                  onChange={(e) =>
+                    router.push(`/menu/${encodeURIComponent(e.target.value)}`)
+                  }
+                  className="border border-white/25 rounded-xl px-3 py-2.5 text-xs font-semibold text-white bg-white/10 focus:outline-none focus:bg-[#143628]"
+                >
+                  {allRestaurants.map((r) => (
+                    <option key={r.id} value={r.username} className="text-gray-900 bg-white">
+                      {r.name} ({r.menuCount} menu)
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div className="bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl px-4 py-3 text-left sm:text-right shrink-0">
+              <span className="text-[11px] text-lime-200 font-semibold block">
+                Menu Tersedia
+              </span>
+              <span className="text-2xl font-black text-white">
+                {menus.length} <span className="text-xs font-medium">pilihan</span>
+              </span>
+            </div>
           </div>
         </section>
 
@@ -560,58 +595,75 @@ export default function PublicMenuClient({
                   {isLoggedIn && (
                     <div
                       className={`rounded-xl p-2.5 text-[11px] border space-y-1 ${
-                        restaurantBalance < totalAmount
+                        currentBalance < totalAmount
                           ? "bg-rose-50 border-rose-200 text-rose-700"
                           : "bg-amber-50 border-amber-200 text-amber-900"
                       }`}
                     >
                       <div className="flex justify-between font-semibold">
                         <span>Saldo Pendapatan Menu:</span>
-                        <span>Rp {restaurantBalance.toLocaleString("id-ID")}</span>
+                        <span>Rp {currentBalance.toLocaleString("id-ID")}</span>
                       </div>
-                      {restaurantBalance < totalAmount ? (
+                      {currentBalance < totalAmount ? (
                         <p>Saldo tidak cukup untuk bayar dari pendapatan penjualan menu.</p>
                       ) : isOwner ? (
                         <p>
-                          Bisa dipakai langsung untuk <strong>Konsumsi Sendiri</strong> (potong saldo &amp; stok).
+                          Setiap bayar oleh akun restoran langsung memotong{" "}
+                          <strong>Saldo Pendapatan</strong> (sisa Rp{" "}
+                          {(currentBalance - totalAmount).toLocaleString("id-ID")}) sebagai{" "}
+                          <strong>Konsumsi Sendiri</strong>.
                         </p>
                       ) : (
-                        <p>Bisa langsung bayar pesanan ini memakai Saldo Pendapatan Anda.</p>
+                        <p>
+                          Setiap bayar oleh akun restoran langsung memotong{" "}
+                          <strong>Saldo Pendapatan</strong> (sisa Rp{" "}
+                          {(currentBalance - totalAmount).toLocaleString("id-ID")}).
+                        </p>
                       )}
                     </div>
                   )}
 
                   <div className="space-y-2">
-                    {isLoggedIn && (
-                      <button
-                        type="button"
-                        disabled={submittingBalance || restaurantBalance < totalAmount}
-                        onClick={handleOrderWithBalance}
-                        className="w-full py-2.5 px-3 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-xl font-bold text-xs sm:text-sm transition shadow-xs cursor-pointer"
-                      >
-                        {submittingBalance
-                          ? "Memproses..."
-                          : isOwner
-                          ? "Konsumsi Sendiri (Potong Saldo)"
-                          : "Bayar Pakai Saldo Pendapatan"}
-                      </button>
+                    {isLoggedIn ? (
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => updateCartAndPersist([])}
+                          className="px-3 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold transition cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                        <button
+                          type="button"
+                          disabled={submittingBalance || currentBalance < totalAmount}
+                          onClick={handleOrderWithBalance}
+                          className="flex-1 py-2.5 px-3 bg-[#143628] hover:bg-[#0e271d] disabled:opacity-50 text-white rounded-xl font-bold text-xs sm:text-sm transition shadow-xs cursor-pointer"
+                        >
+                          {submittingBalance
+                            ? "Memproses..."
+                            : isOwner
+                            ? "Bayar Konsumsi Sendiri (Potong Saldo)"
+                            : "Bayar & Potong Saldo Pendapatan"}
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => updateCartAndPersist([])}
+                          className="px-3 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold transition cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsSlipOpen(true)}
+                          className="flex-1 py-2.5 bg-[#143628] hover:bg-[#0e271d] text-white rounded-xl font-bold text-xs sm:text-sm transition shadow-xs cursor-pointer"
+                        >
+                          Lihat Ringkasan Pesanan
+                        </button>
+                      </div>
                     )}
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => updateCartAndPersist([])}
-                        className="px-3 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold transition cursor-pointer"
-                      >
-                        Reset
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setIsSlipOpen(true)}
-                        className="flex-1 py-2.5 bg-[#143628] hover:bg-[#0e271d] text-white rounded-xl font-bold text-xs sm:text-sm transition shadow-xs cursor-pointer"
-                      >
-                        Lihat Ringkasan Pesanan
-                      </button>
-                    </div>
                   </div>
                 </div>
               )}

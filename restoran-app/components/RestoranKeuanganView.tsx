@@ -17,6 +17,7 @@ import ModalDialog from "@/components/ModalDialog";
 import {
   calculateMenuMetrics,
   MENU_CATEGORY_LABELS,
+  type BalanceMenuOrderItem,
   type MenuExpenseDetails,
   type MenuPricingModeType,
   type RestaurantBalanceSummary,
@@ -31,6 +32,7 @@ interface RestoranKeuanganViewProps {
   menus: RestaurantMenuItem[];
   menuSales: RestaurantMenuSaleItem[];
   selfConsumptions?: RestaurantSelfConsumptionItem[];
+  balanceMenuOrders?: BalanceMenuOrderItem[];
   balanceSummary?: RestaurantBalanceSummary;
   hubOrders: RestaurantHubOrderItem[];
   expenses: RestaurantExpenseItem[];
@@ -41,6 +43,7 @@ export default function RestoranKeuanganView({
   menus,
   menuSales,
   selfConsumptions = [],
+  balanceMenuOrders = [],
   balanceSummary,
   hubOrders,
   expenses,
@@ -142,6 +145,9 @@ export default function RestoranKeuanganView({
 
     const sales = menuSales.filter((s) => datePasses(s.soldAt));
     const periodConsumptions = selfConsumptions.filter((c) => datePasses(c.consumedAt));
+    const periodBalanceMenuOrders = balanceMenuOrders.filter((o) =>
+      datePasses(o.paidAt || o.createdAt)
+    );
     const periodMenus = menus.filter((m) => datePasses(m.createdAt));
     const orders = hubOrders.filter((o) => datePasses(o.createdAt));
     const manualExpenses = expenses.filter((e) => datePasses(e.date));
@@ -150,6 +156,10 @@ export default function RestoranKeuanganView({
     const totalSoldPortions = sales.reduce((sum, s) => sum + s.portionsSold, 0);
     const totalSelfConsumptionAmount = periodConsumptions.reduce((sum, c) => sum + c.totalAmount, 0);
     const totalSelfConsumptionPortions = periodConsumptions.reduce((sum, c) => sum + c.portions, 0);
+    const totalExternalMenuOrderAmount = periodBalanceMenuOrders.reduce(
+      (sum, o) => sum + o.totalAmount,
+      0
+    );
     const totalMenuExpense = periodMenus.reduce((sum, m) => sum + m.expenseAmount, 0);
     const totalHubOrderExpense = orders.reduce((sum, o) => sum + o.finalAmount, 0);
     const totalManualExpense = manualExpenses.reduce((sum, e) => sum + e.amount, 0);
@@ -162,6 +172,7 @@ export default function RestoranKeuanganView({
     return {
       sales,
       periodConsumptions,
+      periodBalanceMenuOrders,
       periodMenus,
       orders,
       manualExpenses,
@@ -169,6 +180,7 @@ export default function RestoranKeuanganView({
       totalSoldPortions,
       totalSelfConsumptionAmount,
       totalSelfConsumptionPortions,
+      totalExternalMenuOrderAmount,
       totalMenuExpense,
       totalHubOrderExpense,
       totalManualExpense,
@@ -176,7 +188,7 @@ export default function RestoranKeuanganView({
       netProfit,
       profitMarginPercent,
     };
-  }, [menuSales, selfConsumptions, menus, hubOrders, expenses, timeFilter]);
+  }, [menuSales, selfConsumptions, balanceMenuOrders, menus, hubOrders, expenses, timeFilter]);
 
   const effectiveBalance = useMemo<RestaurantBalanceSummary>(() => {
     if (balanceSummary) return balanceSummary;
@@ -673,19 +685,45 @@ export default function RestoranKeuanganView({
         <div className="finance-card bg-white p-5 rounded-xl border border-slate-200 border-l-4 border-l-emerald-700 shadow-2xs">
           <div className="flex justify-between items-start gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
-              1. Total Pendapatan
+              1. Pendapatan &amp; Saldo
             </span>
             <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 shrink-0">
-              ↑ Pemasukan
+              ↑ Saldo Tersedia
             </span>
           </div>
           <p className="text-2xl font-black text-emerald-700 mt-2">
-            Rp {filteredFinancial.totalRevenue.toLocaleString("id-ID")}
+            Rp{" "}
+            {(timeFilter === "SEMUA"
+              ? effectiveBalance.availableBalance
+              : Math.max(
+                  0,
+                  filteredFinancial.totalRevenue -
+                    filteredFinancial.totalSelfConsumptionAmount -
+                    filteredFinancial.totalExternalMenuOrderAmount
+                )
+            ).toLocaleString("id-ID")}
           </p>
-          <p className="text-xs text-slate-600 mt-1">
-            Dari {filteredFinancial.sales.length} catatan penjualan ({filteredFinancial.totalSoldPortions}{" "}
-            porsi terjual)
-          </p>
+          <div className="text-xs text-slate-600 mt-1.5 flex flex-col gap-0.5">
+            <span>
+              Omzet Penjualan ({filteredFinancial.totalSoldPortions} porsi):{" "}
+              <strong className="text-emerald-800">
+                Rp {filteredFinancial.totalRevenue.toLocaleString("id-ID")}
+              </strong>
+            </span>
+            {effectiveBalance.totalBalanceUsed > 0 && (
+              <span>
+                Terpakai Beli/Konsumsi:{" "}
+                <strong className="text-amber-800">
+                  -Rp{" "}
+                  {(timeFilter === "SEMUA"
+                    ? effectiveBalance.totalBalanceUsed
+                    : filteredFinancial.totalSelfConsumptionAmount +
+                      filteredFinancial.totalExternalMenuOrderAmount
+                  ).toLocaleString("id-ID")}
+                </strong>
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="finance-card bg-white p-5 rounded-xl border border-slate-200 border-l-4 border-l-slate-500 shadow-2xs">
@@ -1307,6 +1345,55 @@ export default function RestoranKeuanganView({
           </div>
         )}
       </div>
+
+      {/* Riwayat Pembelian Menu dari Restoran Lain (Otomatis Potong Saldo Pendapatan) */}
+      {filteredFinancial.periodBalanceMenuOrders.length > 0 && (
+        <div className="bg-white rounded-xl border border-slate-200 shadow-2xs p-4 space-y-3">
+          <div className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-2">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <span className="text-amber-700 font-bold">↘</span> Pembelian Menu Restoran (Potong Saldo Pendapatan)
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                Pembelian menu dari etalase restoran lain menggunakan saldo pendapatan penjualan menu.
+              </p>
+            </div>
+            <span className="text-xs text-slate-600 font-medium">
+              {filteredFinancial.periodBalanceMenuOrders.length} pesanan (Rp{" "}
+              {filteredFinancial.totalExternalMenuOrderAmount.toLocaleString("id-ID")})
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-72 overflow-y-auto pr-1">
+            {filteredFinancial.periodBalanceMenuOrders.map((ord) => (
+              <div
+                key={ord.id}
+                className="p-2.5 rounded-lg border border-amber-100 bg-amber-50/40 flex justify-between items-center gap-2 text-xs"
+              >
+                <div className="space-y-0.5 min-w-0">
+                  <div className="font-semibold text-slate-900 truncate">
+                    #{ord.orderNumber} • {ord.restaurant.name}
+                  </div>
+                  <div className="text-[11px] text-slate-600 truncate">
+                    {ord.items.map((it) => `${it.menuName} x${it.quantity}`).join(", ")}
+                  </div>
+                  <div className="text-[10px] text-slate-600">
+                    {new Date(ord.paidAt || ord.createdAt).toLocaleDateString("id-ID", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                    {ord.tableOrNote ? ` • ${ord.tableOrNote}` : ""}
+                  </div>
+                </div>
+                <div className="font-bold text-amber-900 shrink-0 text-right">
+                  - Rp {ord.totalAmount.toLocaleString("id-ID")}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Modal Tambah / Edit Menu */}
       <ModalDialog

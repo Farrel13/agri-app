@@ -91,6 +91,27 @@ export interface RestaurantSelfConsumptionItem {
   consumedAt: string;
 }
 
+export interface BalanceMenuOrderItem {
+  id: string;
+  orderNumber: string;
+  totalAmount: number;
+  tableOrNote: string | null;
+  paidAt: string | null;
+  createdAt: string;
+  restaurant: {
+    id: string;
+    name: string;
+    username: string;
+  };
+  items: Array<{
+    id: string;
+    menuId: string;
+    menuName: string;
+    quantity: number;
+    subtotal: number;
+  }>;
+}
+
 export interface RestaurantBalanceSummary {
   totalMenuSalesRevenue: number;
   totalSelfConsumption: number;

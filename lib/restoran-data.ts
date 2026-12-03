@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getRestaurantBalanceSummary } from "@/lib/restaurant-balance";
 import type {
+  BuyerMenuOrderView,
   MenuExpenseDetails,
   MenuPricingModeType,
   PublicRestaurantMenuItem,
@@ -17,6 +18,7 @@ export interface RestoranFinancialPayload {
   menus: RestaurantMenuItem[];
   menuSales: RestaurantMenuSaleItem[];
   selfConsumptions: RestaurantSelfConsumptionItem[];
+  balanceMenuOrders: BuyerMenuOrderView[];
   balanceSummary: RestaurantBalanceSummary;
   hubOrders: RestaurantHubOrderItem[];
   expenses: RestaurantExpenseItem[];
@@ -25,8 +27,15 @@ export interface RestoranFinancialPayload {
 export async function getRestoranFinancialData(
   userId: string
 ): Promise<RestoranFinancialPayload> {
-  const [rawMenus, rawMenuSales, rawSelfConsumptions, balanceSummary, rawOrders, rawExpenses] =
-    await Promise.all([
+  const [
+    rawMenus,
+    rawMenuSales,
+    rawSelfConsumptions,
+    rawBalanceMenuOrders,
+    balanceSummary,
+    rawOrders,
+    rawExpenses,
+  ] = await Promise.all([
       prisma.restaurantMenu.findMany({
         where: { userId },
         orderBy: { createdAt: "desc" },
@@ -57,6 +66,26 @@ export async function getRestoranFinancialData(
           },
         },
         orderBy: { consumedAt: "desc" },
+      }),
+      prisma.menuOrder.findMany({
+        where: {
+          buyerId: userId,
+          restaurantId: { not: userId },
+          paymentMethod: "SALDO_PENDAPATAN",
+          paymentStatus: "LUNAS",
+          status: { not: "DIBATALKAN" },
+        },
+        include: {
+          restaurant: {
+            select: { id: true, name: true, username: true },
+          },
+          items: {
+            include: {
+              menu: { select: { id: true, name: true, category: true } },
+            },
+          },
+        },
+        orderBy: { paidAt: "desc" },
       }),
       getRestaurantBalanceSummary(prisma, userId),
       prisma.order.findMany({
@@ -143,6 +172,34 @@ export async function getRestoranFinancialData(
     consumedAt: c.consumedAt.toISOString(),
   }));
 
+  const balanceMenuOrders: BuyerMenuOrderView[] = rawBalanceMenuOrders.map((order) => ({
+    id: order.id,
+    orderNumber: order.orderNumber,
+    status: order.status,
+    totalAmount: order.totalAmount,
+    paymentMethod: order.paymentMethod,
+    paymentStatus: order.paymentStatus,
+    paidAt: order.paidAt ? order.paidAt.toISOString() : null,
+    sandboxRef: order.sandboxRef,
+    customerName: order.customerName,
+    tableOrNote: order.tableOrNote,
+    createdAt: order.createdAt.toISOString(),
+    restaurant: {
+      id: order.restaurant.id,
+      name: order.restaurant.name,
+      username: order.restaurant.username,
+    },
+    items: order.items.map((item) => ({
+      id: item.id,
+      menuId: item.menuId,
+      menuName: item.menu.name,
+      category: item.menu.category,
+      quantity: item.quantity,
+      pricePerUnit: item.pricePerUnit,
+      subtotal: item.subtotal,
+    })),
+  }));
+
   const expenses: RestaurantExpenseItem[] = rawExpenses.map((e) => ({
     id: e.id,
     title: e.title,
@@ -156,6 +213,7 @@ export async function getRestoranFinancialData(
     menus,
     menuSales,
     selfConsumptions,
+    balanceMenuOrders,
     balanceSummary,
     hubOrders,
     expenses,

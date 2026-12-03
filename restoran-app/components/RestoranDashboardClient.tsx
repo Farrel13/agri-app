@@ -166,8 +166,8 @@ export default function RestoranDashboardClient({
     };
   }, [financialData.menus]);
 
-  const availableBalance = financialData.balanceSummary?.availableBalance ?? summary.totalMenuRevenue;
-  const totalSelfConsumption = financialData.balanceSummary?.totalSelfConsumption ?? 0;
+  const availableBalance = financialData.balanceSummary?.availableBalance ?? 0;
+  const totalBalanceUsed = financialData.balanceSummary?.totalBalanceUsed ?? 0;
 
   const totalCartPortions = cart.reduce((sum, item) => sum + item.quantity, 0);
   const totalCartAmount = cart.reduce(
@@ -319,6 +319,7 @@ export default function RestoranDashboardClient({
             menus={financialData.menus}
             menuSales={financialData.menuSales}
             selfConsumptions={financialData.selfConsumptions}
+            balanceMenuOrders={financialData.balanceMenuOrders}
             balanceSummary={financialData.balanceSummary}
             hubOrders={financialData.hubOrders}
             expenses={financialData.expenses}
@@ -361,7 +362,7 @@ export default function RestoranDashboardClient({
                   Rp {availableBalance.toLocaleString("id-ID")}
                 </p>
                 <span className="text-[10px] text-emerald-100 block mt-0.5">
-                  Konsumsi sendiri: -Rp {totalSelfConsumption.toLocaleString("id-ID")}
+                  Terpakai: -Rp {totalBalanceUsed.toLocaleString("id-ID")}
                 </span>
               </div>
               <div className="bg-linear-to-br from-white to-lime-50/60 rounded-xl border border-[#143628]/30 p-4 shadow-2xs">

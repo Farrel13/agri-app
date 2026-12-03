@@ -1036,6 +1036,7 @@ export async function orderMenuWithBalanceAction(input: {
 
     return {
       success: true,
+      remainingBalance: result.remainingBalance,
       message: isSelfConsumption
         ? `Konsumsi sendiri #${orderNumber} berhasil dicatat (-Rp ${result.totalAmount.toLocaleString("id-ID")} dari Saldo Pendapatan, sisa Rp ${result.remainingBalance.toLocaleString("id-ID")})!`
         : `Pesanan #${orderNumber} ke ${restaurant.name} berhasil dibayar lunas dengan Saldo Pendapatan (sisa saldo Rp ${result.remainingBalance.toLocaleString("id-ID")})!`,

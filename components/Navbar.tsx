@@ -112,6 +112,16 @@ export default function Navbar() {
               >
                 Etalase Publik
               </Link>
+              <Link
+                href="/menu"
+                className={`px-3 py-1.5 rounded-lg transition ${
+                  pathname === "/menu"
+                    ? "bg-emerald-50 text-[#143628] font-bold border border-emerald-300"
+                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                }`}
+              >
+                Beli Menu
+              </Link>
             </div>
           )}
 
@@ -203,7 +213,7 @@ export default function Navbar() {
 
           {/* Identitas Pengguna + Label Peran (contoh: farel / Toko Hub) */}
           <div className="hidden sm:flex items-center gap-1.5 bg-gray-50 border border-gray-200 px-2.5 py-1 rounded-xl text-xs">
-            <span className="font-semibold text-gray-800 max-w-[130px] truncate" title={session.user?.name || username}>
+            <span className="font-semibold text-gray-800 max-w-32.5 truncate" title={session.user?.name || username}>
               {username}
             </span>
             <span className="text-gray-400 font-light">/</span>
@@ -271,6 +281,16 @@ export default function Navbar() {
                 }`}
               >
                 Etalase Publik
+              </Link>
+              <Link
+                href="/menu"
+                className={`px-3 py-2 rounded-lg text-xs font-semibold ${
+                  pathname === "/menu"
+                    ? "bg-emerald-50 text-[#143628] font-bold border border-emerald-300"
+                    : "text-gray-600 hover:bg-gray-50"
+                }`}
+              >
+                Beli Menu Restoran
               </Link>
             </div>
           )}
