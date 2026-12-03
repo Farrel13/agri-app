@@ -46,6 +46,8 @@ export default async function KeuanganPage() {
         <RestoranKeuanganView
           menus={financialData.menus}
           menuSales={financialData.menuSales}
+          selfConsumptions={financialData.selfConsumptions}
+          balanceSummary={financialData.balanceSummary}
           hubOrders={financialData.hubOrders}
           expenses={financialData.expenses}
         />

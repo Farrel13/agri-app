@@ -1,18 +1,23 @@
 import { prisma } from "@/lib/prisma";
+import { getRestaurantBalanceSummary } from "@/lib/restaurant-balance";
 import type {
   MenuExpenseDetails,
   MenuPricingModeType,
   PublicRestaurantMenuItem,
   PublicRestaurantProfile,
+  RestaurantBalanceSummary,
   RestaurantExpenseItem,
   RestaurantHubOrderItem,
   RestaurantMenuItem,
   RestaurantMenuSaleItem,
+  RestaurantSelfConsumptionItem,
 } from "./restaurant-finance";
 
 export interface RestoranFinancialPayload {
   menus: RestaurantMenuItem[];
   menuSales: RestaurantMenuSaleItem[];
+  selfConsumptions: RestaurantSelfConsumptionItem[];
+  balanceSummary: RestaurantBalanceSummary;
   hubOrders: RestaurantHubOrderItem[];
   expenses: RestaurantExpenseItem[];
 }
@@ -20,46 +25,61 @@ export interface RestoranFinancialPayload {
 export async function getRestoranFinancialData(
   userId: string
 ): Promise<RestoranFinancialPayload> {
-  const [rawMenus, rawMenuSales, rawOrders, rawExpenses] = await Promise.all([
-    prisma.restaurantMenu.findMany({
-      where: { userId },
-      orderBy: { createdAt: "desc" },
-    }),
-    prisma.restaurantMenuSale.findMany({
-      where: { userId },
-      include: {
-        menu: {
-          select: {
-            id: true,
-            name: true,
-            category: true,
-            pricingMode: true,
+  const [rawMenus, rawMenuSales, rawSelfConsumptions, balanceSummary, rawOrders, rawExpenses] =
+    await Promise.all([
+      prisma.restaurantMenu.findMany({
+        where: { userId },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.restaurantMenuSale.findMany({
+        where: { userId },
+        include: {
+          menu: {
+            select: {
+              id: true,
+              name: true,
+              category: true,
+              pricingMode: true,
+            },
           },
         },
-      },
-      orderBy: { soldAt: "desc" },
-    }),
-    prisma.order.findMany({
-      where: {
-        buyerId: userId,
-        status: { not: "DIBATALKAN" },
-      },
-      include: {
-        hub: { select: { name: true } },
-        payment: { select: { status: true } },
-        items: {
-          include: {
-            product: { select: { name: true, unit: true } },
+        orderBy: { soldAt: "desc" },
+      }),
+      prisma.restaurantSelfConsumption.findMany({
+        where: { userId },
+        include: {
+          menu: {
+            select: {
+              id: true,
+              name: true,
+              category: true,
+            },
           },
         },
-      },
-      orderBy: { createdAt: "desc" },
-    }),
-    prisma.expense.findMany({
-      where: { userId },
-      orderBy: { date: "desc" },
-    }),
-  ]);
+        orderBy: { consumedAt: "desc" },
+      }),
+      getRestaurantBalanceSummary(prisma, userId),
+      prisma.order.findMany({
+        where: {
+          buyerId: userId,
+          status: { not: "DIBATALKAN" },
+        },
+        include: {
+          hub: { select: { name: true } },
+          payment: { select: { status: true } },
+          items: {
+            include: {
+              product: { select: { name: true, unit: true } },
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.expense.findMany({
+        where: { userId },
+        orderBy: { date: "desc" },
+      }),
+    ]);
 
   const menus: RestaurantMenuItem[] = rawMenus.map((m) => ({
     id: m.id,
@@ -111,6 +131,18 @@ export async function getRestoranFinancialData(
       createdAt: o.createdAt.toISOString(),
     }));
 
+  const selfConsumptions: RestaurantSelfConsumptionItem[] = rawSelfConsumptions.map((c) => ({
+    id: c.id,
+    menuId: c.menuId,
+    menuName: c.menu?.name || "Menu",
+    menuCategory: c.menu?.category || "MAKANAN",
+    portions: c.portions,
+    unitPrice: c.unitPrice,
+    totalAmount: c.totalAmount,
+    notes: c.notes,
+    consumedAt: c.consumedAt.toISOString(),
+  }));
+
   const expenses: RestaurantExpenseItem[] = rawExpenses.map((e) => ({
     id: e.id,
     title: e.title,
@@ -123,6 +155,8 @@ export async function getRestoranFinancialData(
   return {
     menus,
     menuSales,
+    selfConsumptions,
+    balanceSummary,
     hubOrders,
     expenses,
   };

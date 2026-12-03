@@ -18,12 +18,14 @@ import {
   notifyMenuOutOfStock,
   verifySandboxPaymentToken,
 } from "@/lib/menu-order-security";
+import { lockAndGetRestaurantBalance } from "@/lib/restaurant-balance";
 
-export type SandboxPaymentMethod = "QRIS" | "TRANSFER_BANK" | "E_WALLET";
+export type SandboxPaymentMethod = "QRIS" | "TRANSFER_BANK" | "E_WALLET" | "SALDO_PENDAPATAN";
 const ALLOWED_SANDBOX_METHODS: SandboxPaymentMethod[] = [
   "QRIS",
   "TRANSFER_BANK",
   "E_WALLET",
+  "SALDO_PENDAPATAN",
 ];
 
 async function getCallerRateKey(userId?: string): Promise<string> {
@@ -40,6 +42,9 @@ async function getCallerRateKey(userId?: string): Promise<string> {
 
 function generateSandboxRef(method: SandboxPaymentMethod): string {
   const hex = crypto.randomBytes(4).toString("hex").toUpperCase();
+  if (method === "SALDO_PENDAPATAN") {
+    return `SLD-${hex}`;
+  }
   if (method === "TRANSFER_BANK") {
     const digits = crypto.randomInt(10000000, 99999999);
     return `8808${digits}`;
@@ -90,6 +95,16 @@ export async function placeMenuOrderAction(input: {
     )
       ? input.paymentMethod
       : "QRIS";
+
+    if (
+      paymentMethod === "SALDO_PENDAPATAN" &&
+      (!session?.user?.id || session.user.role !== "RESTAURANT")
+    ) {
+      return {
+        success: false,
+        message: "Pembayaran dengan Saldo Pendapatan hanya tersedia untuk akun Restoran yang sedang login.",
+      };
+    }
 
     const customerName = sanitizePlainText(input.customerName, 80);
     if (customerName.length < 2) {
@@ -206,8 +221,19 @@ export async function placeMenuOrderAction(input: {
       .toString("hex")
       .toUpperCase()}`;
     const sandboxRef = generateSandboxRef(paymentMethod);
+    const isBalancePayment = paymentMethod === "SALDO_PENDAPATAN";
+    const isSelfConsumption = Boolean(
+      isBalancePayment && session?.user?.id && restaurant.id === session.user.id
+    );
+    const paidAtNow = new Date();
 
     const created = await prisma.$transaction(async (tx) => {
+      let availableBefore = 0;
+      if (isBalancePayment && session?.user?.id) {
+        const balance = await lockAndGetRestaurantBalance(tx, session.user.id);
+        availableBefore = balance.availableBalance;
+      }
+
       let totalAmount = 0;
       const orderItemsData: Array<{
         menuId: string;
@@ -266,13 +292,18 @@ export async function placeMenuOrderAction(input: {
         });
       }
 
+      if (isBalancePayment && availableBefore < totalAmount) {
+        throw new Error(`SALDO_TIDAK_CUKUP:${availableBefore}:${totalAmount}`);
+      }
+
       const order = await tx.menuOrder.create({
         data: {
           orderNumber,
-          status: "MENUNGGU_PEMBAYARAN",
+          status: isBalancePayment ? "SELESAI" : "MENUNGGU_PEMBAYARAN",
           totalAmount,
           paymentMethod,
-          paymentStatus: "PENDING",
+          paymentStatus: isBalancePayment ? "LUNAS" : "PENDING",
+          paidAt: isBalancePayment ? paidAtNow : null,
           sandboxRef,
           customerName,
           tableOrNote,
@@ -291,17 +322,71 @@ export async function placeMenuOrderAction(input: {
         },
       });
 
-      await tx.notification.create({
-        data: {
-          userId: restaurant.id,
-          type: "PESANAN_BARU",
-          title: `Pesanan Etalase Baru #${orderNumber}`,
-          message: `${customerName} memesan ${orderItemsData.length} jenis menu senilai Rp ${totalAmount.toLocaleString(
-            "id-ID"
-          )} (Menunggu Pembayaran Sandbox ${paymentMethod}).`,
-          linkUrl: `/menu/${encodeURIComponent(restaurant.username)}`,
-        },
-      });
+      if (isBalancePayment && session?.user?.id) {
+        if (isSelfConsumption) {
+          for (const item of orderItemsData) {
+            await tx.restaurantSelfConsumption.create({
+              data: {
+                menuId: item.menuId,
+                userId: session.user.id,
+                portions: item.quantity,
+                unitPrice: item.pricePerUnit,
+                totalAmount: item.subtotal,
+                notes: [
+                  `Konsumsi sendiri via Etalase #${orderNumber}`,
+                  tableOrNote || null,
+                ]
+                  .filter(Boolean)
+                  .join(" • ")
+                  .slice(0, 200),
+                consumedAt: paidAtNow,
+              },
+            });
+          }
+        } else {
+          for (const item of orderItemsData) {
+            await tx.restaurantMenu.update({
+              where: { id: item.menuId },
+              data: { soldCount: { increment: item.quantity } },
+            });
+            await tx.restaurantMenuSale.create({
+              data: {
+                menuId: item.menuId,
+                userId: restaurant.id,
+                portionsSold: item.quantity,
+                sellingPrice: item.pricePerUnit,
+                totalRevenue: item.subtotal,
+                notes: `Pembelian Restoran #${orderNumber} (${customerName}) via Saldo Pendapatan`,
+                soldAt: paidAtNow,
+              },
+            });
+          }
+
+          await tx.notification.create({
+            data: {
+              userId: restaurant.id,
+              type: "PESANAN_BARU",
+              title: `Pembayaran Lunas #${orderNumber}`,
+              message: `${customerName} memesan ${orderItemsData.length} jenis menu senilai Rp ${totalAmount.toLocaleString(
+                "id-ID"
+              )} (Lunas via Saldo Pendapatan).`,
+              linkUrl: "/restoran/keuangan",
+            },
+          });
+        }
+      } else {
+        await tx.notification.create({
+          data: {
+            userId: restaurant.id,
+            type: "PESANAN_BARU",
+            title: `Pesanan Etalase Baru #${orderNumber}`,
+            message: `${customerName} memesan ${orderItemsData.length} jenis menu senilai Rp ${totalAmount.toLocaleString(
+              "id-ID"
+            )} (Menunggu Pembayaran Sandbox ${paymentMethod}).`,
+            linkUrl: `/menu/${encodeURIComponent(restaurant.username)}`,
+          },
+        });
+      }
 
       return { order, depletedNames };
     });
@@ -329,12 +414,16 @@ export async function placeMenuOrderAction(input: {
 
     return {
       success: true,
-      message:
-        created.depletedNames.length > 0
-          ? `Pesanan #${created.order.orderNumber} dibuat! Menu ${created.depletedNames.join(
-              ", "
-            )} kini habis & restoran telah dinotifikasi. Selesaikan pembayaran Sandbox.`
-          : `Pesanan #${created.order.orderNumber} berhasil dibuat! Silakan selesaikan pembayaran Sandbox.`,
+      isSelfConsumption,
+      message: isSelfConsumption
+        ? `Konsumsi sendiri #${created.order.orderNumber} berhasil dicatat (-Rp ${created.order.totalAmount.toLocaleString("id-ID")} dari Saldo Pendapatan)!`
+        : isBalancePayment
+        ? `Pesanan #${created.order.orderNumber} berhasil dibayar lunas dengan Saldo Pendapatan!`
+        : created.depletedNames.length > 0
+        ? `Pesanan #${created.order.orderNumber} dibuat! Menu ${created.depletedNames.join(
+            ", "
+          )} kini habis & restoran telah dinotifikasi. Selesaikan pembayaran Sandbox.`
+        : `Pesanan #${created.order.orderNumber} berhasil dibuat! Silakan selesaikan pembayaran Sandbox.`,
       paymentToken,
       order: {
         id: created.order.id,
@@ -343,6 +432,7 @@ export async function placeMenuOrderAction(input: {
         totalAmount: created.order.totalAmount,
         paymentMethod: created.order.paymentMethod as SandboxPaymentMethod,
         paymentStatus: created.order.paymentStatus,
+        paidAt: created.order.paidAt ? created.order.paidAt.toISOString() : null,
         sandboxRef: created.order.sandboxRef,
         customerName: created.order.customerName,
         tableOrNote: created.order.tableOrNote,
@@ -365,6 +455,13 @@ export async function placeMenuOrderAction(input: {
     };
   } catch (error) {
     const errMsg = error instanceof Error ? error.message : "";
+    if (errMsg.startsWith("SALDO_TIDAK_CUKUP:")) {
+      const [, avail, needed] = errMsg.split(":");
+      return {
+        success: false,
+        message: `Saldo pendapatan penjualan menu tidak mencukupi (tersedia Rp ${Number(avail || 0).toLocaleString("id-ID")}, total pesanan Rp ${Number(needed || 0).toLocaleString("id-ID")}).`,
+      };
+    }
     if (errMsg.startsWith("OUT_OF_STOCK:")) {
       const parts = errMsg.split(":");
       const menuId = parts[1];
@@ -511,9 +608,33 @@ export async function confirmSandboxMenuPaymentAction(input: {
         ? order.sandboxRef
         : generateSandboxRef(chosenMethod);
 
+    if (
+      chosenMethod === "SALDO_PENDAPATAN" &&
+      (!session?.user?.id || session.user.role !== "RESTAURANT" || !isBuyerOwner)
+    ) {
+      return {
+        success: false,
+        message: "Pembayaran dengan Saldo Pendapatan hanya dapat dilakukan oleh akun Restoran pemilik pesanan.",
+      };
+    }
+
     const paidAt = new Date();
+    const isSelfConsumptionPayment = Boolean(
+      chosenMethod === "SALDO_PENDAPATAN" &&
+        session?.user?.id &&
+        order.restaurantId === session.user.id
+    );
 
     const confirmed = await prisma.$transaction(async (tx) => {
+      if (chosenMethod === "SALDO_PENDAPATAN" && session?.user?.id) {
+        const balance = await lockAndGetRestaurantBalance(tx, session.user.id);
+        if (balance.availableBalance < order.totalAmount) {
+          throw new Error(
+            `SALDO_TIDAK_CUKUP:${balance.availableBalance}:${order.totalAmount}`
+          );
+        }
+      }
+
       const claim = await tx.menuOrder.updateMany({
         where: { id: order.id, paymentStatus: "PENDING" },
         data: {
@@ -529,38 +650,60 @@ export async function confirmSandboxMenuPaymentAction(input: {
         return false;
       }
 
-      for (const item of order.items) {
-        await tx.restaurantMenu.update({
-          where: { id: item.menuId },
-          data: {
-            soldCount: { increment: item.quantity },
-          },
-        });
+      if (isSelfConsumptionPayment && session?.user?.id) {
+        for (const item of order.items) {
+          await tx.restaurantSelfConsumption.create({
+            data: {
+              menuId: item.menuId,
+              userId: session.user.id,
+              portions: item.quantity,
+              unitPrice: item.pricePerUnit,
+              totalAmount: item.subtotal,
+              notes: [
+                `Konsumsi sendiri via Etalase #${order.orderNumber}`,
+                order.tableOrNote || null,
+              ]
+                .filter(Boolean)
+                .join(" • ")
+                .slice(0, 200),
+              consumedAt: paidAt,
+            },
+          });
+        }
+      } else {
+        for (const item of order.items) {
+          await tx.restaurantMenu.update({
+            where: { id: item.menuId },
+            data: {
+              soldCount: { increment: item.quantity },
+            },
+          });
 
-        await tx.restaurantMenuSale.create({
+          await tx.restaurantMenuSale.create({
+            data: {
+              menuId: item.menuId,
+              userId: order.restaurantId,
+              portionsSold: item.quantity,
+              sellingPrice: item.pricePerUnit,
+              totalRevenue: item.subtotal,
+              notes: `Pembelian Pembeli #${order.orderNumber} (${order.customerName}) via ${chosenMethod === "SALDO_PENDAPATAN" ? "Saldo Pendapatan" : `Sandbox ${chosenMethod}`}`,
+              soldAt: paidAt,
+            },
+          });
+        }
+
+        await tx.notification.create({
           data: {
-            menuId: item.menuId,
             userId: order.restaurantId,
-            portionsSold: item.quantity,
-            sellingPrice: item.pricePerUnit,
-            totalRevenue: item.subtotal,
-            notes: `Pembelian Pembeli #${order.orderNumber} (${order.customerName}) via Sandbox ${chosenMethod}`,
-            soldAt: paidAt,
+            type: "PESANAN_BARU",
+            title: `Pembayaran ${chosenMethod === "SALDO_PENDAPATAN" ? "Saldo Pendapatan" : "Sandbox"} Lunas #${order.orderNumber}`,
+            message: `Pembayaran Rp ${order.totalAmount.toLocaleString(
+              "id-ID"
+            )} dari ${order.customerName} (${chosenMethod}) berhasil diverifikasi.`,
+            linkUrl: "/restoran/keuangan",
           },
         });
       }
-
-      await tx.notification.create({
-        data: {
-          userId: order.restaurantId,
-          type: "PESANAN_BARU",
-          title: `Pembayaran Sandbox Lunas #${order.orderNumber}`,
-          message: `Pembayaran Rp ${order.totalAmount.toLocaleString(
-            "id-ID"
-          )} dari ${order.customerName} (${chosenMethod}) berhasil diverifikasi (Sandbox).`,
-          linkUrl: "/restoran/keuangan",
-        },
-      });
 
       return true;
     });
@@ -576,7 +719,7 @@ export async function confirmSandboxMenuPaymentAction(input: {
     logServerEvent({
       severity: "INFO",
       action: "SANDBOX_MENU_PAYMENT_PAID",
-      message: `Pembayaran sandbox LUNAS untuk #${order.orderNumber} (${chosenMethod}) senilai Rp ${order.totalAmount.toLocaleString("id-ID")}`,
+      message: `Pembayaran LUNAS untuk #${order.orderNumber} (${chosenMethod}) senilai Rp ${order.totalAmount.toLocaleString("id-ID")}`,
       userId: session?.user?.id,
       endpoint: "ServerAction:confirmSandboxMenuPaymentAction",
       metadata: {
@@ -591,12 +734,23 @@ export async function confirmSandboxMenuPaymentAction(input: {
 
     return {
       success: true,
-      message: `Pembayaran Sandbox (${chosenMethod}) LUNAS! Terima kasih, ${order.customerName}.`,
+      message: isSelfConsumptionPayment
+        ? `Konsumsi sendiri #${order.orderNumber} dibayar dari Saldo Pendapatan!`
+        : chosenMethod === "SALDO_PENDAPATAN"
+        ? `Pembayaran via Saldo Pendapatan LUNAS! Terima kasih, ${order.customerName}.`
+        : `Pembayaran Sandbox (${chosenMethod}) LUNAS! Terima kasih, ${order.customerName}.`,
       paidAt: paidAt.toISOString(),
       sandboxRef: nextSandboxRef,
       paymentMethod: chosenMethod,
     };
   } catch (error) {
+    if (error instanceof Error && error.message.startsWith("SALDO_TIDAK_CUKUP:")) {
+      const [, avail, needed] = error.message.split(":");
+      return {
+        success: false,
+        message: `Saldo pendapatan penjualan menu tidak mencukupi (tersedia Rp ${Number(avail || 0).toLocaleString("id-ID")}, total pesanan Rp ${Number(needed || 0).toLocaleString("id-ID")}).`,
+      };
+    }
     console.error("Gagal memproses pembayaran sandbox:", error);
     return {
       success: false,

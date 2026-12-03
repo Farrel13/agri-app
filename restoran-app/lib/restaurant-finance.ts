@@ -15,6 +15,7 @@ export interface PublicRestaurantMenuItem {
   name: string;
   category: string;
   sellingPrice: number;
+  stock: number;
   soldCount: number;
   notes: string | null;
   createdAt: string;
@@ -36,6 +37,7 @@ export interface RestaurantMenuItem {
   expenseDetails?: MenuExpenseDetails | null;
   portionProduced: number;
   sellingPrice: number;
+  stock: number;
   soldCount: number;
   notes: string | null;
   createdAt: string;
@@ -75,6 +77,27 @@ export interface RestaurantExpenseItem {
   amount: number;
   notes: string | null;
   date: string;
+}
+
+export interface RestaurantSelfConsumptionItem {
+  id: string;
+  menuId: string;
+  menuName: string;
+  menuCategory: string;
+  portions: number;
+  unitPrice: number;
+  totalAmount: number;
+  notes: string | null;
+  consumedAt: string;
+}
+
+export interface RestaurantBalanceSummary {
+  totalMenuSalesRevenue: number;
+  totalSelfConsumption: number;
+  totalHubOrderPaidByBalance: number;
+  totalExternalMenuOrderPaidByBalance: number;
+  totalBalanceUsed: number;
+  availableBalance: number;
 }
 
 export interface MenuCalculationResult {

@@ -3,6 +3,7 @@
 import React, { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { orderMenuWithBalanceAction } from "@/app/actions/menu";
 import ModalDialog from "@/components/ModalDialog";
 import {
   MENU_CATEGORY_BADGES,
@@ -21,6 +22,9 @@ interface PublicMenuClientProps {
   menus: PublicRestaurantMenuItem[];
   allRestaurants?: PublicRestaurantProfile[];
   isLoggedIn?: boolean;
+  isOwner?: boolean;
+  defaultCustomerName?: string;
+  restaurantBalance?: number;
 }
 
 const CATEGORIES = ["ALL", "MAKANAN", "MINUMAN", "CAMILAN", "PAKET", "LAINNYA"] as const;
@@ -30,6 +34,9 @@ export default function PublicMenuClient({
   menus,
   allRestaurants = [],
   isLoggedIn = false,
+  isOwner = false,
+  defaultCustomerName = "",
+  restaurantBalance = 0,
 }: PublicMenuClientProps) {
   const router = useRouter();
   const baseId = useId();
@@ -41,10 +48,20 @@ export default function PublicMenuClient({
     "POPULAR"
   );
   const [cart, setCart] = useState<PublicCartItem[]>([]);
-  const [customerName, setCustomerName] = useState("");
+  const [customerName, setCustomerName] = useState(defaultCustomerName);
   const [tableOrNote, setTableOrNote] = useState("");
   const [isSlipOpen, setIsSlipOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [submittingBalance, setSubmittingBalance] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (!feedback) return;
+    const t = setTimeout(() => setFeedback(null), 5000);
+    return () => clearTimeout(t);
+  }, [feedback]);
 
   useEffect(() => {
     try {
@@ -118,6 +135,34 @@ export default function PublicMenuClient({
     (sum, item) => sum + item.menu.sellingPrice * item.quantity,
     0
   );
+
+  const handleOrderWithBalance = async () => {
+    if (!isLoggedIn || cart.length === 0) return;
+    if (restaurantBalance < totalAmount) {
+      setFeedback({
+        type: "error",
+        text: `Saldo pendapatan penjualan menu (Rp ${restaurantBalance.toLocaleString("id-ID")}) tidak mencukupi untuk total Rp ${totalAmount.toLocaleString("id-ID")}.`,
+      });
+      return;
+    }
+
+    setSubmittingBalance(true);
+    const res = await orderMenuWithBalanceAction({
+      restaurantUsername: restaurant.username,
+      items: cart.map((item) => ({ menuId: item.menu.id, quantity: item.quantity })),
+      customerName,
+      tableOrNote,
+    });
+    setSubmittingBalance(false);
+
+    if (res.success) {
+      updateCartAndPersist([]);
+      setFeedback({ type: "success", text: res.message });
+      router.refresh();
+    } else {
+      setFeedback({ type: "error", text: res.message });
+    }
+  };
 
   const formattedOrderText = useMemo(() => {
     const lines = [
@@ -197,6 +242,26 @@ export default function PublicMenuClient({
       )}
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+        {feedback && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={`fixed top-20 right-4 z-50 rounded-xl shadow-lg px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-3 min-w-64 max-w-[calc(100vw-2rem)] ${
+              feedback.type === "success" ? "bg-[#143628] text-white" : "bg-rose-700 text-white"
+            }`}
+          >
+            <span className="flex-1">{feedback.text}</span>
+            <button
+              type="button"
+              onClick={() => setFeedback(null)}
+              className="opacity-85 hover:opacity-100 font-bold cursor-pointer"
+              aria-label="Tutup pesan"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
         {/* Banner Identitas Restoran */}
         <section className="bg-linear-to-r from-[#143628] to-[#0e271d] text-white rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="space-y-1.5">
@@ -476,6 +541,7 @@ export default function PublicMenuClient({
                       <input
                         id={`${baseId}-cust-note`}
                         type="text"
+                        required
                         placeholder="cth: Meja 5, tidak pedas"
                         value={tableOrNote}
                         onChange={(e) => setTableOrNote(e.target.value)}
@@ -491,21 +557,61 @@ export default function PublicMenuClient({
                     </span>
                   </div>
 
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => updateCartAndPersist([])}
-                      className="px-3 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold transition cursor-pointer"
+                  {isLoggedIn && (
+                    <div
+                      className={`rounded-xl p-2.5 text-[11px] border space-y-1 ${
+                        restaurantBalance < totalAmount
+                          ? "bg-rose-50 border-rose-200 text-rose-700"
+                          : "bg-amber-50 border-amber-200 text-amber-900"
+                      }`}
                     >
-                      Reset
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsSlipOpen(true)}
-                      className="flex-1 py-2.5 bg-[#143628] hover:bg-[#0e271d] text-white rounded-xl font-bold text-xs sm:text-sm transition shadow-xs cursor-pointer"
-                    >
-                      Lihat Ringkasan Pesanan
-                    </button>
+                      <div className="flex justify-between font-semibold">
+                        <span>Saldo Pendapatan Menu:</span>
+                        <span>Rp {restaurantBalance.toLocaleString("id-ID")}</span>
+                      </div>
+                      {restaurantBalance < totalAmount ? (
+                        <p>Saldo tidak cukup untuk bayar dari pendapatan penjualan menu.</p>
+                      ) : isOwner ? (
+                        <p>
+                          Bisa dipakai langsung untuk <strong>Konsumsi Sendiri</strong> (potong saldo &amp; stok).
+                        </p>
+                      ) : (
+                        <p>Bisa langsung bayar pesanan ini memakai Saldo Pendapatan Anda.</p>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="space-y-2">
+                    {isLoggedIn && (
+                      <button
+                        type="button"
+                        disabled={submittingBalance || restaurantBalance < totalAmount}
+                        onClick={handleOrderWithBalance}
+                        className="w-full py-2.5 px-3 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white rounded-xl font-bold text-xs sm:text-sm transition shadow-xs cursor-pointer"
+                      >
+                        {submittingBalance
+                          ? "Memproses..."
+                          : isOwner
+                          ? "Konsumsi Sendiri (Potong Saldo)"
+                          : "Bayar Pakai Saldo Pendapatan"}
+                      </button>
+                    )}
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => updateCartAndPersist([])}
+                        className="px-3 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold transition cursor-pointer"
+                      >
+                        Reset
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIsSlipOpen(true)}
+                        className="flex-1 py-2.5 bg-[#143628] hover:bg-[#0e271d] text-white rounded-xl font-bold text-xs sm:text-sm transition shadow-xs cursor-pointer"
+                      >
+                        Lihat Ringkasan Pesanan
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}

@@ -3,6 +3,8 @@ export const dynamic = "force-dynamic";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { prisma } from "@/lib/prisma";
+import { getRestaurantBalanceSummary } from "@/lib/restaurant-balance";
 import { getBuyerMenuOrders, getPublicRestaurants } from "@/lib/restoran-data";
 import BuyerMenuOrdersClient from "@/components/BuyerMenuOrdersClient";
 
@@ -12,9 +14,13 @@ export default async function MenuDirectoryPage() {
     getServerSession(authOptions),
   ]);
 
-  const buyerOrders = session?.user?.id
-    ? await getBuyerMenuOrders(session.user.id)
-    : [];
+  const isRestaurantUser = Boolean(session?.user?.role === "RESTAURANT");
+  const [buyerOrders, balanceSummary] = await Promise.all([
+    session?.user?.id ? getBuyerMenuOrders(session.user.id) : Promise.resolve([]),
+    isRestaurantUser && session?.user?.id
+      ? getRestaurantBalanceSummary(prisma, session.user.id)
+      : Promise.resolve(null),
+  ]);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
@@ -107,7 +113,13 @@ export default async function MenuDirectoryPage() {
           </div>
         )}
 
-        {session && <BuyerMenuOrdersClient orders={buyerOrders} />}
+        {session && (
+          <BuyerMenuOrdersClient
+            orders={buyerOrders}
+            isRestaurantUser={isRestaurantUser}
+            restaurantBalance={balanceSummary?.availableBalance ?? 0}
+          />
+        )}
       </main>
     </div>
   );

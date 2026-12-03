@@ -49,6 +49,8 @@ export default async function RestoranKeuanganPage() {
         <RestoranKeuanganView
           menus={financialData.menus}
           menuSales={financialData.menuSales}
+          selfConsumptions={financialData.selfConsumptions}
+          balanceSummary={financialData.balanceSummary}
           hubOrders={financialData.hubOrders}
           expenses={financialData.expenses}
         />

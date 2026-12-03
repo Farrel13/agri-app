@@ -7,7 +7,9 @@ import {
   createRestaurantMenuAction,
   deleteMenuSaleAction,
   deleteRestaurantMenuAction,
+  deleteSelfConsumptionAction,
   recordMenuSaleAction,
+  recordSelfConsumptionAction,
   updateRestaurantMenuAction,
 } from "@/app/actions/menu";
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -17,15 +19,19 @@ import {
   MENU_CATEGORY_LABELS,
   type MenuExpenseDetails,
   type MenuPricingModeType,
+  type RestaurantBalanceSummary,
   type RestaurantExpenseItem,
   type RestaurantHubOrderItem,
   type RestaurantMenuItem,
   type RestaurantMenuSaleItem,
+  type RestaurantSelfConsumptionItem,
 } from "@/lib/restaurant-finance";
 
 interface RestoranKeuanganViewProps {
   menus: RestaurantMenuItem[];
   menuSales: RestaurantMenuSaleItem[];
+  selfConsumptions?: RestaurantSelfConsumptionItem[];
+  balanceSummary?: RestaurantBalanceSummary;
   hubOrders: RestaurantHubOrderItem[];
   expenses: RestaurantExpenseItem[];
   onNotify?: (msg: { type: "success" | "error"; text: string }) => void;
@@ -34,6 +40,8 @@ interface RestoranKeuanganViewProps {
 export default function RestoranKeuanganView({
   menus,
   menuSales,
+  selfConsumptions = [],
+  balanceSummary,
   hubOrders,
   expenses,
   onNotify,
@@ -56,6 +64,7 @@ export default function RestoranKeuanganView({
   const [portionProduced, setPortionProduced] = useState("1");
   const [targetMarginPercent, setTargetMarginPercent] = useState("30");
   const [sellingPrice, setSellingPrice] = useState("");
+  const [menuStock, setMenuStock] = useState("10");
   const [initialSoldCount, setInitialSoldCount] = useState("0");
   const [menuNotes, setMenuNotes] = useState("");
 
@@ -75,6 +84,15 @@ export default function RestoranKeuanganView({
   const [saleDate, setSaleDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [saleNotes, setSaleNotes] = useState("");
 
+  // Modal Catat Konsumsi Sendiri (Dari Saldo Pendapatan)
+  const [isSelfConsumeModalOpen, setIsSelfConsumeModalOpen] = useState(false);
+  const [selfConsumeMenuId, setSelfConsumeMenuId] = useState("");
+  const [selfConsumePortions, setSelfConsumePortions] = useState("1");
+  const [selfConsumeDate, setSelfConsumeDate] = useState(() =>
+    new Date().toISOString().slice(0, 10)
+  );
+  const [selfConsumeNotes, setSelfConsumeNotes] = useState("");
+
   // Modal Catat Pengeluaran Operasional
   const [isAddingExpense, setIsAddingExpense] = useState(false);
   const [expenseTitle, setExpenseTitle] = useState("");
@@ -87,6 +105,8 @@ export default function RestoranKeuanganView({
   const [deleteMenuTarget, setDeleteMenuTarget] = useState<RestaurantMenuItem | null>(null);
   const [deleteExpenseTarget, setDeleteExpenseTarget] = useState<RestaurantExpenseItem | null>(null);
   const [deleteSaleTarget, setDeleteSaleTarget] = useState<RestaurantMenuSaleItem | null>(null);
+  const [deleteConsumptionTarget, setDeleteConsumptionTarget] =
+    useState<RestaurantSelfConsumptionItem | null>(null);
 
   const notify = (payload: { type: "success" | "error"; text: string }) => {
     if (onNotify) {
@@ -121,12 +141,15 @@ export default function RestoranKeuanganView({
     };
 
     const sales = menuSales.filter((s) => datePasses(s.soldAt));
+    const periodConsumptions = selfConsumptions.filter((c) => datePasses(c.consumedAt));
     const periodMenus = menus.filter((m) => datePasses(m.createdAt));
     const orders = hubOrders.filter((o) => datePasses(o.createdAt));
     const manualExpenses = expenses.filter((e) => datePasses(e.date));
 
     const totalRevenue = sales.reduce((sum, s) => sum + s.totalRevenue, 0);
     const totalSoldPortions = sales.reduce((sum, s) => sum + s.portionsSold, 0);
+    const totalSelfConsumptionAmount = periodConsumptions.reduce((sum, c) => sum + c.totalAmount, 0);
+    const totalSelfConsumptionPortions = periodConsumptions.reduce((sum, c) => sum + c.portions, 0);
     const totalMenuExpense = periodMenus.reduce((sum, m) => sum + m.expenseAmount, 0);
     const totalHubOrderExpense = orders.reduce((sum, o) => sum + o.finalAmount, 0);
     const totalManualExpense = manualExpenses.reduce((sum, e) => sum + e.amount, 0);
@@ -138,11 +161,14 @@ export default function RestoranKeuanganView({
 
     return {
       sales,
+      periodConsumptions,
       periodMenus,
       orders,
       manualExpenses,
       totalRevenue,
       totalSoldPortions,
+      totalSelfConsumptionAmount,
+      totalSelfConsumptionPortions,
       totalMenuExpense,
       totalHubOrderExpense,
       totalManualExpense,
@@ -150,7 +176,21 @@ export default function RestoranKeuanganView({
       netProfit,
       profitMarginPercent,
     };
-  }, [menuSales, menus, hubOrders, expenses, timeFilter]);
+  }, [menuSales, selfConsumptions, menus, hubOrders, expenses, timeFilter]);
+
+  const effectiveBalance = useMemo<RestaurantBalanceSummary>(() => {
+    if (balanceSummary) return balanceSummary;
+    const totalMenuSalesRevenue = menuSales.reduce((sum, s) => sum + s.totalRevenue, 0);
+    const totalSelfConsumption = selfConsumptions.reduce((sum, c) => sum + c.totalAmount, 0);
+    return {
+      totalMenuSalesRevenue,
+      totalSelfConsumption,
+      totalHubOrderPaidByBalance: 0,
+      totalExternalMenuOrderPaidByBalance: 0,
+      totalBalanceUsed: totalSelfConsumption,
+      availableBalance: Math.max(0, totalMenuSalesRevenue - totalSelfConsumption),
+    };
+  }, [balanceSummary, menuSales, selfConsumptions]);
 
   const allMenusTotals = useMemo(() => {
     let totalMenuExpense = 0;
@@ -240,6 +280,7 @@ export default function RestoranKeuanganView({
     setPortionProduced("1");
     setTargetMarginPercent("30");
     setSellingPrice("");
+    setMenuStock("10");
     setInitialSoldCount("0");
     setMenuNotes("");
     setShowExpenseBreakdown(false);
@@ -264,6 +305,7 @@ export default function RestoranKeuanganView({
     setExpenseAmount(String(menu.expenseAmount));
     setPortionProduced(String(menu.portionProduced));
     setSellingPrice(String(menu.sellingPrice));
+    setMenuStock(String(menu.stock));
     setInitialSoldCount(String(menu.soldCount));
     setMenuNotes(menu.notes || "");
 
@@ -356,6 +398,7 @@ export default function RestoranKeuanganView({
           expenseDetails: details,
           portionProduced: Number(portionProduced) || 1,
           sellingPrice: Number(sellingPrice) || 0,
+          stock: Math.max(0, Math.floor(Number(menuStock) || 0)),
           notes: menuNotes,
         })
       : await createRestaurantMenuAction({
@@ -366,6 +409,7 @@ export default function RestoranKeuanganView({
           expenseDetails: details,
           portionProduced: Number(portionProduced) || 1,
           sellingPrice: Number(sellingPrice) || 0,
+          stock: Math.max(0, Math.floor(Number(menuStock) || 0)),
           initialSoldCount: Number(initialSoldCount) || 0,
           notes: menuNotes,
         });
@@ -480,10 +524,69 @@ export default function RestoranKeuanganView({
     }
   };
 
+  const openSelfConsumeModalForMenu = (menu?: RestaurantMenuItem) => {
+    const target = menu || menus.find((m) => m.stock > 0) || menus[0] || null;
+    setSelfConsumeMenuId(target?.id || "");
+    setSelfConsumePortions("1");
+    setSelfConsumeDate(new Date().toISOString().slice(0, 10));
+    setSelfConsumeNotes("");
+    setIsSelfConsumeModalOpen(true);
+  };
+
+  const handleRecordSelfConsumption = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selfConsumeMenuId) return;
+    setSubmitting(true);
+
+    const res = await recordSelfConsumptionAction({
+      menuId: selfConsumeMenuId,
+      portions: Number(selfConsumePortions) || 0,
+      consumedAt: selfConsumeDate,
+      notes: selfConsumeNotes,
+    });
+
+    setSubmitting(false);
+    if (res.success) {
+      notify({ type: "success", text: res.message });
+      setIsSelfConsumeModalOpen(false);
+      router.refresh();
+    } else {
+      notify({ type: "error", text: res.message });
+    }
+  };
+
+  const handleConfirmDeleteConsumption = async () => {
+    if (!deleteConsumptionTarget) return;
+    setSubmitting(true);
+    const res = await deleteSelfConsumptionAction(deleteConsumptionTarget.id);
+    setSubmitting(false);
+    setDeleteConsumptionTarget(null);
+    if (res.success) {
+      notify({ type: "success", text: res.message });
+      router.refresh();
+    } else {
+      notify({ type: "error", text: res.message });
+    }
+  };
+
   const selectedSaleMenu = useMemo(
     () => menus.find((m) => m.id === saleMenuId) || saleTargetMenu,
     [menus, saleMenuId, saleTargetMenu]
   );
+
+  const selectedSelfConsumeMenu = useMemo(
+    () => menus.find((m) => m.id === selfConsumeMenuId) || menus[0] || null,
+    [menus, selfConsumeMenuId]
+  );
+
+  const selfConsumePortionNum = Math.max(0, Math.floor(Number(selfConsumePortions) || 0));
+  const selfConsumeCost =
+    (selectedSelfConsumeMenu?.sellingPrice || 0) * selfConsumePortionNum;
+  const selfConsumeInsufficientBalance =
+    selfConsumeCost > effectiveBalance.availableBalance;
+  const selfConsumeInsufficientStock =
+    Boolean(selectedSelfConsumeMenu) &&
+    selfConsumePortionNum > (selectedSelfConsumeMenu?.stock ?? 0);
 
   return (
     <div className="space-y-6">
@@ -537,13 +640,22 @@ export default function RestoranKeuanganView({
           </button>
 
           {menus.length > 0 && (
-            <button
-              type="button"
-              onClick={() => openSaleModalForMenu()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-[#143628] border border-emerald-300 text-xs font-bold rounded-lg transition cursor-pointer"
-            >
-              <span>+</span> Catat Penjualan Menu
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => openSaleModalForMenu()}
+                className="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-[#143628] border border-emerald-300 text-xs font-bold rounded-lg transition cursor-pointer"
+              >
+                <span>+</span> Catat Penjualan Menu
+              </button>
+              <button
+                type="button"
+                onClick={() => openSelfConsumeModalForMenu()}
+                className="inline-flex items-center gap-1.5 px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold rounded-lg transition cursor-pointer"
+              >
+                Konsumsi Sendiri (Saldo)
+              </button>
+            </>
           )}
 
           <button
@@ -649,6 +761,59 @@ export default function RestoranKeuanganView({
           >
             Pendapatan bersih menu restoran Anda
           </p>
+        </div>
+      </div>
+
+      {/* Kartu Saldo Pendapatan Penjualan Menu & Konsumsi Sendiri */}
+      <div className="bg-linear-to-r from-[#143628] to-[#0e271d] text-white rounded-xl p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-200">
+              Saldo Pendapatan Penjualan Menu
+            </span>
+            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/15 text-emerald-100 border border-white/20">
+              Bisa untuk Konsumsi Sendiri &amp; Bayar Pesanan
+            </span>
+          </div>
+          <p className="text-2xl sm:text-3xl font-black text-white">
+            Rp {effectiveBalance.availableBalance.toLocaleString("id-ID")}
+          </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-200">
+            <span>
+              Total Penjualan:{" "}
+              <strong className="text-emerald-200">
+                +Rp {effectiveBalance.totalMenuSalesRevenue.toLocaleString("id-ID")}
+              </strong>
+            </span>
+            <span>
+              Konsumsi Sendiri:{" "}
+              <strong className="text-amber-200">
+                -Rp {effectiveBalance.totalSelfConsumption.toLocaleString("id-ID")}
+              </strong>
+            </span>
+            <span>
+              Bayar Pesanan:{" "}
+              <strong className="text-amber-200">
+                -Rp{" "}
+                {(
+                  effectiveBalance.totalHubOrderPaidByBalance +
+                  effectiveBalance.totalExternalMenuOrderPaidByBalance
+                ).toLocaleString("id-ID")}
+              </strong>
+            </span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {menus.length > 0 && (
+            <button
+              type="button"
+              onClick={() => openSelfConsumeModalForMenu()}
+              className="px-4 py-2.5 rounded-xl bg-white hover:bg-emerald-50 text-[#143628] text-xs font-bold shadow-xs transition cursor-pointer"
+            >
+              Konsumsi Sendiri dari Saldo
+            </button>
+          )}
         </div>
       </div>
 
@@ -850,13 +1015,29 @@ export default function RestoranKeuanganView({
                         <div className="font-extrabold text-slate-900 text-sm">
                           {menu.soldCount} porsi
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => openSaleModalForMenu(menu)}
-                          className="mt-1 px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-[#143628] text-[10px] font-bold border border-emerald-300 transition cursor-pointer"
+                        <div
+                          className={`text-[10px] font-bold mt-0.5 ${
+                            menu.stock <= 0 ? "text-rose-700" : "text-slate-600"
+                          }`}
                         >
-                          + Catat Terjual
-                        </button>
+                          {menu.stock <= 0 ? `Habis (${menu.stock})` : `Stok: ${menu.stock}`}
+                        </div>
+                        <div className="flex flex-wrap items-center justify-center gap-1 mt-1">
+                          <button
+                            type="button"
+                            onClick={() => openSaleModalForMenu(menu)}
+                            className="px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-[#143628] text-[10px] font-bold border border-emerald-300 transition cursor-pointer"
+                          >
+                            + Catat Terjual
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openSelfConsumeModalForMenu(menu)}
+                            className="px-2 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 text-[10px] font-bold border border-amber-300 transition cursor-pointer"
+                          >
+                            Konsumsi Sendiri
+                          </button>
+                        </div>
                       </td>
 
                       <td data-label="Pendapatan" className="p-3 text-right align-top">
@@ -1051,6 +1232,80 @@ export default function RestoranKeuanganView({
             </div>
           )}
         </div>
+      </div>
+
+      {/* Riwayat Konsumsi Sendiri (Dipotong dari Saldo Pendapatan Menu) */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-2xs p-4 space-y-3">
+        <div className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-2">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <span className="text-amber-700 font-bold">↘</span> Riwayat Konsumsi Sendiri (Saldo Pendapatan)
+            </h3>
+            <p className="text-[11px] text-slate-500">
+              Porsi menu yang dikonsumsi sendiri — mengurangi stok dan saldo pendapatan penjualan menu.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-slate-600 font-medium">
+              {filteredFinancial.periodConsumptions.length} catatan ({filteredFinancial.totalSelfConsumptionPortions} porsi • Rp{" "}
+              {filteredFinancial.totalSelfConsumptionAmount.toLocaleString("id-ID")})
+            </span>
+            {menus.length > 0 && (
+              <button
+                type="button"
+                onClick={() => openSelfConsumeModalForMenu()}
+                className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold cursor-pointer"
+              >
+                + Catat Konsumsi
+              </button>
+            )}
+          </div>
+        </div>
+
+        {filteredFinancial.periodConsumptions.length === 0 ? (
+          <div className="text-center py-6 text-slate-600 text-xs">
+            Belum ada catatan konsumsi sendiri pada periode ini.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-72 overflow-y-auto pr-1">
+            {filteredFinancial.periodConsumptions.map((c) => (
+              <div
+                key={c.id}
+                className="p-2.5 rounded-lg border border-amber-100 bg-amber-50/40 flex justify-between items-center gap-2 text-xs"
+              >
+                <div className="space-y-0.5 min-w-0">
+                  <div className="font-semibold text-slate-900 truncate">
+                    {c.menuName}{" "}
+                    <span className="text-slate-600 font-normal">({c.portions} porsi)</span>
+                  </div>
+                  <div className="text-[11px] text-slate-600 truncate">
+                    {new Date(c.consumedAt).toLocaleDateString("id-ID", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}{" "}
+                    • Rp {c.unitPrice.toLocaleString("id-ID")}/porsi
+                    {c.notes ? ` • ${c.notes}` : ""}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="font-bold text-amber-900 text-right">
+                    - Rp {c.totalAmount.toLocaleString("id-ID")}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteConsumptionTarget(c)}
+                    className="text-slate-500 hover:text-rose-700 p-1 text-xs cursor-pointer"
+                    title="Hapus catatan konsumsi sendiri ini"
+                    aria-label={`Hapus konsumsi sendiri ${c.menuName}`}
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Modal Tambah / Edit Menu */}
@@ -1466,31 +1721,50 @@ export default function RestoranKeuanganView({
                   )}
                 </div>
 
-                {!editingMenu ? (
+                <div className="space-y-2">
                   <div>
                     <label
-                      htmlFor={`${baseId}-initial-sold`}
+                      htmlFor={`${baseId}-menu-stock`}
                       className="block text-xs font-medium text-slate-700 mb-1"
                     >
-                      Sudah Terjual Berapa Porsi?
+                      Stok Porsi Tersedia
                     </label>
                     <input
-                      id={`${baseId}-initial-sold`}
+                      id={`${baseId}-menu-stock`}
                       type="number"
                       min="0"
-                      value={initialSoldCount}
-                      onChange={(e) => setInitialSoldCount(e.target.value)}
+                      max="100000"
+                      value={menuStock}
+                      onChange={(e) => setMenuStock(e.target.value)}
                       className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
                     />
                   </div>
-                ) : (
-                  <div className="flex flex-col justify-center bg-white/80 rounded-lg p-2.5 border border-emerald-200">
-                    <span className="text-[11px] text-slate-600">Porsi Terjual Saat Ini</span>
-                    <span className="text-sm font-bold text-slate-900">
-                      {editingMenu.soldCount} porsi
-                    </span>
-                  </div>
-                )}
+                  {!editingMenu ? (
+                    <div>
+                      <label
+                        htmlFor={`${baseId}-initial-sold`}
+                        className="block text-xs font-medium text-slate-700 mb-1"
+                      >
+                        Sudah Terjual Berapa Porsi?
+                      </label>
+                      <input
+                        id={`${baseId}-initial-sold`}
+                        type="number"
+                        min="0"
+                        value={initialSoldCount}
+                        onChange={(e) => setInitialSoldCount(e.target.value)}
+                        className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex flex-col justify-center bg-white/80 rounded-lg p-2.5 border border-emerald-200">
+                      <span className="text-[11px] text-slate-600">Porsi Terjual Saat Ini</span>
+                      <span className="text-sm font-bold text-slate-900">
+                        {editingMenu.soldCount} porsi
+                      </span>
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="bg-white rounded-lg border border-emerald-200 p-3 grid grid-cols-2 gap-2 text-xs">
@@ -1670,6 +1944,175 @@ export default function RestoranKeuanganView({
         </div>
       </ModalDialog>
 
+      {/* Modal Konsumsi Sendiri (Dari Saldo Pendapatan Menu) */}
+      <ModalDialog
+        isOpen={isSelfConsumeModalOpen}
+        onClose={() => setIsSelfConsumeModalOpen(false)}
+        titleId={`${baseId}-self-consume-modal-title`}
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-4">
+          <div className="flex justify-between items-center border-b border-slate-200 pb-3">
+            <h2 id={`${baseId}-self-consume-modal-title`} className="font-bold text-slate-900 text-sm">
+              Konsumsi Sendiri (Saldo Pendapatan Menu)
+            </h2>
+            <button
+              type="button"
+              onClick={() => setIsSelfConsumeModalOpen(false)}
+              className="text-slate-500 hover:text-slate-700 text-sm p-1 cursor-pointer"
+              aria-label="Tutup dialog"
+            >
+              ✕
+            </button>
+          </div>
+
+          <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-center justify-between text-xs">
+            <span className="font-semibold text-[#143628]">Saldo Pendapatan Tersedia:</span>
+            <span className="font-extrabold text-sm text-[#143628]">
+              Rp {effectiveBalance.availableBalance.toLocaleString("id-ID")}
+            </span>
+          </div>
+
+          <form method="POST" onSubmit={handleRecordSelfConsumption} className="space-y-3">
+            <div>
+              <label
+                htmlFor={`${baseId}-self-consume-menu`}
+                className="block text-xs font-medium text-slate-700 mb-1"
+              >
+                Pilih Menu untuk Dikonsumsi Sendiri
+              </label>
+              <select
+                id={`${baseId}-self-consume-menu`}
+                required
+                value={selfConsumeMenuId}
+                onChange={(e) => setSelfConsumeMenuId(e.target.value)}
+                className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+              >
+                {menus.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name} — Rp {m.sellingPrice.toLocaleString("id-ID")}/porsi (Stok: {m.stock})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor={`${baseId}-self-consume-portions`}
+                  className="block text-xs font-medium text-slate-700 mb-1"
+                >
+                  Jumlah Porsi
+                </label>
+                <input
+                  id={`${baseId}-self-consume-portions`}
+                  type="number"
+                  required
+                  min="1"
+                  max={Math.max(1, selectedSelfConsumeMenu?.stock ?? 100000)}
+                  value={selfConsumePortions}
+                  onChange={(e) => setSelfConsumePortions(e.target.value)}
+                  className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor={`${baseId}-self-consume-date`}
+                  className="block text-xs font-medium text-slate-700 mb-1"
+                >
+                  Tanggal Konsumsi
+                </label>
+                <input
+                  id={`${baseId}-self-consume-date`}
+                  type="date"
+                  required
+                  value={selfConsumeDate}
+                  onChange={(e) => setSelfConsumeDate(e.target.value)}
+                  className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                />
+              </div>
+            </div>
+
+            {selectedSelfConsumeMenu && (
+              <div
+                className={`rounded-lg p-2.5 text-xs space-y-1 border ${
+                  selfConsumeInsufficientBalance || selfConsumeInsufficientStock
+                    ? "bg-rose-50 border-rose-200 text-rose-800"
+                    : "bg-amber-50 border-amber-200 text-amber-900"
+                }`}
+              >
+                <div className="flex justify-between items-center">
+                  <span>Total Potong Saldo Pendapatan:</span>
+                  <span className="font-extrabold text-sm">
+                    - Rp {selfConsumeCost.toLocaleString("id-ID")}
+                  </span>
+                </div>
+                {selfConsumeInsufficientStock ? (
+                  <p className="text-[11px] font-semibold">
+                    Stok menu tersisa {selectedSelfConsumeMenu.stock} porsi (tidak mencukupi).
+                  </p>
+                ) : selfConsumeInsufficientBalance ? (
+                  <p className="text-[11px] font-semibold">
+                    Saldo pendapatan belum mencukupi (tersedia Rp{" "}
+                    {effectiveBalance.availableBalance.toLocaleString("id-ID")}). Catat penjualan menu terlebih dahulu.
+                  </p>
+                ) : (
+                  <p className="text-[11px]">
+                    Sisa Saldo Setelah Konsumsi:{" "}
+                    <strong>
+                      Rp{" "}
+                      {(effectiveBalance.availableBalance - selfConsumeCost).toLocaleString(
+                        "id-ID"
+                      )}
+                    </strong>
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div>
+              <label
+                htmlFor={`${baseId}-self-consume-notes`}
+                className="block text-xs font-medium text-slate-700 mb-1"
+              >
+                Catatan <span className="text-slate-500 font-normal">(Opsional)</span>
+              </label>
+              <input
+                id={`${baseId}-self-consume-notes`}
+                type="text"
+                placeholder="cth: Makan siang pemilik / makan malam staf"
+                value={selfConsumeNotes}
+                onChange={(e) => setSelfConsumeNotes(e.target.value)}
+                className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-2 border-t border-slate-200">
+              <button
+                type="button"
+                onClick={() => setIsSelfConsumeModalOpen(false)}
+                className="flex-1 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={
+                  submitting ||
+                  selfConsumePortionNum <= 0 ||
+                  selfConsumeInsufficientBalance ||
+                  selfConsumeInsufficientStock
+                }
+                className="flex-1 py-2 text-xs font-semibold text-white bg-[#143628] hover:bg-[#0e271d] rounded-lg disabled:opacity-50 cursor-pointer"
+              >
+                {submitting ? "Menyimpan..." : "Potong Saldo & Konsumsi"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </ModalDialog>
+
       {/* Modal Catat Pengeluaran Dapur */}
       <ModalDialog
         isOpen={isAddingExpense}
@@ -1826,6 +2269,19 @@ export default function RestoranKeuanganView({
         isLoading={submitting}
         onConfirm={handleConfirmDeleteSale}
         onCancel={() => setDeleteSaleTarget(null)}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteConsumptionTarget)}
+        title="Hapus Catatan Konsumsi Sendiri?"
+        description={`Catatan konsumsi ${deleteConsumptionTarget?.portions} porsi "${deleteConsumptionTarget?.menuName}" (Rp ${(
+          deleteConsumptionTarget?.totalAmount || 0
+        ).toLocaleString("id-ID")}) akan dihapus dan saldo serta stok porsi akan dikembalikan.`}
+        confirmText="Hapus Konsumsi"
+        isDanger
+        isLoading={submitting}
+        onConfirm={handleConfirmDeleteConsumption}
+        onCancel={() => setDeleteConsumptionTarget(null)}
       />
     </div>
   );

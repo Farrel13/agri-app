@@ -3,6 +3,8 @@ export const dynamic = "force-dynamic";
 import { getServerSession } from "next-auth";
 import { notFound } from "next/navigation";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { prisma } from "@/lib/prisma";
+import { getRestaurantBalanceSummary } from "@/lib/restaurant-balance";
 import {
   getPublicRestaurantMenuByUsername,
   getPublicRestaurants,
@@ -38,11 +40,15 @@ export default async function PublicRestaurantMenuPage({
       session.user.role === "RESTAURANT" &&
       session.user.id === restaurant.id
   );
+  const isRestaurantUser = Boolean(session && session.user.role === "RESTAURANT");
 
-  // Hanya ambil data menu lengkap (termasuk modal/pengeluaran) jika pemilik restoran sendiri yang sedang login
-  const ownerMenus = isOwner
-    ? (await getRestoranFinancialData(session!.user.id)).menus
-    : undefined;
+  // Ambil data menu lengkap jika pemilik, dan saldo pendapatan jika user login sebagai Restoran
+  const [ownerData, balanceSummary] = await Promise.all([
+    isOwner ? getRestoranFinancialData(session!.user.id) : Promise.resolve(null),
+    isRestaurantUser
+      ? getRestaurantBalanceSummary(prisma, session!.user.id)
+      : Promise.resolve(null),
+  ]);
 
   return (
     <PublicMenuClient
@@ -52,7 +58,9 @@ export default async function PublicRestaurantMenuPage({
       isLoggedIn={Boolean(session)}
       defaultCustomerName={session?.user?.name || ""}
       isOwner={isOwner}
-      ownerMenus={ownerMenus}
+      ownerMenus={ownerData?.menus}
+      isRestaurantUser={isRestaurantUser}
+      restaurantBalance={balanceSummary?.availableBalance ?? 0}
     />
   );
 }

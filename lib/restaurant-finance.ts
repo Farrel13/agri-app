@@ -59,7 +59,7 @@ export interface BuyerMenuOrderView {
   orderNumber: string;
   status: string;
   totalAmount: number;
-  paymentMethod: "QRIS" | "TRANSFER_BANK" | "E_WALLET" | "COD";
+  paymentMethod: "QRIS" | "TRANSFER_BANK" | "E_WALLET" | "COD" | "SALDO_PENDAPATAN";
   paymentStatus: "PENDING" | "LUNAS" | "GAGAL" | "REFUND";
   paidAt: string | null;
   sandboxRef: string | null;
@@ -72,6 +72,27 @@ export interface BuyerMenuOrderView {
     username: string;
   };
   items: BuyerMenuOrderLineItem[];
+}
+
+export interface RestaurantSelfConsumptionItem {
+  id: string;
+  menuId: string;
+  menuName: string;
+  menuCategory: string;
+  portions: number;
+  unitPrice: number;
+  totalAmount: number;
+  notes: string | null;
+  consumedAt: string;
+}
+
+export interface RestaurantBalanceSummary {
+  totalMenuSalesRevenue: number;
+  totalSelfConsumption: number;
+  totalHubOrderPaidByBalance: number;
+  totalExternalMenuOrderPaidByBalance: number;
+  totalBalanceUsed: number;
+  availableBalance: number;
 }
 
 export interface RestaurantMenuSaleItem {

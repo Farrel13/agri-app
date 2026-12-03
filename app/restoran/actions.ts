@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { revalidatePath } from "next/cache";
 import { checkServerActionRateLimit } from "@/lib/rate-limit";
+import { lockAndGetRestaurantBalance } from "@/lib/restaurant-balance";
 import { Address } from "@prisma/client";
 
 export interface CartItemInput {
@@ -16,7 +17,7 @@ export interface PlaceOrderPayload {
   items: CartItemInput[];
   addressId?: string;
   notes?: string;
-  paymentMethod?: "QRIS" | "TRANSFER_BANK" | "E_WALLET" | "COD";
+  paymentMethod?: "QRIS" | "TRANSFER_BANK" | "E_WALLET" | "COD" | "SALDO_PENDAPATAN";
 }
 
 export interface PlaceOrderResult {
@@ -124,10 +125,29 @@ export async function placeOrderAction(payload: PlaceOrderPayload): Promise<Plac
     }
 
     const createdOrderNumbers: string[] = [];
+    const isBalancePayment = paymentMethod === "SALDO_PENDAPATAN";
+    let grandTotalAllHubs = 0;
+    for (const [, hubItems] of itemsByHub.entries()) {
+      let sub = 0;
+      for (const { product, quantity } of hubItems) {
+        sub += (product.priceHub || product.priceFarmer) * quantity;
+      }
+      grandTotalAllHubs += sub + 15000;
+    }
 
     // Eksekusi transaksi database: Buat pesanan per Hub secara independen
     await prisma.$transaction(async (tx) => {
+      if (isBalancePayment) {
+        const balance = await lockAndGetRestaurantBalance(tx, session.user.id);
+        if (balance.availableBalance < grandTotalAllHubs) {
+          throw new Error(
+            `SALDO_TIDAK_CUKUP:${balance.availableBalance}:${grandTotalAllHubs}`
+          );
+        }
+      }
+
       let hubIndex = 1;
+      const paidAtNow = new Date();
 
       for (const [hubId, hubItems] of itemsByHub.entries()) {
         const orderNumber = `ORD-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}${itemsByHub.size > 1 ? `-${hubIndex++}` : ""}`;
@@ -163,7 +183,7 @@ export async function placeOrderAction(payload: PlaceOrderPayload): Promise<Plac
 
         const finalAmount = totalAmount + deliveryFee;
 
-        // Buat Order dalam status MENUNGGU_PEMBAYARAN
+        // Buat Order (langsung LUNAS & DIPROSES_HUB jika dibayar pakai Saldo Pendapatan Menu)
         await tx.order.create({
           data: {
             orderNumber,
@@ -173,7 +193,7 @@ export async function placeOrderAction(payload: PlaceOrderPayload): Promise<Plac
             totalAmount,
             deliveryFee,
             finalAmount,
-            status: "MENUNGGU_PEMBAYARAN",
+            status: isBalancePayment ? "DIPROSES_HUB" : "MENUNGGU_PEMBAYARAN",
             notes: notes || "Pesanan bahan baku restoran segar.",
             items: {
               create: orderItemsData,
@@ -182,7 +202,8 @@ export async function placeOrderAction(payload: PlaceOrderPayload): Promise<Plac
               create: {
                 amount: finalAmount,
                 method: paymentMethod,
-                status: "PENDING",
+                status: isBalancePayment ? "LUNAS" : "PENDING",
+                paidAt: isBalancePayment ? paidAtNow : null,
               },
             },
           },
@@ -192,8 +213,12 @@ export async function placeOrderAction(payload: PlaceOrderPayload): Promise<Plac
         await tx.notification.create({
           data: {
             userId: hubId,
-            title: `Pesanan Baru #${orderNumber} Masuk 📦`,
-            message: `Restoran ${session.user.name} membuat pesanan baru senilai Rp ${finalAmount.toLocaleString("id-ID")} (Menunggu Pembayaran).`,
+            title: isBalancePayment
+              ? `Pesanan Baru #${orderNumber} (LUNAS) 📦`
+              : `Pesanan Baru #${orderNumber} Masuk 📦`,
+            message: isBalancePayment
+              ? `Restoran ${session.user.name} membuat dan membayar pesanan senilai Rp ${finalAmount.toLocaleString("id-ID")} via Saldo Pendapatan. Mohon siapkan barang.`
+              : `Restoran ${session.user.name} membuat pesanan baru senilai Rp ${finalAmount.toLocaleString("id-ID")} (Menunggu Pembayaran).`,
             type: "PESANAN_BARU",
             linkUrl: "/hub/pesanan",
           },
@@ -204,13 +229,17 @@ export async function placeOrderAction(payload: PlaceOrderPayload): Promise<Plac
     });
 
     revalidatePath("/restoran");
+    revalidatePath("/restoran/keuangan");
     revalidatePath("/restoran/pesanan");
     revalidatePath("/hub/pesanan");
 
-    const message =
-      createdOrderNumbers.length > 1
-        ? `Berhasil membuat ${createdOrderNumbers.length} pesanan terpisah untuk masing-masing Toko Hub: ${createdOrderNumbers.join(", ")}.`
-        : `Pesanan #${createdOrderNumbers[0]} berhasil dibuat! Silakan selesaikan pembayaran.`;
+    const message = isBalancePayment
+      ? createdOrderNumbers.length > 1
+        ? `Berhasil membuat & membayar ${createdOrderNumbers.length} pesanan dengan Saldo Pendapatan: ${createdOrderNumbers.join(", ")}.`
+        : `Pesanan #${createdOrderNumbers[0]} berhasil dibayar lunas dengan Saldo Pendapatan dan diteruskan ke Hub!`
+      : createdOrderNumbers.length > 1
+      ? `Berhasil membuat ${createdOrderNumbers.length} pesanan terpisah untuk masing-masing Toko Hub: ${createdOrderNumbers.join(", ")}.`
+      : `Pesanan #${createdOrderNumbers[0]} berhasil dibuat! Silakan selesaikan pembayaran.`;
 
     return {
       success: true,
@@ -220,6 +249,13 @@ export async function placeOrderAction(payload: PlaceOrderPayload): Promise<Plac
   } catch (error) {
     console.error("Gagal membuat pesanan:", error);
     if (error instanceof Error) {
+      if (error.message.startsWith("SALDO_TIDAK_CUKUP:")) {
+        const [, avail, needed] = error.message.split(":");
+        return {
+          success: false,
+          message: `Saldo pendapatan penjualan menu tidak mencukupi (tersedia Rp ${Number(avail || 0).toLocaleString("id-ID")}, total tagihan Rp ${Number(needed || 0).toLocaleString("id-ID")}).`,
+        };
+      }
       if (error.message.startsWith("STOK_HABIS:")) {
         const prodName = error.message.replace("STOK_HABIS:", "");
         return {
@@ -245,10 +281,10 @@ export async function placeOrderAction(payload: PlaceOrderPayload): Promise<Plac
   }
 }
 
-// 2. Simulasi Payment Gateway (Mudah diganti ke Webhook Midtrans / Xendit saat Go-Live)
+// 2. Simulasi Payment Gateway atau Pembayaran Saldo Pendapatan Menu
 export async function simulatePaymentAction(
   orderId: string,
-  method: "QRIS" | "TRANSFER_BANK" | "E_WALLET"
+  method: "QRIS" | "TRANSFER_BANK" | "E_WALLET" | "SALDO_PENDAPATAN"
 ): Promise<SimulatePaymentResult> {
   try {
     const session = await getServerSession(authOptions);
@@ -278,44 +314,78 @@ export async function simulatePaymentAction(
       };
     }
 
-    // Update status pembayaran menjadi LUNAS dan pesanan menjadi DIPROSES_HUB
-    await prisma.payment.update({
-      where: { orderId: order.id },
-      data: {
-        status: "LUNAS",
-        method: method,
-        paidAt: new Date(),
-      },
+    await prisma.$transaction(async (tx) => {
+      if (method === "SALDO_PENDAPATAN") {
+        const balance = await lockAndGetRestaurantBalance(tx, session.user.id);
+        if (balance.availableBalance < order.finalAmount) {
+          throw new Error(
+            `SALDO_TIDAK_CUKUP:${balance.availableBalance}:${order.finalAmount}`
+          );
+        }
+      }
+
+      const claimed = await tx.order.updateMany({
+        where: {
+          id: order.id,
+          buyerId: session.user.id,
+          status: "MENUNGGU_PEMBAYARAN",
+        },
+        data: {
+          status: "DIPROSES_HUB",
+        },
+      });
+
+      if (claimed.count === 0) {
+        throw new Error("ORDER_ALREADY_PAID");
+      }
+
+      await tx.payment.update({
+        where: { orderId: order.id },
+        data: {
+          status: "LUNAS",
+          method: method,
+          paidAt: new Date(),
+        },
+      });
+
+      await tx.notification.create({
+        data: {
+          userId: order.hubId,
+          title: "Pembayaran Diterima! Siap Diproses 💰",
+          message: `Pembayaran pesanan #${order.orderNumber} dari ${session.user.name} telah LUNAS via ${method === "SALDO_PENDAPATAN" ? "Saldo Pendapatan Restoran" : method}. Mohon siapkan barang.`,
+          type: "PESANAN_BARU",
+          linkUrl: "/hub/pesanan",
+        },
+      });
     });
 
-    await prisma.order.update({
-      where: { id: order.id },
-      data: {
-        status: "DIPROSES_HUB",
-      },
-    });
-
-    // Kirim notifikasi ke Hub
-    await prisma.notification.create({
-      data: {
-        userId: order.hubId,
-        title: "Pembayaran Diterima! Siap Diproses 💰",
-        message: `Pembayaran pesanan #${order.orderNumber} dari ${session.user.name} telah LUNAS via ${method}. Mohon siapkan barang.`,
-        type: "PESANAN_BARU",
-        linkUrl: "/hub/pesanan",
-      },
-    });
-
+    revalidatePath("/restoran");
+    revalidatePath("/restoran/keuangan");
     revalidatePath("/restoran/pesanan");
     revalidatePath("/hub/pesanan");
 
     return {
       success: true,
-      message: `Pembayaran pesanan #${order.orderNumber} sebesar Rp ${order.finalAmount.toLocaleString("id-ID")} berhasil diverifikasi! Pesanan kini sedang diproses oleh Hub.`,
+      message: `Pembayaran pesanan #${order.orderNumber} sebesar Rp ${order.finalAmount.toLocaleString("id-ID")} ${method === "SALDO_PENDAPATAN" ? "via Saldo Pendapatan Menu " : ""}berhasil diverifikasi! Pesanan kini sedang diproses oleh Hub.`,
     };
   } catch (error) {
+    if (error instanceof Error) {
+      if (error.message.startsWith("SALDO_TIDAK_CUKUP:")) {
+        const [, avail, needed] = error.message.split(":");
+        return {
+          success: false,
+          message: `Saldo pendapatan penjualan menu tidak mencukupi (tersedia Rp ${Number(avail || 0).toLocaleString("id-ID")}, dibutuhkan Rp ${Number(needed || 0).toLocaleString("id-ID")}).`,
+        };
+      }
+      if (error.message === "ORDER_ALREADY_PAID") {
+        return {
+          success: false,
+          message: "Pesanan ini sudah dibayar sebelumnya.",
+        };
+      }
+    }
     console.error("Gagal simulasi pembayaran:", error);
-    return { success: false, message: "Gagal memproses simulasi pembayaran." };
+    return { success: false, message: "Gagal memproses pembayaran." };
   }
 }
 

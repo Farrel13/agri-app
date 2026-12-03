@@ -34,6 +34,7 @@ enum PaymentMethod {
   E_WALLET
   COD
   QRIS
+  SALDO_PENDAPATAN
 }
 
 enum PaymentStatus {
@@ -104,10 +105,11 @@ model User {
   expenses         Expense[]
 
   // Relasi: Daftar menu & hitungan keuangan restoran
-  restaurantMenus     RestaurantMenu[]
-  restaurantMenuSales RestaurantMenuSale[]
-  menuOrdersAsBuyer   MenuOrder[]          @relation("BuyerMenuOrders")
-  menuOrdersAsResto   MenuOrder[]          @relation("RestaurantMenuOrders")
+  restaurantMenus            RestaurantMenu[]
+  restaurantMenuSales        RestaurantMenuSale[]
+  restaurantSelfConsumptions RestaurantSelfConsumption[]
+  menuOrdersAsBuyer          MenuOrder[]                 @relation("BuyerMenuOrders")
+  menuOrdersAsResto          MenuOrder[]                 @relation("RestaurantMenuOrders")
 
   // Relasi: Harga acuan pemerintah yang dibuat/diupdate admin
   benchmarkPrices  BenchmarkPrice[]
@@ -397,8 +399,9 @@ model RestaurantMenu {
   userId          String
   user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  sales           RestaurantMenuSale[]
-  orderItems      MenuOrderItem[]
+  sales            RestaurantMenuSale[]
+  selfConsumptions RestaurantSelfConsumption[]
+  orderItems       MenuOrderItem[]
 
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
@@ -425,6 +428,27 @@ model RestaurantMenuSale {
   @@index([userId])
   @@index([menuId])
   @@index([soldAt])
+}
+
+model RestaurantSelfConsumption {
+  id          String         @id @default(cuid())
+  portions    Int            // Jumlah porsi dikonsumsi sendiri
+  unitPrice   Int            // Snapshot harga jual per porsi saat dikonsumsi (Rp)
+  totalAmount Int            // portions * unitPrice (memotong Saldo Pendapatan)
+  notes       String?
+  consumedAt  DateTime       @default(now())
+
+  menuId      String
+  menu        RestaurantMenu @relation(fields: [menuId], references: [id], onDelete: Cascade)
+
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime       @default(now())
+
+  @@index([userId])
+  @@index([menuId])
+  @@index([consumedAt])
 }
 
 model MenuOrder {

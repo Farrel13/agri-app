@@ -56,15 +56,22 @@ interface OrderData {
 
 interface PesananRestoranClientProps {
   initialOrders: OrderData[];
+  availableBalance?: number;
 }
 
-export default function PesananRestoranClient({ initialOrders }: PesananRestoranClientProps) {
+export default function PesananRestoranClient({
+  initialOrders,
+  availableBalance = 0,
+}: PesananRestoranClientProps) {
   const [orders, setOrders] = useState<OrderData[]>(initialOrders);
+  const [balance, setBalance] = useState<number>(availableBalance);
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
 
-  // State Modal Pembayaran (Mock Payment Gateway)
+  // State Modal Pembayaran (Mock Payment Gateway / Saldo Pendapatan)
   const [payingOrder, setPayingOrder] = useState<OrderData | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<"QRIS" | "TRANSFER_BANK" | "E_WALLET">("QRIS");
+  const [paymentMethod, setPaymentMethod] = useState<
+    "QRIS" | "TRANSFER_BANK" | "E_WALLET" | "SALDO_PENDAPATAN"
+  >("QRIS");
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
 
   // State Modal Cetak Invoice
@@ -117,6 +124,9 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
 
     if (res.success) {
       setMsg({ text: res.message || "Pembayaran berhasil diverifikasi!", success: true });
+      if (paymentMethod === "SALDO_PENDAPATAN") {
+        setBalance((prev) => Math.max(0, prev - payingOrder.finalAmount));
+      }
       setOrders((prev) =>
         prev.map((o) =>
           o.id === payingOrder.id
@@ -497,26 +507,53 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
             {/* Pilihan Metode Bayar */}
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-slate-700">Pilih Saluran Pembayaran:</label>
-              <div className="grid grid-cols-3 gap-2 text-xs">
-                {(["QRIS", "TRANSFER_BANK", "E_WALLET"] as const).map((m) => (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                {(["QRIS", "TRANSFER_BANK", "E_WALLET", "SALDO_PENDAPATAN"] as const).map((m) => (
                   <button
                     key={m}
                     type="button"
                     onClick={() => setPaymentMethod(m)}
-                    className={`py-2 rounded-md font-medium border text-center ${
+                    className={`py-2 px-1 rounded-md font-medium border text-center cursor-pointer ${
                       paymentMethod === m
-                        ? "bg-white border-[#143628] text-[#143628]"
+                        ? "bg-emerald-50 border-[#143628] text-[#143628] font-bold"
                         : "bg-white border-gray-200 text-slate-600"
                     }`}
                   >
-                    {m === "QRIS" ? "QRIS" : m === "TRANSFER_BANK" ? "Bank VA" : "E-Wallet"}
+                    {m === "QRIS"
+                      ? "QRIS"
+                      : m === "TRANSFER_BANK"
+                      ? "Bank VA"
+                      : m === "E_WALLET"
+                      ? "E-Wallet"
+                      : "Saldo Menu"}
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Tampilan Visual Mockup */}
+            {/* Tampilan Visual Mockup / Saldo Pendapatan */}
             <div className="p-4 bg-white rounded-md border border-gray-200 text-center space-y-2">
+              {paymentMethod === "SALDO_PENDAPATAN" && (
+                <div className="space-y-1.5 text-xs">
+                  <span className="text-slate-500 block">
+                    Saldo Pendapatan Penjualan Menu Tersedia
+                  </span>
+                  <p className="text-base font-extrabold text-[#143628]">
+                    Rp {balance.toLocaleString("id-ID")}
+                  </p>
+                  {balance < payingOrder.finalAmount ? (
+                    <p className="text-rose-700 font-semibold">
+                      Saldo tidak mencukupi untuk tagihan Rp{" "}
+                      {payingOrder.finalAmount.toLocaleString("id-ID")}.
+                    </p>
+                  ) : (
+                    <p className="text-emerald-700 font-medium">
+                      Sisa saldo setelah bayar: Rp{" "}
+                      {(balance - payingOrder.finalAmount).toLocaleString("id-ID")}
+                    </p>
+                  )}
+                </div>
+              )}
               {paymentMethod === "QRIS" && (
                 <div className="space-y-1">
                   <div className="w-32 h-32 mx-auto bg-white p-2 rounded-md border border-gray-200 flex items-center justify-center font-mono text-xs text-slate-500">
@@ -553,10 +590,17 @@ export default function PesananRestoranClient({ initialOrders }: PesananRestoran
               <button
                 type="button"
                 onClick={handlePayOrder}
-                disabled={isProcessingPayment}
-                className="flex-2 py-2 text-xs font-medium text-white bg-[#143628] hover:bg-[#0e271d] rounded-md disabled:opacity-50"
+                disabled={
+                  isProcessingPayment ||
+                  (paymentMethod === "SALDO_PENDAPATAN" && balance < payingOrder.finalAmount)
+                }
+                className="flex-2 py-2 text-xs font-medium text-white bg-[#143628] hover:bg-[#0e271d] rounded-md disabled:opacity-50 cursor-pointer"
               >
-                {isProcessingPayment ? "Memverifikasi..." : "Simulasi Bayar Berhasil (Sandbox)"}
+                {isProcessingPayment
+                  ? "Memverifikasi..."
+                  : paymentMethod === "SALDO_PENDAPATAN"
+                  ? "Bayar Pakai Saldo Pendapatan"
+                  : "Simulasi Bayar Berhasil (Sandbox)"}
               </button>
             </div>
           </div>

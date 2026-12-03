@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { revalidatePath } from "next/cache";
 import { checkServerActionRateLimit } from "@/lib/rate-limit";
+import { lockAndGetRestaurantBalance } from "@/lib/restaurant-balance";
 import type { MenuExpenseDetails, MenuPricingModeType } from "@/lib/restaurant-finance";
 import type { Prisma } from "@prisma/client";
 
@@ -19,6 +20,7 @@ export interface RestaurantMenuInput {
   expenseDetails?: MenuExpenseDetails | null;
   portionProduced?: number;
   sellingPrice: number;
+  stock?: number;
   initialSoldCount?: number;
   notes?: string;
 }
@@ -77,6 +79,11 @@ export async function createRestaurantMenuAction(input: RestaurantMenuInput) {
     const expenseAmount = Math.floor(Number(input.expenseAmount));
     const sellingPrice = Math.floor(Number(input.sellingPrice));
     const portionProduced = Math.max(1, Math.floor(Number(input.portionProduced) || 1));
+    const rawStock =
+      input.stock !== undefined && input.stock !== null && !isNaN(Number(input.stock))
+        ? Math.floor(Number(input.stock))
+        : Math.max(10, portionProduced);
+    const stock = Math.min(Math.max(0, rawStock), 100_000);
     const initialSoldCount = Math.max(0, Math.floor(Number(input.initialSoldCount) || 0));
     const notes = (input.notes || "").trim().slice(0, 250) || null;
 
@@ -114,6 +121,7 @@ export async function createRestaurantMenuAction(input: RestaurantMenuInput) {
           expenseDetails: expenseDetailsJson,
           portionProduced,
           sellingPrice,
+          stock,
           soldCount: initialSoldCount,
           notes,
           userId: session.user.id,
@@ -188,6 +196,10 @@ export async function updateRestaurantMenuAction(
     const expenseAmount = Math.floor(Number(input.expenseAmount));
     const sellingPrice = Math.floor(Number(input.sellingPrice));
     const portionProduced = Math.max(1, Math.floor(Number(input.portionProduced) || 1));
+    const stock =
+      input.stock !== undefined && input.stock !== null && !isNaN(Number(input.stock))
+        ? Math.min(Math.max(0, Math.floor(Number(input.stock))), 100_000)
+        : existing.stock;
     const notes = (input.notes || "").trim().slice(0, 250) || null;
 
     if (!name) {
@@ -218,6 +230,7 @@ export async function updateRestaurantMenuAction(
         expenseDetails: expenseDetailsJson,
         portionProduced,
         sellingPrice,
+        stock,
         notes,
       },
     });
@@ -341,6 +354,7 @@ export async function recordMenuSaleAction(input: {
         where: { id: menu.id },
         data: {
           soldCount: { increment: portionsSold },
+          stock: Math.max(0, menu.stock - portionsSold),
         },
       });
     });
@@ -453,6 +467,7 @@ export async function checkoutPosOrderAction(input: {
           where: { id: menu.id },
           data: {
             soldCount: { increment: portionsSold },
+            stock: Math.max(0, menu.stock - portionsSold),
           },
         });
       }
@@ -500,6 +515,13 @@ export async function deleteMenuSaleAction(saleId: string) {
     }
 
     await prisma.$transaction(async (tx) => {
+      const balance = await lockAndGetRestaurantBalance(tx, session.user.id);
+      if (balance.availableBalance < sale.totalRevenue) {
+        throw new Error(
+          `SALDO_SUDAH_TERPAKAI:${balance.availableBalance}:${sale.totalRevenue}`
+        );
+      }
+
       await tx.restaurantMenuSale.delete({
         where: { id: saleId },
       });
@@ -518,7 +540,527 @@ export async function deleteMenuSaleAction(saleId: string) {
       message: `Catatan penjualan "${sale.menu?.name || "menu"}" berhasil dihapus.`,
     };
   } catch (error) {
+    if (error instanceof Error && error.message.startsWith("SALDO_SUDAH_TERPAKAI:")) {
+      const [, avail, needed] = error.message.split(":");
+      return {
+        success: false,
+        message: `Penjualan tidak dapat dihapus karena saldo pendapatannya sudah terpakai (saldo tersedia Rp ${Number(avail || 0).toLocaleString("id-ID")}, nominal penjualan Rp ${Number(needed || 0).toLocaleString("id-ID")}).`,
+      };
+    }
     console.error("Gagal menghapus catatan penjualan menu:", error);
     return { success: false, message: "Terjadi kesalahan saat menghapus catatan penjualan." };
+  }
+}
+
+export async function recordSelfConsumptionAction(input: {
+  menuId: string;
+  portions: number;
+  consumedAt?: string;
+  notes?: string;
+}) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session || session.user.role !== "RESTAURANT") {
+      return { success: false, message: "Akses tidak diizinkan." };
+    }
+
+    const rateCheck = await checkServerActionRateLimit(
+      "record_self_consumption",
+      session.user.id,
+      30,
+      60 * 1000
+    );
+    if (!rateCheck.allowed) {
+      return { success: false, message: rateCheck.message };
+    }
+
+    const portions = Math.floor(Number(input.portions));
+    if (!Number.isInteger(portions) || portions <= 0 || portions > 100_000) {
+      return {
+        success: false,
+        message: "Jumlah porsi konsumsi sendiri harus bilangan bulat positif (1 - 100.000).",
+      };
+    }
+
+    let parsedDate = new Date();
+    if (input.consumedAt) {
+      const candidate = new Date(input.consumedAt);
+      if (!isNaN(candidate.getTime())) {
+        parsedDate = candidate;
+      }
+    }
+
+    const notes = (input.notes || "").trim().slice(0, 200) || null;
+
+    const result = await prisma.$transaction(async (tx) => {
+      const balance = await lockAndGetRestaurantBalance(tx, session.user.id);
+      const menu = await tx.restaurantMenu.findUnique({
+        where: { id: input.menuId },
+      });
+
+      if (!menu || menu.userId !== session.user.id) {
+        throw new Error("MENU_NOT_FOUND");
+      }
+
+      const totalAmount = menu.sellingPrice * portions;
+      if (balance.availableBalance < totalAmount) {
+        throw new Error(`SALDO_TIDAK_CUKUP:${balance.availableBalance}:${totalAmount}`);
+      }
+
+      const decResult = await tx.restaurantMenu.updateMany({
+        where: {
+          id: menu.id,
+          userId: session.user.id,
+          stock: { gte: portions },
+        },
+        data: { stock: { decrement: portions } },
+      });
+
+      if (decResult.count === 0) {
+        throw new Error(`STOK_TIDAK_CUKUP:${menu.stock}:${menu.name}`);
+      }
+
+      await tx.restaurantSelfConsumption.create({
+        data: {
+          menuId: menu.id,
+          userId: session.user.id,
+          portions,
+          unitPrice: menu.sellingPrice,
+          totalAmount,
+          notes: notes || "Konsumsi sendiri dari saldo pendapatan penjualan menu",
+          consumedAt: parsedDate,
+        },
+      });
+
+      return {
+        menuName: menu.name,
+        totalAmount,
+        remainingBalance: balance.availableBalance - totalAmount,
+      };
+    });
+
+    revalidateRestaurantPaths(session.user.username);
+
+    return {
+      success: true,
+      message: `Konsumsi sendiri ${portions} porsi "${result.menuName}" (-Rp ${result.totalAmount.toLocaleString("id-ID")} dari Saldo Pendapatan, sisa Rp ${result.remainingBalance.toLocaleString("id-ID")}) berhasil dicatat!`,
+    };
+  } catch (error) {
+    if (error instanceof Error) {
+      if (error.message === "MENU_NOT_FOUND") {
+        return { success: false, message: "Menu tidak ditemukan atau bukan milik restoran Anda." };
+      }
+      if (error.message.startsWith("SALDO_TIDAK_CUKUP:")) {
+        const [, avail, needed] = error.message.split(":");
+        return {
+          success: false,
+          message: `Saldo pendapatan penjualan menu tidak mencukupi (tersedia Rp ${Number(avail || 0).toLocaleString("id-ID")}, dibutuhkan Rp ${Number(needed || 0).toLocaleString("id-ID")}).`,
+        };
+      }
+      if (error.message.startsWith("STOK_TIDAK_CUKUP:")) {
+        const [, stock, name] = error.message.split(":");
+        return {
+          success: false,
+          message: `Stok "${name || "menu"}" tidak mencukupi (tersisa ${stock || 0} porsi).`,
+        };
+      }
+    }
+    console.error("Gagal mencatat konsumsi sendiri:", error);
+    return { success: false, message: "Terjadi kesalahan saat mencatat konsumsi sendiri." };
+  }
+}
+
+export async function checkoutSelfConsumptionPosAction(input: {
+  items: { menuId: string; quantity: number }[];
+  customerNote?: string;
+  consumedAt?: string;
+}) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session || session.user.role !== "RESTAURANT") {
+      return { success: false, message: "Akses tidak diizinkan." };
+    }
+
+    const rateCheck = await checkServerActionRateLimit(
+      "checkout_self_consumption_pos",
+      session.user.id,
+      30,
+      60 * 1000
+    );
+    if (!rateCheck.allowed) {
+      return { success: false, message: rateCheck.message };
+    }
+
+    if (!Array.isArray(input.items) || input.items.length === 0) {
+      return { success: false, message: "Keranjang konsumsi sendiri masih kosong." };
+    }
+
+    const qtyByMenuId = new Map<string, number>();
+    for (const item of input.items) {
+      const menuId = (item.menuId || "").trim();
+      const qty = Math.floor(Number(item.quantity));
+      if (!menuId || !Number.isInteger(qty) || qty <= 0 || qty > 10_000) {
+        return {
+          success: false,
+          message: "Jumlah porsi harus berupa angka bulat positif (1 - 10.000).",
+        };
+      }
+      qtyByMenuId.set(menuId, (qtyByMenuId.get(menuId) || 0) + qty);
+    }
+
+    let parsedDate = new Date();
+    if (input.consumedAt) {
+      const candidate = new Date(input.consumedAt);
+      if (!isNaN(candidate.getTime())) {
+        parsedDate = candidate;
+      }
+    }
+
+    const noteText = (input.customerNote || "").trim().slice(0, 150);
+    const combinedNote = noteText
+      ? `Konsumsi Sendiri • ${noteText}`.slice(0, 200)
+      : "Konsumsi sendiri dari saldo pendapatan penjualan menu";
+
+    const menuIds = Array.from(qtyByMenuId.keys());
+
+    const result = await prisma.$transaction(async (tx) => {
+      const balance = await lockAndGetRestaurantBalance(tx, session.user.id);
+
+      const ownedMenus = await tx.restaurantMenu.findMany({
+        where: {
+          id: { in: menuIds },
+          userId: session.user.id,
+        },
+      });
+
+      if (ownedMenus.length !== menuIds.length) {
+        throw new Error("MENU_NOT_FOUND");
+      }
+
+      let totalAmount = 0;
+      let totalPortions = 0;
+
+      for (const menu of ownedMenus) {
+        const portions = qtyByMenuId.get(menu.id) || 0;
+        totalAmount += menu.sellingPrice * portions;
+        totalPortions += portions;
+      }
+
+      if (balance.availableBalance < totalAmount) {
+        throw new Error(`SALDO_TIDAK_CUKUP:${balance.availableBalance}:${totalAmount}`);
+      }
+
+      for (const menu of ownedMenus) {
+        const portions = qtyByMenuId.get(menu.id) || 0;
+        const itemCost = menu.sellingPrice * portions;
+
+        const decResult = await tx.restaurantMenu.updateMany({
+          where: {
+            id: menu.id,
+            userId: session.user.id,
+            stock: { gte: portions },
+          },
+          data: { stock: { decrement: portions } },
+        });
+
+        if (decResult.count === 0) {
+          throw new Error(`STOK_TIDAK_CUKUP:${menu.stock}:${menu.name}`);
+        }
+
+        await tx.restaurantSelfConsumption.create({
+          data: {
+            menuId: menu.id,
+            userId: session.user.id,
+            portions,
+            unitPrice: menu.sellingPrice,
+            totalAmount: itemCost,
+            notes: combinedNote,
+            consumedAt: parsedDate,
+          },
+        });
+      }
+
+      return {
+        totalAmount,
+        totalPortions,
+        remainingBalance: balance.availableBalance - totalAmount,
+      };
+    });
+
+    revalidateRestaurantPaths(session.user.username);
+
+    return {
+      success: true,
+      message: `Konsumsi sendiri (${result.totalPortions} porsi • -Rp ${result.totalAmount.toLocaleString("id-ID")}) dicatat! Sisa saldo pendapatan: Rp ${result.remainingBalance.toLocaleString("id-ID")}.`,
+    };
+  } catch (error) {
+    if (error instanceof Error) {
+      if (error.message === "MENU_NOT_FOUND") {
+        return { success: false, message: "Sebagian menu tidak ditemukan atau bukan milik Anda." };
+      }
+      if (error.message.startsWith("SALDO_TIDAK_CUKUP:")) {
+        const [, avail, needed] = error.message.split(":");
+        return {
+          success: false,
+          message: `Saldo pendapatan penjualan menu tidak mencukupi (tersedia Rp ${Number(avail || 0).toLocaleString("id-ID")}, dibutuhkan Rp ${Number(needed || 0).toLocaleString("id-ID")}).`,
+        };
+      }
+      if (error.message.startsWith("STOK_TIDAK_CUKUP:")) {
+        const [, stock, name] = error.message.split(":");
+        return {
+          success: false,
+          message: `Stok "${name || "menu"}" tidak mencukupi (tersisa ${stock || 0} porsi).`,
+        };
+      }
+    }
+    console.error("Gagal mencatat konsumsi sendiri POS:", error);
+    return { success: false, message: "Terjadi kesalahan saat menyimpan konsumsi sendiri." };
+  }
+}
+
+export async function deleteSelfConsumptionAction(consumptionId: string) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session || session.user.role !== "RESTAURANT") {
+      return { success: false, message: "Akses tidak diizinkan." };
+    }
+
+    const rateCheck = await checkServerActionRateLimit(
+      "delete_self_consumption",
+      session.user.id,
+      20,
+      60 * 1000
+    );
+    if (!rateCheck.allowed) {
+      return { success: false, message: rateCheck.message };
+    }
+
+    const existing = await prisma.restaurantSelfConsumption.findUnique({
+      where: { id: consumptionId },
+      include: { menu: { select: { id: true, name: true } } },
+    });
+
+    if (!existing || existing.userId !== session.user.id) {
+      return { success: false, message: "Catatan konsumsi sendiri tidak ditemukan." };
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.restaurantSelfConsumption.delete({
+        where: { id: consumptionId },
+      });
+
+      await tx.restaurantMenu.update({
+        where: { id: existing.menuId },
+        data: { stock: { increment: existing.portions } },
+      });
+    });
+
+    revalidateRestaurantPaths(session.user.username);
+
+    return {
+      success: true,
+      message: `Catatan konsumsi sendiri "${existing.menu?.name || "menu"}" dihapus (saldo & stok porsi dikembalikan).`,
+    };
+  } catch (error) {
+    console.error("Gagal menghapus catatan konsumsi sendiri:", error);
+    return { success: false, message: "Terjadi kesalahan saat menghapus catatan konsumsi sendiri." };
+  }
+}
+
+export async function orderMenuWithBalanceAction(input: {
+  restaurantUsername: string;
+  items: { menuId: string; quantity: number }[];
+  customerName?: string;
+  tableOrNote?: string;
+}) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session || session.user.role !== "RESTAURANT") {
+      return {
+        success: false,
+        message: "Pembayaran dengan Saldo Pendapatan hanya untuk akun Restoran yang sedang login.",
+      };
+    }
+
+    const rateCheck = await checkServerActionRateLimit(
+      "order_menu_with_balance",
+      session.user.id,
+      20,
+      60 * 1000
+    );
+    if (!rateCheck.allowed) {
+      return { success: false, message: rateCheck.message };
+    }
+
+    const cleanUsername = (input.restaurantUsername || "").trim().toLowerCase();
+    const restaurant = await prisma.user.findFirst({
+      where: { username: cleanUsername, role: "RESTAURANT" },
+      select: { id: true, name: true, username: true },
+    });
+
+    if (!restaurant) {
+      return { success: false, message: "Restoran tidak ditemukan." };
+    }
+
+    if (!Array.isArray(input.items) || input.items.length === 0 || input.items.length > 50) {
+      return { success: false, message: "Keranjang pesanan masih kosong atau melebihi batas item." };
+    }
+
+    const mergedMap = new Map<string, number>();
+    for (const raw of input.items) {
+      const menuId = (raw.menuId || "").trim();
+      const qty = Math.floor(Number(raw.quantity));
+      if (!menuId || !Number.isInteger(qty) || qty <= 0 || qty > 100) {
+        return {
+          success: false,
+          message: "Jumlah pesanan tiap menu harus bilangan bulat antara 1 - 100.",
+        };
+      }
+      mergedMap.set(menuId, (mergedMap.get(menuId) || 0) + qty);
+    }
+
+    const menuIds = Array.from(mergedMap.keys());
+    const customerName =
+      (input.customerName || "").trim().slice(0, 80) || session.user.name || session.user.username;
+    const tableOrNote = (input.tableOrNote || "").trim().slice(0, 200) || null;
+    const isSelfConsumption = restaurant.id === session.user.id;
+    const orderNumber = `MENU-SLD-${Date.now().toString(36).toUpperCase()}`;
+    const now = new Date();
+
+    const result = await prisma.$transaction(async (tx) => {
+      const balance = await lockAndGetRestaurantBalance(tx, session.user.id);
+
+      const menus = await tx.restaurantMenu.findMany({
+        where: { id: { in: menuIds }, userId: restaurant.id },
+      });
+
+      if (menus.length !== menuIds.length) {
+        throw new Error("MENU_NOT_FOUND");
+      }
+
+      let totalAmount = 0;
+      const orderItemsData: {
+        menuId: string;
+        quantity: number;
+        pricePerUnit: number;
+        subtotal: number;
+      }[] = [];
+
+      for (const m of menus) {
+        const qty = mergedMap.get(m.id)!;
+        const dec = await tx.restaurantMenu.updateMany({
+          where: { id: m.id, userId: restaurant.id, stock: { gte: qty } },
+          data: { stock: { decrement: qty } },
+        });
+        if (dec.count === 0) {
+          throw new Error(`STOK_TIDAK_CUKUP:${m.stock}:${m.name}`);
+        }
+        const subtotal = m.sellingPrice * qty;
+        totalAmount += subtotal;
+        orderItemsData.push({
+          menuId: m.id,
+          quantity: qty,
+          pricePerUnit: m.sellingPrice,
+          subtotal,
+        });
+      }
+
+      if (balance.availableBalance < totalAmount) {
+        throw new Error(`SALDO_TIDAK_CUKUP:${balance.availableBalance}:${totalAmount}`);
+      }
+
+      await tx.menuOrder.create({
+        data: {
+          orderNumber,
+          status: "SELESAI",
+          totalAmount,
+          paymentMethod: "SALDO_PENDAPATAN",
+          paymentStatus: "LUNAS",
+          paidAt: now,
+          sandboxRef: "SALDO-PENDAPATAN",
+          customerName,
+          tableOrNote,
+          buyerId: session.user.id,
+          restaurantId: restaurant.id,
+          items: { create: orderItemsData },
+        },
+      });
+
+      if (isSelfConsumption) {
+        for (const item of orderItemsData) {
+          await tx.restaurantSelfConsumption.create({
+            data: {
+              menuId: item.menuId,
+              userId: session.user.id,
+              portions: item.quantity,
+              unitPrice: item.pricePerUnit,
+              totalAmount: item.subtotal,
+              notes: [`Konsumsi sendiri via Etalase #${orderNumber}`, tableOrNote]
+                .filter(Boolean)
+                .join(" • ")
+                .slice(0, 200),
+              consumedAt: now,
+            },
+          });
+        }
+      } else {
+        for (const item of orderItemsData) {
+          await tx.restaurantMenu.update({
+            where: { id: item.menuId },
+            data: { soldCount: { increment: item.quantity } },
+          });
+          await tx.restaurantMenuSale.create({
+            data: {
+              menuId: item.menuId,
+              userId: restaurant.id,
+              portionsSold: item.quantity,
+              sellingPrice: item.pricePerUnit,
+              totalRevenue: item.subtotal,
+              notes: `Pembelian Restoran #${orderNumber} (${customerName}) via Saldo Pendapatan`,
+              soldAt: now,
+            },
+          });
+        }
+      }
+
+      return {
+        totalAmount,
+        remainingBalance: balance.availableBalance - totalAmount,
+      };
+    });
+
+    revalidateRestaurantPaths(restaurant.username);
+    if (session.user.username && session.user.username !== restaurant.username) {
+      revalidateRestaurantPaths(session.user.username);
+    }
+
+    return {
+      success: true,
+      message: isSelfConsumption
+        ? `Konsumsi sendiri #${orderNumber} berhasil dicatat (-Rp ${result.totalAmount.toLocaleString("id-ID")} dari Saldo Pendapatan, sisa Rp ${result.remainingBalance.toLocaleString("id-ID")})!`
+        : `Pesanan #${orderNumber} ke ${restaurant.name} berhasil dibayar lunas dengan Saldo Pendapatan (sisa saldo Rp ${result.remainingBalance.toLocaleString("id-ID")})!`,
+    };
+  } catch (error) {
+    if (error instanceof Error) {
+      if (error.message === "MENU_NOT_FOUND") {
+        return { success: false, message: "Sebagian menu tidak ditemukan di restoran ini." };
+      }
+      if (error.message.startsWith("SALDO_TIDAK_CUKUP:")) {
+        const [, avail, needed] = error.message.split(":");
+        return {
+          success: false,
+          message: `Saldo pendapatan penjualan menu tidak mencukupi (tersedia Rp ${Number(avail || 0).toLocaleString("id-ID")}, dibutuhkan Rp ${Number(needed || 0).toLocaleString("id-ID")}).`,
+        };
+      }
+      if (error.message.startsWith("STOK_TIDAK_CUKUP:")) {
+        const [, stock, name] = error.message.split(":");
+        return {
+          success: false,
+          message: `Stok "${name || "menu"}" tidak mencukupi (tersisa ${stock || 0} porsi).`,
+        };
+      }
+    }
+    console.error("Gagal memesan dengan saldo pendapatan:", error);
+    return { success: false, message: "Terjadi kesalahan saat memproses pembayaran saldo." };
   }
 }

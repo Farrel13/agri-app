@@ -3,6 +3,8 @@ export const dynamic = "force-dynamic";
 import { getServerSession } from "next-auth";
 import { notFound } from "next/navigation";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { prisma } from "@/lib/prisma";
+import { getRestaurantBalanceSummary } from "@/lib/restaurant-balance";
 import {
   getPublicRestaurantMenuByUsername,
   getPublicRestaurants,
@@ -27,12 +29,21 @@ export default async function PublicRestaurantMenuPage({
     notFound();
   }
 
+  const isRestaurantUser = Boolean(session && session.user.role === "RESTAURANT");
+  const isOwner = Boolean(isRestaurantUser && session?.user?.id === restaurant.id);
+  const balanceSummary = isRestaurantUser && session?.user?.id
+    ? await getRestaurantBalanceSummary(prisma, session.user.id)
+    : null;
+
   return (
     <PublicMenuClient
       restaurant={restaurant}
       menus={menus}
       allRestaurants={allRestaurants}
-      isLoggedIn={Boolean(session && session.user.role === "RESTAURANT")}
+      isLoggedIn={isRestaurantUser}
+      isOwner={isOwner}
+      defaultCustomerName={session?.user?.name || ""}
+      restaurantBalance={balanceSummary?.availableBalance ?? 0}
     />
   );
 }

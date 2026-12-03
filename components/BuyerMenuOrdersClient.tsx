@@ -11,8 +11,12 @@ import type { BuyerMenuOrderView } from "@/lib/restaurant-finance";
 
 export default function BuyerMenuOrdersClient({
   orders,
+  isRestaurantUser = false,
+  restaurantBalance = 0,
 }: {
   orders: BuyerMenuOrderView[];
+  isRestaurantUser?: boolean;
+  restaurantBalance?: number;
 }) {
   const router = useRouter();
   const [processingId, setProcessingId] = useState<string | null>(null);
@@ -24,13 +28,17 @@ export default function BuyerMenuOrdersClient({
 
   const handleSandboxPay = async (
     order: BuyerMenuOrderView,
-    simulateFailure = false
+    simulateFailure = false,
+    overrideMethod?: SandboxPaymentMethod
   ) => {
     setProcessingId(order.id);
     const method: SandboxPaymentMethod =
-      order.paymentMethod === "TRANSFER_BANK" || order.paymentMethod === "E_WALLET"
+      overrideMethod ||
+      (order.paymentMethod === "TRANSFER_BANK" ||
+      order.paymentMethod === "E_WALLET" ||
+      order.paymentMethod === "SALDO_PENDAPATAN"
         ? order.paymentMethod
-        : "QRIS";
+        : "QRIS");
 
     const res = await confirmSandboxMenuPaymentAction({
       orderId: order.id,
@@ -112,7 +120,9 @@ export default function BuyerMenuOrdersClient({
                   }`}
                 >
                   {isPaid
-                    ? "LUNAS (Sandbox)"
+                    ? order.paymentMethod === "SALDO_PENDAPATAN"
+                      ? "LUNAS (Saldo Pendapatan)"
+                      : "LUNAS (Sandbox)"
                     : isFailed
                     ? "GAGAL / DIBATALKAN"
                     : "MENUNGGU PEMBAYARAN"}
@@ -144,7 +154,7 @@ export default function BuyerMenuOrdersClient({
                 </div>
 
                 {!isPaid && !isFailed && (
-                  <div className="flex gap-1.5">
+                  <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
                       disabled={processingId === order.id}
@@ -153,6 +163,16 @@ export default function BuyerMenuOrdersClient({
                     >
                       Batal
                     </button>
+                    {isRestaurantUser && restaurantBalance >= order.totalAmount && (
+                      <button
+                        type="button"
+                        disabled={processingId === order.id}
+                        onClick={() => handleSandboxPay(order, false, "SALDO_PENDAPATAN")}
+                        className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold disabled:opacity-50 cursor-pointer"
+                      >
+                        Pakai Saldo Menu
+                      </button>
+                    )}
                     <button
                       type="button"
                       disabled={processingId === order.id}

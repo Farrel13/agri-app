@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { placeOrderAction, addRestaurantAddressAction } from "./actions";
 import RestoranKeuanganView from "./RestoranKeuanganView";
 import type { RestoranFinancialPayload } from "@/lib/restoran-data";
@@ -64,6 +65,7 @@ export default function RestoranClient({
   benchmarkPrices = [],
   financialData,
 }: RestoranClientProps) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<"KATALOG" | "KEUANGAN">("KATALOG");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedHub, setSelectedHub] = useState<string>("ALL");
@@ -77,7 +79,9 @@ export default function RestoranClient({
   const [selectedAddressId, setSelectedAddressId] = useState<string>(
     userAddresses[0]?.id || ""
   );
-  const [paymentMethod, setPaymentMethod] = useState<"QRIS" | "TRANSFER_BANK" | "E_WALLET">("QRIS");
+  const [paymentMethod, setPaymentMethod] = useState<
+    "QRIS" | "TRANSFER_BANK" | "E_WALLET" | "SALDO_PENDAPATAN"
+  >("QRIS");
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [savingAddress, setSavingAddress] = useState(false);
 
@@ -216,6 +220,9 @@ export default function RestoranClient({
   }, 0);
 
   const grandTotal = subtotalAmount + deliveryFeeTotal;
+  const availableRevenueBalance = financialData.balanceSummary?.availableBalance ?? 0;
+  const isInsufficientBalance =
+    paymentMethod === "SALDO_PENDAPATAN" && availableRevenueBalance < grandTotal;
 
   const handleCheckout = async () => {
     if (cart.length === 0) return;
@@ -233,6 +240,7 @@ export default function RestoranClient({
     if (res.success) {
       setMessage({ type: "success", text: res.message || "Pesanan berhasil dibuat!" });
       updateCartAndPersist([]); // Bersihkan keranjang
+      router.refresh();
     } else {
       setMessage({ type: "error", text: res.message || "Gagal membuat pesanan." });
     }
@@ -357,6 +365,8 @@ export default function RestoranClient({
           <RestoranKeuanganView
             menus={financialData.menus}
             menuSales={financialData.menuSales}
+            selfConsumptions={financialData.selfConsumptions}
+            balanceSummary={financialData.balanceSummary}
             hubOrders={financialData.hubOrders}
             expenses={financialData.expenses}
             onNotify={setMessage}
@@ -747,25 +757,61 @@ export default function RestoranClient({
 
                   {/* Metode Pembayaran */}
                   <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1.5">
-                      Metode Pembayaran
-                    </label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {(["QRIS", "TRANSFER_BANK", "E_WALLET"] as const).map((m) => (
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="block text-xs font-semibold text-gray-700">
+                        Metode Pembayaran
+                      </label>
+                      <span className="text-[11px] font-semibold text-[#143628]">
+                        Saldo Menu: Rp {availableRevenueBalance.toLocaleString("id-ID")}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {(["QRIS", "TRANSFER_BANK", "E_WALLET", "SALDO_PENDAPATAN"] as const).map((m) => (
                         <button
                           key={m}
                           type="button"
                           onClick={() => setPaymentMethod(m)}
-                          className={`py-2 rounded-xl text-xs font-semibold transition text-center ${
+                          className={`py-2 px-1.5 rounded-xl text-xs font-semibold transition text-center cursor-pointer ${
                             paymentMethod === m
                               ? "bg-[#143628] text-white"
                               : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                           }`}
                         >
-                          {m === "QRIS" ? "QRIS" : m === "TRANSFER_BANK" ? "Transfer" : "E-Wallet"}
+                          {m === "QRIS"
+                            ? "QRIS"
+                            : m === "TRANSFER_BANK"
+                            ? "Transfer"
+                            : m === "E_WALLET"
+                            ? "E-Wallet"
+                            : "Saldo Pendapatan"}
                         </button>
                       ))}
                     </div>
+                    {paymentMethod === "SALDO_PENDAPATAN" && (
+                      <div
+                        className={`mt-2 rounded-xl p-2 text-[11px] border ${
+                          isInsufficientBalance
+                            ? "bg-rose-50 border-rose-200 text-rose-700"
+                            : "bg-emerald-50 border-emerald-200 text-[#143628]"
+                        }`}
+                      >
+                        {isInsufficientBalance ? (
+                          <span>
+                            Saldo pendapatan menu (Rp{" "}
+                            {availableRevenueBalance.toLocaleString("id-ID")}) belum cukup untuk
+                            total Rp {grandTotal.toLocaleString("id-ID")}.
+                          </span>
+                        ) : (
+                          <span>
+                            Langsung lunas dari Saldo Pendapatan Menu. Sisa saldo nanti:{" "}
+                            <strong>
+                              Rp {(availableRevenueBalance - grandTotal).toLocaleString("id-ID")}
+                            </strong>
+                            .
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Ringkasan Biaya */}
@@ -790,10 +836,14 @@ export default function RestoranClient({
                   {/* Tombol Checkout */}
                   <button
                     onClick={handleCheckout}
-                    disabled={loading}
+                    disabled={loading || isInsufficientBalance}
                     className="w-full py-3 bg-[#143628] hover:bg-[#0e271d] text-white rounded-xl font-bold text-sm transition shadow-xs disabled:opacity-50 cursor-pointer"
                   >
-                    {loading ? "Membuat Pesanan..." : "Pesan dan Lanjut Pembayaran"}
+                    {loading
+                      ? "Membuat Pesanan..."
+                      : paymentMethod === "SALDO_PENDAPATAN"
+                      ? "Pesan & Bayar Pakai Saldo"
+                      : "Pesan dan Lanjut Pembayaran"}
                   </button>
                 </div>
               )}

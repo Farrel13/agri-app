@@ -3,7 +3,7 @@
 import React, { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { checkoutPosOrderAction } from "@/app/actions/menu";
+import { checkoutPosOrderAction, checkoutSelfConsumptionPosAction } from "@/app/actions/menu";
 import RestoranKeuanganView from "@/components/RestoranKeuanganView";
 import type { RestoranFinancialPayload } from "@/lib/restoran-data";
 import {
@@ -45,6 +45,7 @@ export default function RestoranDashboardClient({
   >("DEFAULT");
 
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [posMode, setPosMode] = useState<"PENJUALAN" | "KONSUMSI_SENDIRI">("PENJUALAN");
   const [paymentMethod, setPaymentMethod] = useState<"TUNAI" | "QRIS" | "TRANSFER" | "E_WALLET">("TUNAI");
   const [customerNote, setCustomerNote] = useState("");
   const [saleDate, setSaleDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -165,28 +166,63 @@ export default function RestoranDashboardClient({
     };
   }, [financialData.menus]);
 
+  const availableBalance = financialData.balanceSummary?.availableBalance ?? summary.totalMenuRevenue;
+  const totalSelfConsumption = financialData.balanceSummary?.totalSelfConsumption ?? 0;
+
   const totalCartPortions = cart.reduce((sum, item) => sum + item.quantity, 0);
   const totalCartAmount = cart.reduce(
     (sum, item) => sum + item.menu.sellingPrice * item.quantity,
     0
   );
+  const hasStockShortageForSelfConsume =
+    posMode === "KONSUMSI_SENDIRI" &&
+    cart.some((item) => item.quantity > item.menu.stock);
+  const isInsufficientBalance =
+    posMode === "KONSUMSI_SENDIRI" && totalCartAmount > availableBalance;
 
   const handleCheckoutPos = async (e: React.FormEvent) => {
     e.preventDefault();
     if (cart.length === 0) return;
 
+    if (posMode === "KONSUMSI_SENDIRI") {
+      if (isInsufficientBalance) {
+        setMessage({
+          type: "error",
+          text: `Saldo pendapatan penjualan menu (Rp ${availableBalance.toLocaleString("id-ID")}) tidak mencukupi untuk konsumsi senilai Rp ${totalCartAmount.toLocaleString("id-ID")}.`,
+        });
+        return;
+      }
+      if (hasStockShortageForSelfConsume) {
+        setMessage({
+          type: "error",
+          text: "Sebagian porsi melebihi stok menu yang tersedia.",
+        });
+        return;
+      }
+    }
+
     setSubmitting(true);
     setMessage(null);
 
-    const res = await checkoutPosOrderAction({
-      items: cart.map((item) => ({
-        menuId: item.menu.id,
-        quantity: item.quantity,
-      })),
-      paymentMethod,
-      customerNote,
-      soldAt: saleDate,
-    });
+    const res =
+      posMode === "KONSUMSI_SENDIRI"
+        ? await checkoutSelfConsumptionPosAction({
+            items: cart.map((item) => ({
+              menuId: item.menu.id,
+              quantity: item.quantity,
+            })),
+            customerNote,
+            consumedAt: saleDate,
+          })
+        : await checkoutPosOrderAction({
+            items: cart.map((item) => ({
+              menuId: item.menu.id,
+              quantity: item.quantity,
+            })),
+            paymentMethod,
+            customerNote,
+            soldAt: saleDate,
+          });
 
     setSubmitting(false);
     if (res.success) {
@@ -282,6 +318,8 @@ export default function RestoranDashboardClient({
           <RestoranKeuanganView
             menus={financialData.menus}
             menuSales={financialData.menuSales}
+            selfConsumptions={financialData.selfConsumptions}
+            balanceSummary={financialData.balanceSummary}
             hubOrders={financialData.hubOrders}
             expenses={financialData.expenses}
             onNotify={setMessage}
@@ -289,7 +327,7 @@ export default function RestoranDashboardClient({
         ) : (
           <>
             {/* Strip KPI Singkat Restoran */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
               <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
                   Total Menu Restoran
@@ -314,6 +352,17 @@ export default function RestoranDashboardClient({
                 <p className="text-xl font-black text-[#143628] mt-1">
                   Rp {summary.totalMenuRevenue.toLocaleString("id-ID")}
                 </p>
+              </div>
+              <div className="bg-linear-to-br from-[#143628] to-[#0e271d] text-white rounded-xl border border-[#143628] p-4 shadow-2xs">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-200">
+                  Saldo Pendapatan Tersedia
+                </span>
+                <p className="text-xl font-black text-white mt-1">
+                  Rp {availableBalance.toLocaleString("id-ID")}
+                </p>
+                <span className="text-[10px] text-emerald-100 block mt-0.5">
+                  Konsumsi sendiri: -Rp {totalSelfConsumption.toLocaleString("id-ID")}
+                </span>
               </div>
               <div className="bg-linear-to-br from-white to-lime-50/60 rounded-xl border border-[#143628]/30 p-4 shadow-2xs">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#143628]">
@@ -492,9 +541,20 @@ export default function RestoranDashboardClient({
                               >
                                 {MENU_CATEGORY_LABELS[menu.category] || menu.category}
                               </span>
-                              <span className="text-[11px] font-semibold text-gray-500">
-                                {menu.soldCount} terjual
-                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                                    menu.stock <= 0
+                                      ? "bg-rose-50 text-rose-700 border-rose-200"
+                                      : "bg-slate-50 text-slate-700 border-slate-200"
+                                  }`}
+                                >
+                                  Stok: {menu.stock}
+                                </span>
+                                <span className="text-[11px] font-semibold text-gray-500">
+                                  {menu.soldCount} terjual
+                                </span>
+                              </div>
                             </div>
 
                             <div>
@@ -539,10 +599,29 @@ export default function RestoranDashboardClient({
                           <div className="flex items-center gap-2 pt-1">
                             <button
                               type="button"
+                              disabled={
+                                posMode === "KONSUMSI_SENDIRI" &&
+                                (menu.stock <= 0 || inCartQty >= menu.stock)
+                              }
                               onClick={() => addToCart(menu)}
-                              className="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition bg-[#143628] hover:bg-[#0e271d] text-white cursor-pointer shadow-xs active:scale-[0.99]"
+                              className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition shadow-xs ${
+                                posMode === "KONSUMSI_SENDIRI" &&
+                                (menu.stock <= 0 || inCartQty >= menu.stock)
+                                  ? "bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
+                                  : posMode === "KONSUMSI_SENDIRI"
+                                  ? "bg-amber-600 hover:bg-amber-700 text-white cursor-pointer active:scale-[0.99]"
+                                  : "bg-[#143628] hover:bg-[#0e271d] text-white cursor-pointer active:scale-[0.99]"
+                              }`}
                             >
-                              {inCartQty > 0
+                              {posMode === "KONSUMSI_SENDIRI"
+                                ? menu.stock <= 0
+                                  ? "Stok Habis"
+                                  : inCartQty >= menu.stock
+                                  ? `Maks Stok (${menu.stock})`
+                                  : inCartQty > 0
+                                  ? `+ Konsumsi (${inCartQty} dipilih)`
+                                  : "+ Konsumsi Sendiri"
+                                : inCartQty > 0
                                 ? `+ Tambah (${inCartQty} di kasir)`
                                 : "+ Tambah ke Pesanan"}
                             </button>
@@ -562,12 +641,49 @@ export default function RestoranDashboardClient({
                 <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4">
                   <div className="flex justify-between items-center border-b border-gray-100 pb-3">
                     <span className="font-bold text-gray-900 text-sm">
-                      Kasir &amp; Pesanan Meja
+                      {posMode === "KONSUMSI_SENDIRI"
+                        ? "Konsumsi Sendiri (Saldo)"
+                        : "Kasir & Pesanan Meja"}
                     </span>
                     <span className="bg-lime-100 text-[#143628] text-xs font-bold px-2.5 py-0.5 rounded-full">
                       {totalCartPortions} porsi
                     </span>
                   </div>
+
+                  {/* Mode Transaksi Kasir: Penjualan Pelanggan vs Konsumsi Sendiri */}
+                  <div className="grid grid-cols-2 gap-1.5 bg-gray-100 p-1 rounded-xl border border-gray-200 text-[11px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setPosMode("PENJUALAN")}
+                      className={`py-1.5 px-2 rounded-lg transition cursor-pointer ${
+                        posMode === "PENJUALAN"
+                          ? "bg-white text-[#143628] shadow-2xs"
+                          : "text-gray-600 hover:text-gray-900"
+                      }`}
+                    >
+                      Penjualan Pelanggan
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPosMode("KONSUMSI_SENDIRI")}
+                      className={`py-1.5 px-2 rounded-lg transition cursor-pointer ${
+                        posMode === "KONSUMSI_SENDIRI"
+                          ? "bg-amber-600 text-white shadow-2xs"
+                          : "text-gray-600 hover:text-gray-900"
+                      }`}
+                    >
+                      Konsumsi Sendiri
+                    </button>
+                  </div>
+
+                  {posMode === "KONSUMSI_SENDIRI" && (
+                    <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-xs flex justify-between items-center">
+                      <span className="text-[#143628] font-semibold">Saldo Pendapatan:</span>
+                      <span className="font-extrabold text-[#143628]">
+                        Rp {availableBalance.toLocaleString("id-ID")}
+                      </span>
+                    </div>
+                  )}
 
                   {cart.length === 0 ? (
                     <div className="py-10 text-center space-y-2">
@@ -635,45 +751,83 @@ export default function RestoranDashboardClient({
                         ))}
                       </div>
 
-                      <div>
-                        <span className="block text-xs font-semibold text-gray-700 mb-1.5">
-                          Metode Pembayaran
-                        </span>
-                        <div className="grid grid-cols-2 gap-1.5">
-                          {(["TUNAI", "QRIS", "TRANSFER", "E_WALLET"] as const).map((m) => (
-                            <button
-                              key={m}
-                              type="button"
-                              onClick={() => setPaymentMethod(m)}
-                              className={`py-1.5 rounded-lg text-xs font-semibold transition text-center cursor-pointer ${
-                                paymentMethod === m
-                                  ? "bg-[#143628] text-white"
-                                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                              }`}
-                            >
-                              {m === "TUNAI"
-                                ? "Tunai"
-                                : m === "QRIS"
-                                ? "QRIS"
-                                : m === "TRANSFER"
-                                ? "Transfer"
-                                : "E-Wallet"}
-                            </button>
-                          ))}
+                      {posMode === "PENJUALAN" ? (
+                        <div>
+                          <span className="block text-xs font-semibold text-gray-700 mb-1.5">
+                            Metode Pembayaran
+                          </span>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {(["TUNAI", "QRIS", "TRANSFER", "E_WALLET"] as const).map((m) => (
+                              <button
+                                key={m}
+                                type="button"
+                                onClick={() => setPaymentMethod(m)}
+                                className={`py-1.5 rounded-lg text-xs font-semibold transition text-center cursor-pointer ${
+                                  paymentMethod === m
+                                    ? "bg-[#143628] text-white"
+                                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                                }`}
+                              >
+                                {m === "TUNAI"
+                                  ? "Tunai"
+                                  : m === "QRIS"
+                                  ? "QRIS"
+                                  : m === "TRANSFER"
+                                  ? "Transfer"
+                                  : "E-Wallet"}
+                              </button>
+                            ))}
+                          </div>
                         </div>
-                      </div>
+                      ) : (
+                        <div
+                          className={`rounded-xl p-2.5 text-xs border space-y-1 ${
+                            isInsufficientBalance || hasStockShortageForSelfConsume
+                              ? "bg-rose-50 border-rose-200 text-rose-800"
+                              : "bg-amber-50 border-amber-200 text-amber-900"
+                          }`}
+                        >
+                          <div className="flex justify-between font-semibold">
+                            <span>Sumber Dana:</span>
+                            <span>Saldo Pendapatan Menu</span>
+                          </div>
+                          {hasStockShortageForSelfConsume ? (
+                            <p className="text-[11px] font-semibold">
+                              Sebagian jumlah porsi melebihi stok menu tersedia.
+                            </p>
+                          ) : isInsufficientBalance ? (
+                            <p className="text-[11px] font-semibold">
+                              Saldo tidak cukup (tersedia Rp{" "}
+                              {availableBalance.toLocaleString("id-ID")}).
+                            </p>
+                          ) : (
+                            <p className="text-[11px]">
+                              Sisa saldo setelah konsumsi:{" "}
+                              <strong>
+                                Rp {(availableBalance - totalCartAmount).toLocaleString("id-ID")}
+                              </strong>
+                            </p>
+                          )}
+                        </div>
+                      )}
 
                       <div>
                         <label
                           htmlFor={`${baseId}-pos-note`}
                           className="block text-xs font-semibold text-gray-700 mb-1"
                         >
-                          Catatan / No. Meja
+                          {posMode === "KONSUMSI_SENDIRI"
+                            ? "Catatan Konsumsi (Opsional)"
+                            : "Catatan / No. Meja"}
                         </label>
                         <input
                           id={`${baseId}-pos-note`}
                           type="text"
-                          placeholder="cth: Meja 4 - Mas Budi / Takeaway"
+                          placeholder={
+                            posMode === "KONSUMSI_SENDIRI"
+                              ? "cth: Makan siang pemilik / staf dapur"
+                              : "cth: Meja 4 - Mas Budi / Takeaway"
+                          }
                           value={customerNote}
                           onChange={(e) => setCustomerNote(e.target.value)}
                           className="w-full border border-gray-200 rounded-xl p-2 text-xs outline-none focus:border-[#143628]"
@@ -685,7 +839,9 @@ export default function RestoranDashboardClient({
                           htmlFor={`${baseId}-pos-date`}
                           className="block text-xs font-semibold text-gray-700 mb-1"
                         >
-                          Tanggal Transaksi
+                          {posMode === "KONSUMSI_SENDIRI"
+                            ? "Tanggal Konsumsi"
+                            : "Tanggal Transaksi"}
                         </label>
                         <input
                           id={`${baseId}-pos-date`}
@@ -705,9 +861,20 @@ export default function RestoranDashboardClient({
                           </span>
                         </div>
                         <div className="flex justify-between font-bold text-base">
-                          <span className="text-gray-900">Total Tagihan</span>
-                          <span className="text-[#143628]">
-                            Rp {totalCartAmount.toLocaleString("id-ID")}
+                          <span className="text-gray-900">
+                            {posMode === "KONSUMSI_SENDIRI"
+                              ? "Potong Saldo Pendapatan"
+                              : "Total Tagihan"}
+                          </span>
+                          <span
+                            className={
+                              posMode === "KONSUMSI_SENDIRI"
+                                ? "text-amber-700"
+                                : "text-[#143628]"
+                            }
+                          >
+                            {posMode === "KONSUMSI_SENDIRI" ? "-" : ""}Rp{" "}
+                            {totalCartAmount.toLocaleString("id-ID")}
                           </span>
                         </div>
                       </div>
@@ -722,10 +889,22 @@ export default function RestoranDashboardClient({
                         </button>
                         <button
                           type="submit"
-                          disabled={submitting}
-                          className="flex-1 py-3 bg-[#143628] hover:bg-[#0e271d] text-white rounded-xl font-bold text-sm transition shadow-xs disabled:opacity-50 cursor-pointer"
+                          disabled={
+                            submitting ||
+                            isInsufficientBalance ||
+                            hasStockShortageForSelfConsume
+                          }
+                          className={`flex-1 py-3 text-white rounded-xl font-bold text-sm transition shadow-xs disabled:opacity-50 cursor-pointer ${
+                            posMode === "KONSUMSI_SENDIRI"
+                              ? "bg-amber-600 hover:bg-amber-700"
+                              : "bg-[#143628] hover:bg-[#0e271d]"
+                          }`}
                         >
-                          {submitting ? "Menyimpan..." : "Catat Penjualan"}
+                          {submitting
+                            ? "Menyimpan..."
+                            : posMode === "KONSUMSI_SENDIRI"
+                            ? "Konsumsi Sendiri (Potong Saldo)"
+                            : "Catat Penjualan"}
                         </button>
                       </div>
                     </form>
