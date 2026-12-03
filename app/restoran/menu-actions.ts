@@ -136,6 +136,19 @@ export async function createRestaurantMenuAction(input: RestaurantMenuInput) {
       };
     }
 
+    if (mergedIngredients.size === 0) {
+      const availableIngredientCount = await prisma.restaurantIngredient.count({
+        where: { userId: session.user.id, remainingQty: { gt: 0 } },
+      });
+      return {
+        success: false,
+        message:
+          availableIngredientCount === 0
+            ? "Bahan untuk menu tidak ada! Selesaikan pesanan bahan baku dari Hub atau tambah stok bahan dapur terlebih dahulu."
+            : "Bahan untuk menu belum dipilih. Pilih minimal 1 bahan pokok dari stok yang tersedia di restoran.",
+      };
+    }
+
     const expenseDetailsJson = sanitizeExpenseDetails(input.expenseDetails);
 
     const createdMenu = await prisma.$transaction(async (tx) => {

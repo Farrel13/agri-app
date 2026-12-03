@@ -59,6 +59,8 @@ export default async function PublicRestaurantMenuPage({
       defaultCustomerName={session?.user?.name || ""}
       isOwner={isOwner}
       ownerMenus={ownerData?.menus}
+      ownerIngredients={ownerData?.ingredients}
+      ownerIngredientUsages={ownerData?.menuIngredientUsages}
       isRestaurantUser={isRestaurantUser}
       restaurantBalance={balanceSummary?.availableBalance ?? 0}
     />

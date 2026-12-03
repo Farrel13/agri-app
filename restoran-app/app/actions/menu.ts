@@ -131,6 +131,19 @@ export async function createRestaurantMenuAction(input: RestaurantMenuInput) {
       };
     }
 
+    if (mergedIngredients.size === 0) {
+      const availableIngredientCount = await prisma.restaurantIngredient.count({
+        where: { userId: session.user.id, remainingQty: { gt: 0 } },
+      });
+      return {
+        success: false,
+        message:
+          availableIngredientCount === 0
+            ? "Bahan untuk menu tidak ada! Selesaikan pesanan bahan baku dari Hub atau tambah stok bahan dapur terlebih dahulu."
+            : "Bahan untuk menu belum dipilih. Pilih minimal 1 bahan pokok dari stok yang tersedia di restoran.",
+      };
+    }
+
     const expenseDetailsJson = sanitizeExpenseDetails(input.expenseDetails);
 
     await prisma.$transaction(async (tx) => {
@@ -503,10 +516,10 @@ export async function checkoutPosOrderAction(input: {
     for (const item of input.items) {
       const menuId = (item.menuId || "").trim();
       const qty = Math.floor(Number(item.quantity));
-      if (!menuId || !Number.isInteger(qty) || qty <= 0 || qty > 10_000) {
+      if (!menuId || !Number.isInteger(qty) || qty <= 0 || qty > 1_000_000) {
         return {
           success: false,
-          message: "Jumlah porsi pesanan harus berupa angka bulat positif (1 - 10.000).",
+          message: "Jumlah porsi pesanan harus berupa angka bulat positif.",
         };
       }
       qtyByMenuId.set(menuId, (qtyByMenuId.get(menuId) || 0) + qty);
@@ -800,10 +813,10 @@ export async function checkoutSelfConsumptionPosAction(input: {
     for (const item of input.items) {
       const menuId = (item.menuId || "").trim();
       const qty = Math.floor(Number(item.quantity));
-      if (!menuId || !Number.isInteger(qty) || qty <= 0 || qty > 10_000) {
+      if (!menuId || !Number.isInteger(qty) || qty <= 0 || qty > 1_000_000) {
         return {
           success: false,
-          message: "Jumlah porsi harus berupa angka bulat positif (1 - 10.000).",
+          message: "Jumlah porsi harus berupa angka bulat positif.",
         };
       }
       qtyByMenuId.set(menuId, (qtyByMenuId.get(menuId) || 0) + qty);
@@ -1003,18 +1016,18 @@ export async function orderMenuWithBalanceAction(input: {
       return { success: false, message: "Restoran tidak ditemukan." };
     }
 
-    if (!Array.isArray(input.items) || input.items.length === 0 || input.items.length > 50) {
-      return { success: false, message: "Keranjang pesanan masih kosong atau melebihi batas item." };
+    if (!Array.isArray(input.items) || input.items.length === 0) {
+      return { success: false, message: "Keranjang pesanan masih kosong." };
     }
 
     const mergedMap = new Map<string, number>();
     for (const raw of input.items) {
       const menuId = (raw.menuId || "").trim();
       const qty = Math.floor(Number(raw.quantity));
-      if (!menuId || !Number.isInteger(qty) || qty <= 0 || qty > 100) {
+      if (!menuId || !Number.isInteger(qty) || qty <= 0 || qty > 1_000_000) {
         return {
           success: false,
-          message: "Jumlah pesanan tiap menu harus bilangan bulat antara 1 - 100.",
+          message: "Jumlah pesanan tiap menu harus berupa bilangan bulat positif.",
         };
       }
       mergedMap.set(menuId, (mergedMap.get(menuId) || 0) + qty);

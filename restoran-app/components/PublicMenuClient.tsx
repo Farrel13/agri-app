@@ -3,13 +3,20 @@
 import React, { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { orderMenuWithBalanceAction } from "@/app/actions/menu";
+import { deleteRestaurantMenuAction, orderMenuWithBalanceAction } from "@/app/actions/menu";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import ModalDialog from "@/components/ModalDialog";
+import RestaurantIngredientSection from "@/components/RestaurantIngredientSection";
+import RestaurantMenuModal from "@/components/RestaurantMenuModal";
 import {
   MENU_CATEGORY_BADGES,
   MENU_CATEGORY_LABELS,
+  type MenuPricingModeType,
   type PublicRestaurantMenuItem,
   type PublicRestaurantProfile,
+  type RestaurantIngredientItem,
+  type RestaurantMenuIngredientUsageItem,
+  type RestaurantMenuItem,
 } from "@/lib/restaurant-finance";
 
 interface PublicCartItem {
@@ -23,6 +30,9 @@ interface PublicMenuClientProps {
   allRestaurants?: PublicRestaurantProfile[];
   isLoggedIn?: boolean;
   isOwner?: boolean;
+  ownerMenus?: RestaurantMenuItem[];
+  ownerIngredients?: RestaurantIngredientItem[];
+  ownerIngredientUsages?: RestaurantMenuIngredientUsageItem[];
   defaultCustomerName?: string;
   restaurantBalance?: number;
 }
@@ -35,6 +45,9 @@ export default function PublicMenuClient({
   allRestaurants = [],
   isLoggedIn = false,
   isOwner = false,
+  ownerMenus = [],
+  ownerIngredients = [],
+  ownerIngredientUsages = [],
   defaultCustomerName = "",
   restaurantBalance = 0,
 }: PublicMenuClientProps) {
@@ -58,11 +71,79 @@ export default function PublicMenuClient({
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
     null
   );
+  const [customQtyMap, setCustomQtyMap] = useState<Record<string, string>>({});
+  const [isMenuModalOpen, setIsMenuModalOpen] = useState(false);
+  const [editingMenu, setEditingMenu] = useState<RestaurantMenuItem | null>(null);
+  const [modalPricingMode, setModalPricingMode] = useState<MenuPricingModeType>("BELUM_BIASA");
+  const [preselectedIngredient, setPreselectedIngredient] =
+    useState<RestaurantIngredientItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<PublicRestaurantMenuItem | null>(null);
+  const [submittingMenu, setSubmittingMenu] = useState(false);
 
   if (restaurantBalance !== prevBalanceProp) {
     setPrevBalanceProp(restaurantBalance);
     setCurrentBalance(restaurantBalance);
   }
+
+  const openCreateMenuModal = (defaultMode: MenuPricingModeType = "BELUM_BIASA") => {
+    if (ownerIngredients.filter((i) => i.remainingQty > 0).length === 0) {
+      setFeedback({
+        type: "error",
+        text: "Bahan untuk menu tidak ada! Selesaikan pesanan bahan dari Hub atau tambah stok bahan terlebih dahulu.",
+      });
+    }
+    setEditingMenu(null);
+    setPreselectedIngredient(null);
+    setModalPricingMode(defaultMode);
+    setIsMenuModalOpen(true);
+  };
+
+  const openCreateMenuFromIngredient = (ing: RestaurantIngredientItem) => {
+    setEditingMenu(null);
+    setModalPricingMode("BELUM_BIASA");
+    setPreselectedIngredient(ing);
+    setIsMenuModalOpen(true);
+  };
+
+  const openEditMenuModal = (publicMenu: PublicRestaurantMenuItem) => {
+    const full = ownerMenus.find((m) => m.id === publicMenu.id);
+    if (full) {
+      setEditingMenu(full);
+    } else {
+      setEditingMenu({
+        id: publicMenu.id,
+        name: publicMenu.name,
+        category: publicMenu.category,
+        yieldUnit: publicMenu.yieldUnit || "porsi",
+        pricingMode: "BELUM_BIASA",
+        expenseAmount: 0,
+        expenseDetails: null,
+        portionProduced: 1,
+        sellingPrice: publicMenu.sellingPrice,
+        stock: publicMenu.stock,
+        soldCount: publicMenu.soldCount,
+        notes: publicMenu.notes,
+        createdAt: publicMenu.createdAt,
+        updatedAt: publicMenu.createdAt,
+      });
+    }
+    setPreselectedIngredient(null);
+    setIsMenuModalOpen(true);
+  };
+
+  const handleConfirmDeleteMenu = async () => {
+    if (!isOwner || !deleteTarget) return;
+    setSubmittingMenu(true);
+    const res = await deleteRestaurantMenuAction(deleteTarget.id);
+    setSubmittingMenu(false);
+    setDeleteTarget(null);
+    if (res.success) {
+      setFeedback({ type: "success", text: res.message });
+      router.refresh();
+    } else {
+      setFeedback({ type: "error", text: res.message });
+    }
+  };
 
   useEffect(() => {
     if (!feedback) return;
@@ -97,20 +178,65 @@ export default function PublicMenuClient({
     }
   };
 
-  const addToCart = (menu: PublicRestaurantMenuItem) => {
+  const addToCart = (menu: PublicRestaurantMenuItem, qtyToAdd = 1) => {
+    if (menu.stock <= 0) {
+      setFeedback({
+        type: "error",
+        text: `Stok "${menu.name}" sedang habis (0 ${menu.yieldUnit || "porsi"}).`,
+      });
+      return;
+    }
+    const cleanAdd = Math.max(1, Math.floor(qtyToAdd));
+    const existing = cart.find((c) => c.menu.id === menu.id);
+    const currentQty = existing ? existing.quantity : 0;
+    if (currentQty >= menu.stock) {
+      setFeedback({
+        type: "error",
+        text: `Seluruh stok tersedia (${menu.stock} ${menu.yieldUnit || "porsi"}) untuk "${menu.name}" sudah ada di keranjang.`,
+      });
+      return;
+    }
+    const nextQty = Math.min(menu.stock, currentQty + cleanAdd);
+    const nextCart = existing
+      ? cart.map((c) => (c.menu.id === menu.id ? { ...c, quantity: nextQty } : c))
+      : [...cart, { menu, quantity: nextQty }];
+    updateCartAndPersist(nextCart);
+    if (currentQty + cleanAdd > menu.stock) {
+      setFeedback({
+        type: "error",
+        text: `Jumlah untuk "${menu.name}" disesuaikan ke seluruh stok tersedia (${menu.stock} ${menu.yieldUnit || "porsi"}).`,
+      });
+    }
+  };
+
+  const buyAllMenuStock = (menu: PublicRestaurantMenuItem) => {
+    if (menu.stock <= 0) {
+      setFeedback({
+        type: "error",
+        text: `Stok "${menu.name}" sedang habis.`,
+      });
+      return;
+    }
     const existing = cart.find((c) => c.menu.id === menu.id);
     const nextCart = existing
-      ? cart.map((c) => (c.menu.id === menu.id ? { ...c, quantity: c.quantity + 1 } : c))
-      : [...cart, { menu, quantity: 1 }];
+      ? cart.map((c) => (c.menu.id === menu.id ? { ...c, quantity: menu.stock } : c))
+      : [...cart, { menu, quantity: menu.stock }];
     updateCartAndPersist(nextCart);
+    setCustomQtyMap((prev) => ({ ...prev, [menu.id]: String(menu.stock) }));
+    setFeedback({
+      type: "success",
+      text: `Seluruh stok "${menu.name}" (${menu.stock} ${menu.yieldUnit || "porsi"}) dimasukkan ke pesanan.`,
+    });
   };
 
   const updateQuantity = (menuId: string, nextQty: number) => {
-    if (nextQty <= 0) {
+    if (isNaN(nextQty) || nextQty <= 0) {
       updateCartAndPersist(cart.filter((c) => c.menu.id !== menuId));
       return;
     }
-    const clamped = Math.min(100, Math.floor(nextQty));
+    const target = cart.find((c) => c.menu.id === menuId);
+    const maxAllowed = target ? Math.max(1, target.menu.stock) : Math.floor(nextQty);
+    const clamped = Math.min(maxAllowed, Math.floor(nextQty));
     updateCartAndPersist(
       cart.map((c) => (c.menu.id === menuId ? { ...c, quantity: clamped } : c))
     );
@@ -318,8 +444,55 @@ export default function PublicMenuClient({
                 {menus.length} <span className="text-xs font-medium">pilihan</span>
               </span>
             </div>
+            {isOwner && (
+              <button
+                type="button"
+                onClick={() => openCreateMenuModal()}
+                className="px-4 py-3 rounded-xl bg-white hover:bg-emerald-50 text-[#143628] text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer"
+              >
+                + Tambah Menu Dijual
+              </button>
+            )}
           </div>
         </section>
+
+        {isOwner && (
+          <div className="space-y-4">
+            <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-xs">
+              <div className="text-[#143628] space-y-0.5">
+                <div>
+                  <strong>Mode Pemilik Restoran (Sinkron Laporan Keuangan):</strong> Tambah menu
+                  memakai bahan pokok dapur, hitung HPP, atau minta rekomendasi AI langsung dari
+                  halaman ini. Perubahan otomatis tersinkron dengan{" "}
+                  <Link href="/keuangan" className="underline font-bold">
+                    Laporan Keuangan
+                  </Link>
+                  .
+                </div>
+                <div>
+                  Saldo Pendapatan Menu Tersedia:{" "}
+                  <strong>Rp {currentBalance.toLocaleString("id-ID")}</strong> — setiap pembayaran
+                  menu oleh akun restoran langsung memotong saldo pendapatan ini.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => openCreateMenuModal()}
+                className="px-3 py-1.5 rounded-lg bg-[#143628] hover:bg-[#0e271d] text-white font-semibold shrink-0 cursor-pointer"
+              >
+                + Tambah Menu Baru
+              </button>
+            </div>
+
+            <RestaurantIngredientSection
+              ingredients={ownerIngredients}
+              usages={ownerIngredientUsages}
+              menus={ownerMenus}
+              onCreateMenuFromIngredient={openCreateMenuFromIngredient}
+              onNotify={setFeedback}
+            />
+          </div>
+        )}
 
         {/* Layout 2 Kolom (70% Menu / 30% Keranjang Pelanggan) */}
         <div className="flex flex-col lg:flex-row gap-6 items-start">
@@ -409,7 +582,7 @@ export default function PublicMenuClient({
             </search>
 
             {filteredMenus.length === 0 ? (
-              <div className="py-16 text-center bg-white rounded-2xl border border-gray-200 p-8 space-y-2">
+              <div className="py-16 text-center bg-white rounded-2xl border border-gray-200 p-8 space-y-3">
                 <p className="font-bold text-gray-800 text-sm">
                   {menus.length === 0
                     ? "Belum ada menu yang dipublikasikan oleh restoran ini"
@@ -417,9 +590,22 @@ export default function PublicMenuClient({
                 </p>
                 <p className="text-xs text-gray-500">
                   {menus.length === 0
-                    ? "Pemilik restoran dapat menambahkan daftar menu melalui dashboard pengelola."
+                    ? isOwner
+                      ? "Tambahkan menu pertama Anda untuk mulai dijual kepada pembeli di etalase publik."
+                      : "Pemilik restoran dapat menambahkan daftar menu melalui dashboard pengelola."
                     : "Coba kata kunci lain atau pilih kategori Semua Menu."}
                 </p>
+                {menus.length === 0 && isOwner && (
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={() => openCreateMenuModal()}
+                      className="px-4 py-2 rounded-xl bg-[#143628] hover:bg-[#0e271d] text-white text-xs font-bold cursor-pointer"
+                    >
+                      + Tambah Menu Pertama
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -427,6 +613,12 @@ export default function PublicMenuClient({
                   const catBadge =
                     MENU_CATEGORY_BADGES[menu.category] || MENU_CATEGORY_BADGES.LAINNYA;
                   const inCartQty = cart.find((c) => c.menu.id === menu.id)?.quantity || 0;
+                  const unitLabel = menu.yieldUnit || "porsi";
+                  const rawCustom = customQtyMap[menu.id] ?? "1";
+                  const parsedCustomQty = Math.max(1, Math.floor(Number(rawCustom) || 1));
+                  const usedForMenu = isOwner
+                    ? ownerIngredientUsages.filter((u) => u.menuId === menu.id)
+                    : [];
 
                   return (
                     <article
@@ -434,17 +626,32 @@ export default function PublicMenuClient({
                       className="bg-white rounded-2xl border border-gray-200 shadow-xs hover:shadow-md transition-shadow p-4 flex flex-col justify-between gap-3"
                     >
                       <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center justify-between gap-1.5 flex-wrap">
                           <span
                             className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${catBadge}`}
                           >
                             {MENU_CATEGORY_LABELS[menu.category] || menu.category}
                           </span>
-                          {menu.soldCount > 0 && (
-                            <span className="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">
-                              Favorit ({menu.soldCount}+)
-                            </span>
-                          )}
+                          <div className="flex items-center gap-1">
+                            {menu.stock <= 0 ? (
+                              <span className="text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full">
+                                Habis ({menu.stock} {unitLabel})
+                              </span>
+                            ) : menu.stock <= 5 ? (
+                              <span className="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">
+                                Sisa {menu.stock} {unitLabel}
+                              </span>
+                            ) : (
+                              <span className="text-[10px] font-semibold bg-emerald-50 text-[#143628] border border-emerald-200 px-2 py-0.5 rounded-full">
+                                Stok: {menu.stock} {unitLabel}
+                              </span>
+                            )}
+                            {menu.soldCount > 0 && (
+                              <span className="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">
+                                Favorit ({menu.soldCount}+)
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         <h2 className="font-bold text-gray-900 text-base leading-snug">
@@ -461,25 +668,109 @@ export default function PublicMenuClient({
                           </p>
                         )}
 
+                        {isOwner && usedForMenu.length > 0 && (
+                          <div className="flex flex-wrap gap-1 pt-0.5">
+                            {usedForMenu.slice(0, 3).map((u) => (
+                              <span
+                                key={u.id}
+                                className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200"
+                              >
+                                {u.ingredientName} ({u.quantityUsed} {u.unit})
+                              </span>
+                            ))}
+                            {usedForMenu.length > 3 && (
+                              <span className="text-[10px] text-slate-500">
+                                +{usedForMenu.length - 3} bahan
+                              </span>
+                            )}
+                          </div>
+                        )}
+
                         <div className="pt-1 flex items-baseline gap-1">
                           <span className="text-lg font-extrabold text-[#143628]">
                             Rp {menu.sellingPrice.toLocaleString("id-ID")}
                           </span>
                           <span className="text-xs font-medium text-gray-500">
-                            / {menu.yieldUnit || "porsi"}
+                            / {unitLabel}
                           </span>
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => addToCart(menu)}
-                        className="w-full py-2.5 px-3 rounded-xl text-xs font-bold transition bg-[#143628] hover:bg-[#0e271d] text-white cursor-pointer shadow-xs active:scale-[0.99]"
-                      >
-                        {inCartQty > 0
-                          ? `+ Tambah Lagi (${inCartQty} dipilih)`
-                          : "+ Pilih Menu Ini"}
-                      </button>
+                      <div className="space-y-2">
+                        {menu.stock <= 0 ? (
+                          <button
+                            type="button"
+                            disabled
+                            className="w-full py-2.5 px-3 rounded-xl text-xs font-bold bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
+                          >
+                            Stok Menu Habis
+                          </button>
+                        ) : (
+                          <>
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                type="number"
+                                min={1}
+                                max={menu.stock}
+                                aria-label={`Jumlah pesan ${menu.name}`}
+                                value={rawCustom}
+                                onChange={(e) =>
+                                  setCustomQtyMap((prev) => ({
+                                    ...prev,
+                                    [menu.id]: e.target.value,
+                                  }))
+                                }
+                                className="w-16 border border-gray-300 rounded-xl px-2 py-2 text-xs text-center font-bold text-gray-900 outline-none focus:border-[#143628]"
+                              />
+                              <button
+                                type="button"
+                                disabled={inCartQty >= menu.stock}
+                                onClick={() => addToCart(menu, parsedCustomQty)}
+                                className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition shadow-xs ${
+                                  inCartQty >= menu.stock
+                                    ? "bg-gray-100 text-gray-500 border border-gray-200 cursor-not-allowed"
+                                    : "bg-[#143628] hover:bg-[#0e271d] text-white cursor-pointer active:scale-[0.99]"
+                                }`}
+                              >
+                                {inCartQty >= menu.stock
+                                  ? `Semua di Keranjang (${menu.stock})`
+                                  : inCartQty > 0
+                                  ? `+ Tambah (${inCartQty} dipilih)`
+                                  : "+ Tambah Pesanan"}
+                              </button>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={inCartQty >= menu.stock}
+                              onClick={() => buyAllMenuStock(menu)}
+                              className="w-full py-1.5 px-2.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 disabled:cursor-not-allowed text-[#143628] border border-emerald-200 text-[11px] font-bold transition cursor-pointer"
+                            >
+                              {inCartQty >= menu.stock
+                                ? `Seluruh Stok (${menu.stock} ${unitLabel}) Sudah Dipilih`
+                                : `Beli Semua Stok (${menu.stock} ${unitLabel})`}
+                            </button>
+                          </>
+                        )}
+
+                        {isOwner && (
+                          <div className="flex gap-1.5 pt-1 border-t border-gray-100">
+                            <button
+                              type="button"
+                              onClick={() => openEditMenuModal(menu)}
+                              className="flex-1 py-1.5 px-2.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-[11px] font-semibold transition cursor-pointer"
+                            >
+                              Edit Menu
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(menu)}
+                              className="py-1.5 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold transition cursor-pointer"
+                            >
+                              Hapus
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </article>
                   );
                 })}
@@ -524,26 +815,59 @@ export default function PublicMenuClient({
                           <p className="text-[11px] text-[#143628] font-bold">
                             Rp {(item.menu.sellingPrice * item.quantity).toLocaleString("id-ID")}
                           </p>
+                          <p className="text-[10px] text-gray-500">
+                            Stok: {item.menu.stock} {item.menu.yieldUnit || "porsi"}
+                          </p>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
                             onClick={() => updateQuantity(item.menu.id, item.quantity - 1)}
-                            className="w-7 h-7 flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700 cursor-pointer"
+                            className="w-6 h-7 flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700 cursor-pointer"
                             aria-label={`Kurangi ${item.menu.name}`}
                           >
                             -
                           </button>
-                          <span className="w-7 text-center text-xs font-bold text-gray-800">
-                            {item.quantity}
-                          </span>
+                          <input
+                            type="number"
+                            min={1}
+                            max={Math.max(1, item.menu.stock)}
+                            aria-label={`Jumlah ${item.menu.name}`}
+                            value={item.quantity}
+                            onChange={(e) => {
+                              const val = Number(e.target.value);
+                              if (!isNaN(val) && val > 0) {
+                                updateQuantity(item.menu.id, val);
+                              }
+                            }}
+                            className="w-12 text-center text-xs font-bold text-gray-800 border border-gray-300 rounded-lg py-1 outline-none focus:border-[#143628]"
+                          />
                           <button
                             type="button"
+                            disabled={item.quantity >= item.menu.stock}
                             onClick={() => updateQuantity(item.menu.id, item.quantity + 1)}
-                            className="w-7 h-7 flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700 cursor-pointer"
+                            className="w-6 h-7 flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-gray-700 cursor-pointer"
                             aria-label={`Tambah ${item.menu.name}`}
                           >
                             +
+                          </button>
+                          {item.menu.stock > 0 && item.quantity < item.menu.stock && (
+                            <button
+                              type="button"
+                              onClick={() => updateQuantity(item.menu.id, item.menu.stock)}
+                              className="px-1.5 h-7 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#143628] border border-emerald-200 text-[10px] font-bold cursor-pointer"
+                              title={`Beli semua stok (${item.menu.stock})`}
+                            >
+                              Semua
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => updateQuantity(item.menu.id, 0)}
+                            className="text-rose-500 hover:text-rose-700 text-xs font-bold px-1 cursor-pointer"
+                            aria-label={`Hapus ${item.menu.name}`}
+                          >
+                            ✕
                           </button>
                         </div>
                       </div>
@@ -744,6 +1068,35 @@ export default function PublicMenuClient({
           </div>
         </div>
       </ModalDialog>
+
+      {isOwner && (
+        <RestaurantMenuModal
+          isOpen={isMenuModalOpen}
+          onClose={() => {
+            setIsMenuModalOpen(false);
+            setEditingMenu(null);
+            setPreselectedIngredient(null);
+          }}
+          editingMenu={editingMenu}
+          defaultPricingMode={modalPricingMode}
+          preselectedIngredient={preselectedIngredient}
+          ingredients={ownerIngredients}
+          onNotify={setFeedback}
+        />
+      )}
+
+      {isOwner && (
+        <ConfirmDialog
+          isOpen={Boolean(deleteTarget)}
+          title="Hapus Menu dari Etalase?"
+          description={`Menu "${deleteTarget?.name}" akan dihapus permanen dari etalase publik dan laporan keuangan restoran Anda.`}
+          confirmText="Hapus Menu"
+          isDanger
+          isLoading={submittingMenu}
+          onConfirm={handleConfirmDeleteMenu}
+          onCancel={() => setDeleteTarget(null)}
+        />
+      )}
     </div>
   );
 }

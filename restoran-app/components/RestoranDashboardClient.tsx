@@ -4,12 +4,16 @@ import React, { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { checkoutPosOrderAction, checkoutSelfConsumptionPosAction } from "@/app/actions/menu";
+import RestaurantIngredientSection from "@/components/RestaurantIngredientSection";
+import RestaurantMenuModal from "@/components/RestaurantMenuModal";
 import RestoranKeuanganView from "@/components/RestoranKeuanganView";
 import type { RestoranFinancialPayload } from "@/lib/restoran-data";
 import {
   calculateMenuMetrics,
   MENU_CATEGORY_BADGES,
   MENU_CATEGORY_LABELS,
+  type MenuPricingModeType,
+  type RestaurantIngredientItem,
   type RestaurantMenuItem,
 } from "@/lib/restaurant-finance";
 
@@ -51,6 +55,32 @@ export default function RestoranDashboardClient({
   const [saleDate, setSaleDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [customQtyMap, setCustomQtyMap] = useState<Record<string, string>>({});
+  const [isMenuModalOpen, setIsMenuModalOpen] = useState(false);
+  const [editingMenu, setEditingMenu] = useState<RestaurantMenuItem | null>(null);
+  const [modalPricingMode, setModalPricingMode] = useState<MenuPricingModeType>("BELUM_BIASA");
+  const [preselectedIngredient, setPreselectedIngredient] =
+    useState<RestaurantIngredientItem | null>(null);
+
+  const openCreateMenuModal = (defaultMode: MenuPricingModeType = "BELUM_BIASA") => {
+    if (financialData.ingredients.filter((i) => i.remainingQty > 0).length === 0) {
+      setMessage({
+        type: "error",
+        text: "Bahan untuk menu tidak ada! Selesaikan pesanan bahan dari Hub atau tambah stok bahan terlebih dahulu.",
+      });
+    }
+    setEditingMenu(null);
+    setPreselectedIngredient(null);
+    setModalPricingMode(defaultMode);
+    setIsMenuModalOpen(true);
+  };
+
+  const openCreateMenuFromIngredient = (ing: RestaurantIngredientItem) => {
+    setEditingMenu(null);
+    setModalPricingMode("BELUM_BIASA");
+    setPreselectedIngredient(ing);
+    setIsMenuModalOpen(true);
+  };
 
   useEffect(() => {
     if (!message) return;
@@ -86,21 +116,50 @@ export default function RestoranDashboardClient({
     }
   };
 
-  const addToCart = (menu: RestaurantMenuItem) => {
+  const addToCart = (menu: RestaurantMenuItem, qtyToAdd = 1) => {
     setMessage(null);
+    const cleanAdd = Math.max(1, Math.floor(qtyToAdd));
     const existing = cart.find((c) => c.menu.id === menu.id);
+    const nextQty = (existing ? existing.quantity : 0) + cleanAdd;
+    const clampedQty =
+      posMode === "KONSUMSI_SENDIRI" && menu.stock > 0
+        ? Math.min(menu.stock, nextQty)
+        : nextQty;
     const nextCart = existing
-      ? cart.map((c) => (c.menu.id === menu.id ? { ...c, quantity: c.quantity + 1 } : c))
-      : [...cart, { menu, quantity: 1 }];
+      ? cart.map((c) => (c.menu.id === menu.id ? { ...c, quantity: clampedQty } : c))
+      : [...cart, { menu, quantity: clampedQty }];
     updateCartAndPersist(nextCart);
   };
 
+  const buyAllMenuStock = (menu: RestaurantMenuItem) => {
+    setMessage(null);
+    if (menu.stock <= 0) {
+      setMessage({ type: "error", text: `Stok "${menu.name}" sedang habis.` });
+      return;
+    }
+    const existing = cart.find((c) => c.menu.id === menu.id);
+    const nextCart = existing
+      ? cart.map((c) => (c.menu.id === menu.id ? { ...c, quantity: menu.stock } : c))
+      : [...cart, { menu, quantity: menu.stock }];
+    updateCartAndPersist(nextCart);
+    setCustomQtyMap((prev) => ({ ...prev, [menu.id]: String(menu.stock) }));
+    setMessage({
+      type: "success",
+      text: `Seluruh stok "${menu.name}" (${menu.stock} ${menu.yieldUnit || "porsi"}) dimasukkan ke kasir.`,
+    });
+  };
+
   const updateQuantity = (menuId: string, nextQty: number) => {
-    if (nextQty <= 0) {
+    if (isNaN(nextQty) || nextQty <= 0) {
       removeFromCart(menuId);
       return;
     }
-    const clamped = Math.min(10000, Math.floor(nextQty));
+    const target = cart.find((c) => c.menu.id === menuId);
+    const floored = Math.floor(nextQty);
+    const clamped =
+      posMode === "KONSUMSI_SENDIRI" && target && target.menu.stock > 0
+        ? Math.min(target.menu.stock, floored)
+        : Math.min(1_000_000, floored);
     updateCartAndPersist(
       cart.map((c) => (c.menu.id === menuId ? { ...c, quantity: clamped } : c))
     );
@@ -381,6 +440,15 @@ export default function RestoranDashboardClient({
               </div>
             </div>
 
+            {/* Panel Bahan Baku Menu yang Sudah Sampai di Restoran */}
+            <RestaurantIngredientSection
+              ingredients={financialData.ingredients}
+              usages={financialData.menuIngredientUsages}
+              menus={financialData.menus}
+              onCreateMenuFromIngredient={openCreateMenuFromIngredient}
+              onNotify={(msg) => setMessage(msg)}
+            />
+
             {/* Konten Utama 2 Kolom (Katalog Menu Kiri 70%, Kasir Pesanan Kanan 30%) */}
             <div className="flex flex-col lg:flex-row gap-6 items-start">
               {/* Kolom Kiri: Pencarian, Filter Kategori & Grid Menu */}
@@ -457,10 +525,17 @@ export default function RestoranDashboardClient({
 
                       <button
                         type="button"
-                        onClick={() => setActiveTab("KEUANGAN")}
+                        onClick={() => openCreateMenuModal("BELUM_BIASA")}
                         className="px-3.5 py-2.5 rounded-xl bg-[#143628] hover:bg-[#0e271d] text-white text-xs font-semibold transition shadow-2xs cursor-pointer shrink-0"
                       >
-                        + Kelola Menu
+                        + Tambah Menu Baru
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("KEUANGAN")}
+                        className="px-3.5 py-2.5 rounded-xl bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 text-xs font-semibold transition shadow-2xs cursor-pointer shrink-0"
+                      >
+                        Kelola Keuangan
                       </button>
                     </div>
                   </div>
@@ -500,7 +575,7 @@ export default function RestoranDashboardClient({
                     {financialData.menus.length === 0 ? (
                       <button
                         type="button"
-                        onClick={() => setActiveTab("KEUANGAN")}
+                        onClick={() => openCreateMenuModal("BELUM_BIASA")}
                         className="px-4 py-2 bg-[#143628] hover:bg-[#0e271d] text-white rounded-xl text-xs font-semibold transition cursor-pointer"
                       >
                         + Tambah Menu Pertama
@@ -531,6 +606,12 @@ export default function RestoranDashboardClient({
                         cart.find((item) => item.menu.id === menu.id)?.quantity || 0;
                       const catBadge =
                         MENU_CATEGORY_BADGES[menu.category] || MENU_CATEGORY_BADGES.LAINNYA;
+                      const unitLabel = menu.yieldUnit || "porsi";
+                      const rawCustom = customQtyMap[menu.id] ?? "1";
+                      const parsedCustomQty = Math.max(1, Math.floor(Number(rawCustom) || 1));
+                      const usedForMenu = financialData.menuIngredientUsages.filter(
+                        (u) => u.menuId === menu.id
+                      );
 
                       return (
                         <article
@@ -552,7 +633,7 @@ export default function RestoranDashboardClient({
                                       : "bg-slate-50 text-slate-700 border-slate-200"
                                   }`}
                                 >
-                                  Stok: {menu.stock}
+                                  Stok: {menu.stock} {unitLabel}
                                 </span>
                                 <span className="text-[11px] font-semibold text-gray-500">
                                   {menu.soldCount} terjual
@@ -575,12 +656,30 @@ export default function RestoranDashboardClient({
                               )}
                             </div>
 
+                            {usedForMenu.length > 0 && (
+                              <div className="flex flex-wrap gap-1">
+                                {usedForMenu.slice(0, 3).map((u) => (
+                                  <span
+                                    key={u.id}
+                                    className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200"
+                                  >
+                                    {u.ingredientName} ({u.quantityUsed} {u.unit})
+                                  </span>
+                                ))}
+                                {usedForMenu.length > 3 && (
+                                  <span className="text-[10px] text-slate-500">
+                                    +{usedForMenu.length - 3} bahan
+                                  </span>
+                                )}
+                              </div>
+                            )}
+
                             <div className="pt-1 flex items-baseline gap-1">
                               <span className="text-lg font-extrabold text-[#143628]">
                                 Rp {menu.sellingPrice.toLocaleString("id-ID")}
                               </span>
                               <span className="text-xs font-medium text-gray-500">
-                                / {menu.yieldUnit || "porsi"}
+                                / {unitLabel}
                               </span>
                             </div>
 
@@ -601,35 +700,59 @@ export default function RestoranDashboardClient({
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 pt-1">
-                            <button
-                              type="button"
-                              disabled={
-                                posMode === "KONSUMSI_SENDIRI" &&
-                                (menu.stock <= 0 || inCartQty >= menu.stock)
-                              }
-                              onClick={() => addToCart(menu)}
-                              className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition shadow-xs ${
-                                posMode === "KONSUMSI_SENDIRI" &&
-                                (menu.stock <= 0 || inCartQty >= menu.stock)
-                                  ? "bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
-                                  : posMode === "KONSUMSI_SENDIRI"
-                                  ? "bg-amber-600 hover:bg-amber-700 text-white cursor-pointer active:scale-[0.99]"
-                                  : "bg-[#143628] hover:bg-[#0e271d] text-white cursor-pointer active:scale-[0.99]"
-                              }`}
-                            >
-                              {posMode === "KONSUMSI_SENDIRI"
-                                ? menu.stock <= 0
-                                  ? "Stok Habis"
-                                  : inCartQty >= menu.stock
-                                  ? `Maks Stok (${menu.stock})`
+                          <div className="space-y-1.5 pt-1">
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                type="number"
+                                min={1}
+                                aria-label={`Jumlah custom ${menu.name}`}
+                                value={rawCustom}
+                                onChange={(e) =>
+                                  setCustomQtyMap((prev) => ({
+                                    ...prev,
+                                    [menu.id]: e.target.value,
+                                  }))
+                                }
+                                className="w-14 border border-gray-300 rounded-xl px-2 py-2 text-xs text-center font-bold text-gray-900 outline-none focus:border-[#143628]"
+                              />
+                              <button
+                                type="button"
+                                disabled={
+                                  posMode === "KONSUMSI_SENDIRI" &&
+                                  (menu.stock <= 0 || inCartQty >= menu.stock)
+                                }
+                                onClick={() => addToCart(menu, parsedCustomQty)}
+                                className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition shadow-xs ${
+                                  posMode === "KONSUMSI_SENDIRI" &&
+                                  (menu.stock <= 0 || inCartQty >= menu.stock)
+                                    ? "bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
+                                    : posMode === "KONSUMSI_SENDIRI"
+                                    ? "bg-amber-600 hover:bg-amber-700 text-white cursor-pointer active:scale-[0.99]"
+                                    : "bg-[#143628] hover:bg-[#0e271d] text-white cursor-pointer active:scale-[0.99]"
+                                }`}
+                              >
+                                {posMode === "KONSUMSI_SENDIRI"
+                                  ? menu.stock <= 0
+                                    ? "Stok Habis"
+                                    : inCartQty >= menu.stock
+                                    ? `Maks Stok (${menu.stock})`
+                                    : inCartQty > 0
+                                    ? `+ Konsumsi (${inCartQty} dipilih)`
+                                    : "+ Konsumsi Sendiri"
                                   : inCartQty > 0
-                                  ? `+ Konsumsi (${inCartQty} dipilih)`
-                                  : "+ Konsumsi Sendiri"
-                                : inCartQty > 0
-                                ? `+ Tambah (${inCartQty} di kasir)`
-                                : "+ Tambah ke Pesanan"}
-                            </button>
+                                  ? `+ Tambah (${inCartQty} di kasir)`
+                                  : "+ Tambah ke Kasir"}
+                              </button>
+                            </div>
+                            {menu.stock > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => buyAllMenuStock(menu)}
+                                className="w-full py-1.5 px-2.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#143628] border border-emerald-200 text-[11px] font-bold transition cursor-pointer"
+                              >
+                                Semua Stok ({menu.stock} {unitLabel})
+                              </button>
+                            )}
                           </div>
                         </article>
                       );
@@ -727,13 +850,15 @@ export default function RestoranDashboardClient({
                               <input
                                 type="number"
                                 min="1"
-                                max="10000"
                                 aria-label={`Jumlah porsi ${item.menu.name}`}
                                 value={item.quantity}
-                                onChange={(e) =>
-                                  updateQuantity(item.menu.id, Number(e.target.value))
-                                }
-                                className="w-11 text-center text-xs border border-gray-200 rounded-lg py-1 focus:outline-none focus:border-[#143628]"
+                                onChange={(e) => {
+                                  const val = Number(e.target.value);
+                                  if (!isNaN(val) && val > 0) {
+                                    updateQuantity(item.menu.id, val);
+                                  }
+                                }}
+                                className="w-12 text-center text-xs border border-gray-200 rounded-lg py-1 focus:outline-none focus:border-[#143628]"
                               />
                               <button
                                 type="button"
@@ -743,6 +868,16 @@ export default function RestoranDashboardClient({
                               >
                                 +
                               </button>
+                              {item.menu.stock > 0 && item.quantity < item.menu.stock && (
+                                <button
+                                  type="button"
+                                  onClick={() => updateQuantity(item.menu.id, item.menu.stock)}
+                                  className="px-1.5 h-7 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#143628] border border-emerald-200 text-[10px] font-bold cursor-pointer"
+                                  title={`Pilih semua stok (${item.menu.stock})`}
+                                >
+                                  Semua
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => removeFromCart(item.menu.id)}
@@ -942,6 +1077,20 @@ export default function RestoranDashboardClient({
           </a>
         </div>
       )}
+
+      <RestaurantMenuModal
+        isOpen={isMenuModalOpen}
+        onClose={() => {
+          setIsMenuModalOpen(false);
+          setEditingMenu(null);
+          setPreselectedIngredient(null);
+        }}
+        editingMenu={editingMenu}
+        defaultPricingMode={modalPricingMode}
+        preselectedIngredient={preselectedIngredient}
+        ingredients={financialData.ingredients}
+        onNotify={(msg) => setMessage(msg)}
+      />
     </main>
   );
 }

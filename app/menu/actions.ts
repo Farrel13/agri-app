@@ -110,10 +110,10 @@ export async function placeMenuOrderAction(input: {
 
     const tableOrNote = sanitizePlainText(input.tableOrNote, 200) || null;
 
-    if (!Array.isArray(input.items) || input.items.length === 0 || input.items.length > 50) {
+    if (!Array.isArray(input.items) || input.items.length === 0) {
       return {
         success: false,
-        message: "Keranjang belanja kosong atau melebihi batas item.",
+        message: "Keranjang belanja masih kosong.",
       };
     }
 
@@ -124,19 +124,13 @@ export async function placeMenuOrderAction(input: {
         return { success: false, message: "ID menu pada keranjang tidak valid." };
       }
       const qty = Math.floor(Number(raw.quantity));
-      if (!Number.isInteger(qty) || qty <= 0 || qty > 100) {
+      if (!Number.isInteger(qty) || qty <= 0 || qty > 1_000_000) {
         return {
           success: false,
-          message: "Jumlah pesanan tiap menu harus bilangan bulat antara 1 - 100.",
+          message: "Jumlah pesanan tiap menu harus berupa bilangan bulat positif.",
         };
       }
       const nextQty = (mergedMap.get(raw.menuId) || 0) + qty;
-      if (nextQty > 100) {
-        return {
-          success: false,
-          message: "Maksimal 100 porsi per menu dalam satu transaksi.",
-        };
-      }
       mergedMap.set(raw.menuId, nextQty);
     }
 

@@ -8,6 +8,7 @@ import { getRestaurantBalanceSummary } from "@/lib/restaurant-balance";
 import {
   getPublicRestaurantMenuByUsername,
   getPublicRestaurants,
+  getRestoranFinancialData,
 } from "@/lib/restoran-data";
 import PublicMenuClient from "@/components/PublicMenuClient";
 
@@ -31,9 +32,14 @@ export default async function PublicRestaurantMenuPage({
 
   const isRestaurantUser = Boolean(session && session.user.role === "RESTAURANT");
   const isOwner = Boolean(isRestaurantUser && session?.user?.id === restaurant.id);
-  const balanceSummary = isRestaurantUser && session?.user?.id
-    ? await getRestaurantBalanceSummary(prisma, session.user.id)
-    : null;
+  const [balanceSummary, ownerData] = await Promise.all([
+    isRestaurantUser && session?.user?.id
+      ? getRestaurantBalanceSummary(prisma, session.user.id)
+      : Promise.resolve(null),
+    isOwner && session?.user?.id
+      ? getRestoranFinancialData(session.user.id)
+      : Promise.resolve(null),
+  ]);
 
   return (
     <PublicMenuClient
@@ -42,6 +48,9 @@ export default async function PublicRestaurantMenuPage({
       allRestaurants={allRestaurants}
       isLoggedIn={isRestaurantUser}
       isOwner={isOwner}
+      ownerMenus={ownerData?.menus}
+      ownerIngredients={ownerData?.ingredients}
+      ownerIngredientUsages={ownerData?.menuIngredientUsages}
       defaultCustomerName={session?.user?.name || ""}
       restaurantBalance={balanceSummary?.availableBalance ?? 0}
     />
