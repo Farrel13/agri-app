@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useTransition } from "react";
+import { useState, useEffect, useTransition, useRef, useId, useMemo } from "react";
 import {
   changeUserRoleAction,
   deleteUserAction,
@@ -18,6 +18,7 @@ import {
 import { Role, LogSeverity } from "@prisma/client";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { getOrderStatusInfo, getRoleLabel } from "@/lib/formatters";
+import { isLoopbackIp, isValidIpAddress, normalizeIpAddress } from "@/lib/waf-ip";
 
 interface UserItem {
   id: string;
@@ -85,7 +86,23 @@ export interface ServerMetricsData {
     totalServerLogs: number;
     criticalAlerts: number;
     recentWafThreats24h: number;
+    activeBlockedIps?: number;
   };
+}
+
+export interface SerializedBlockedIp {
+  id: string;
+  ipAddress: string;
+  reason: string;
+  source: string;
+  actionType?: string | null;
+  hitCount: number;
+  isActive: boolean;
+  expiresAt?: string | null;
+  blockedById?: string | null;
+  blockedBy?: { name: string; username: string } | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface SerializedBenchmarkPrice {
@@ -119,6 +136,7 @@ interface AdminClientProps {
   initialServerLogs: SerializedSystemLog[];
   initialMetrics: ServerMetricsData;
   initialBenchmarkPrices?: SerializedBenchmarkPrice[];
+  initialBlockedIps?: SerializedBlockedIp[];
 }
 
 export default function AdminClient({
@@ -129,6 +147,7 @@ export default function AdminClient({
   initialServerLogs,
   initialMetrics,
   initialBenchmarkPrices = [],
+  initialBlockedIps = [],
 }: AdminClientProps) {
   const [activeTab, setActiveTab] = useState<"USERS" | "ORDERS" | "BENCHMARK" | "WAF" | "SERVER">("USERS");
   const [userList, setUserList] = useState<UserItem[]>(users);
@@ -161,11 +180,37 @@ export default function AdminClient({
   const [benchRegion, setBenchRegion] = useState("Nasional");
   const [benchNotes, setBenchNotes] = useState("");
 
-  // WAF Logs State
+  // WAF Logs & Blacklist IP State
   const [wafLogs, setWafLogs] = useState<SerializedSystemLog[]>(initialWafLogs);
   const [wafSeverityFilter, setWafSeverityFilter] = useState<string>("ALL");
   const [wafSearch, setWafSearch] = useState<string>("");
   const [selectedMetaLog, setSelectedMetaLog] = useState<SerializedSystemLog | null>(null);
+  const [blockedIps, setBlockedIps] = useState<SerializedBlockedIp[]>(initialBlockedIps);
+  const [blockingIpLoading, setBlockingIpLoading] = useState(false);
+  const [manualBlockIp, setManualBlockIp] = useState("");
+  const [manualBlockReason, setManualBlockReason] = useState("");
+  const [manualBlockDuration, setManualBlockDuration] = useState<string>("PERMANENT");
+  const [unblockTarget, setUnblockTarget] = useState<{ id?: string; ipAddress: string } | null>(null);
+  const metaDialogRef = useRef<HTMLDialogElement>(null);
+  const metaDialogBackdropPressRef = useRef(false);
+  const metaDialogTitleId = useId();
+
+  const blockedIpSet = useMemo(
+    () => new Set(blockedIps.map((item) => normalizeIpAddress(item.ipAddress))),
+    [blockedIps]
+  );
+
+  // Buka/tutup native <dialog> untuk Inspeksi Rincian Payload Log
+  useEffect(() => {
+    const dialog = metaDialogRef.current;
+    if (!dialog) return;
+
+    if (selectedMetaLog && !dialog.open) {
+      dialog.showModal();
+    } else if (!selectedMetaLog && dialog.open) {
+      dialog.close();
+    }
+  }, [selectedMetaLog]);
 
   // Server Logs & Metrics State
   const [serverLogs, setServerLogs] = useState<SerializedSystemLog[]>(initialServerLogs);
@@ -221,15 +266,143 @@ export default function AdminClient({
     }
   };
 
+  // Refresh Daftar Hitam IP WAF
+  const fetchBlockedIps = async () => {
+    try {
+      const res = await fetch("/api/waf/block-ip", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && Array.isArray(data.blockedIps)) {
+          setBlockedIps(data.blockedIps as SerializedBlockedIp[]);
+        }
+      }
+    } catch {}
+  };
+
+  // Blokir IP melalui endpoint internal /api/waf/block-ip tanpa re-deploy
+  const handleBlockIp = async (
+    rawIp: string,
+    reason?: string,
+    actionType?: string,
+    durationHours?: number | null
+  ) => {
+    const cleanIp = normalizeIpAddress(rawIp);
+    if (!cleanIp || !isValidIpAddress(cleanIp)) {
+      setMsg({ text: "Alamat IP tidak valid untuk diblokir.", success: false });
+      return;
+    }
+
+    setBlockingIpLoading(true);
+    setMsg(null);
+    try {
+      const res = await fetch("/api/waf/block-ip", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ipAddress: cleanIp,
+          reason:
+            reason ||
+            `Diblokir melalui Inspeksi Log WAF (${actionType || "MANUAL_ADMIN_BLOCK"})`,
+          actionType: actionType || "MANUAL_ADMIN_BLOCK",
+          durationHours: durationHours ?? null,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setMsg({ text: data.message, success: true });
+        if (data.blockedIp) {
+          setBlockedIps((prev) => {
+            const exists = prev.some(
+              (item) => normalizeIpAddress(item.ipAddress) === cleanIp
+            );
+            if (exists) {
+              return prev.map((item) =>
+                normalizeIpAddress(item.ipAddress) === cleanIp
+                  ? (data.blockedIp as SerializedBlockedIp)
+                  : item
+              );
+            }
+            return [data.blockedIp as SerializedBlockedIp, ...prev];
+          });
+        } else {
+          fetchBlockedIps();
+        }
+        fetchWafLogs(wafSeverityFilter, wafSearch);
+      } else {
+        setMsg({
+          text: data.message || "Gagal memblokir alamat IP.",
+          success: false,
+        });
+      }
+    } catch {
+      setMsg({ text: "Terjadi kesalahan jaringan saat memblokir IP.", success: false });
+    } finally {
+      setBlockingIpLoading(false);
+    }
+  };
+
+  // Cabut blokir IP melalui endpoint internal /api/waf/block-ip
+  const handleUnblockIp = async (target: { id?: string; ipAddress: string }) => {
+    setBlockingIpLoading(true);
+    setMsg(null);
+    try {
+      const res = await fetch("/api/waf/block-ip", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(target),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setMsg({ text: data.message, success: true });
+        const targetNorm = normalizeIpAddress(target.ipAddress);
+        setBlockedIps((prev) =>
+          prev.filter(
+            (item) =>
+              item.id !== target.id && normalizeIpAddress(item.ipAddress) !== targetNorm
+          )
+        );
+        fetchWafLogs(wafSeverityFilter, wafSearch);
+      } else {
+        setMsg({
+          text: data.message || "Gagal mencabut blokir alamat IP.",
+          success: false,
+        });
+      }
+    } catch {
+      setMsg({ text: "Terjadi kesalahan jaringan saat mencabut blokir IP.", success: false });
+    } finally {
+      setBlockingIpLoading(false);
+      setUnblockTarget(null);
+    }
+  };
+
+  // Submit form blokir IP manual pada panel Blacklist WAF
+  const handleManualBlockSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const durationHours =
+      manualBlockDuration === "PERMANENT" ? null : Number(manualBlockDuration);
+    await handleBlockIp(
+      manualBlockIp,
+      manualBlockReason.trim() || "Diblokir manual melalui panel Blacklist WAF",
+      "MANUAL_ADMIN_BLOCK",
+      durationHours
+    );
+    setManualBlockIp("");
+    setManualBlockReason("");
+  };
+
   // Refresh WAF Logs
   const fetchWafLogs = async (severity = wafSeverityFilter, search = wafSearch) => {
     setLoading(true);
-    const res = await getLogsAction({
-      type: "WAF",
-      severity: severity === "ALL" ? undefined : (severity as LogSeverity),
-      search: search || undefined,
-      limit: 50,
-    });
+    const [res] = await Promise.all([
+      getLogsAction({
+        type: "WAF",
+        severity: severity === "ALL" ? undefined : (severity as LogSeverity),
+        search: search || undefined,
+        limit: 50,
+      }),
+      fetchBlockedIps(),
+    ]);
     setLoading(false);
     if (res.success && res.logs) {
       setWafLogs(res.logs as SerializedSystemLog[]);
@@ -1005,27 +1178,165 @@ export default function AdminClient({
             <div className="bg-white p-3.5 rounded-md border border-gray-200">
               <span className="text-xs font-medium text-gray-500 block">Total Ancaman WAF Dicegah</span>
               <p className="text-xl font-bold text-rose-600 mt-1">{metrics.stats.totalWafLogs}</p>
-              <span className="text-[11px] text-gray-400">Sepanjang riwayat operasional</span>
+              <span className="text-[11px] text-gray-400">24 jam terakhir: {metrics.stats.recentWafThreats24h} event</span>
+            </div>
+            <div className="bg-white p-3.5 rounded-md border border-gray-200 border-l-4 border-l-rose-600">
+              <span className="text-xs font-medium text-gray-500 block">IP Diblokir (Blacklist WAF)</span>
+              <p className="text-xl font-bold text-rose-700 mt-1">{blockedIps.length} IP</p>
+              <span className="text-[11px] text-gray-400">
+                Pre-check aktif di tahap awal Edge WAF
+              </span>
             </div>
             <div className="bg-white p-3.5 rounded-md border border-gray-200">
-              <span className="text-xs font-medium text-gray-500 block">Serangan 24 Jam Terakhir</span>
-              <p className="text-xl font-bold text-amber-600 mt-1">{metrics.stats.recentWafThreats24h}</p>
-              <span className="text-[11px] text-gray-400">Rate Limit & Probe otomatis</span>
-            </div>
-            <div className="bg-white p-3.5 rounded-md border border-gray-200">
-              <span className="text-xs font-medium text-gray-500 block">Status Mesin WAF</span>
+              <span className="text-xs font-medium text-gray-500 block">Status Mesin WAF & Auto-Ban</span>
               <div className="flex items-center gap-1.5 mt-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#84cc16] animate-pulse"></span>
-                <span className="text-xs font-bold text-[#143628]">PROTEKSI AKTIF</span>
+                <span className="text-xs font-bold text-[#143628]">PRE-CHECK + AUTO-BAN AKTIF</span>
               </div>
-              <span className="text-[11px] text-gray-400">Inspeksi Lapis Middleware & API</span>
+              <span className="text-[11px] text-gray-400">Header IP Vercel: x-real-ip / x-forwarded-for[0]</span>
             </div>
             <div className="bg-white p-3.5 rounded-md border border-gray-200">
-              <span className="text-xs font-medium text-gray-500 block">Cakupan Aturan WAF</span>
+              <span className="text-xs font-medium text-gray-500 block">Aturan Auto-Ban Kritis</span>
               <p className="text-xs font-semibold text-gray-800 mt-1">
-                SQLi, XSS, Path Traversal, SSRF, Magic Bytes, Rate Limiter
+                ≥ 3x UNAUTHORIZED_ADMIN_ACCESS / CRITICAL (5 mnt)
               </p>
-              <span className="text-[11px] text-[#143628] font-semibold">OWASP Top 10 Terlindungi</span>
+              <span className="text-[11px] text-[#143628] font-semibold">Otomatis blokir 24 jam + OWASP Top 10</span>
+            </div>
+          </div>
+
+          {/* Panel Manajemen Daftar Hitam IP (Blacklist WAF & Auto-Ban) */}
+          <div className="bg-white rounded-md border border-gray-200 p-4 space-y-3">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+              <div>
+                <h3 className="text-xs font-bold text-gray-900 flex items-center gap-2">
+                  <span>Daftar Hitam IP WAF (Pre-check Blacklist)</span>
+                  <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">
+                    {blockedIps.length} Aktif
+                  </span>
+                </h3>
+                <p className="text-[11px] text-gray-500 mt-0.5">
+                  Setiap request diperiksa pada tahap awal WAF berdasarkan header Vercel (<code className="font-mono text-[10px] bg-gray-100 px-1 rounded">x-real-ip</code> / indeks pertama <code className="font-mono text-[10px] bg-gray-100 px-1 rounded">x-forwarded-for</code>) sebelum inspeksi payload maupun otorisasi.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={fetchBlockedIps}
+                disabled={blockingIpLoading}
+                className="px-3 py-1.5 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-md transition cursor-pointer self-start md:self-auto"
+              >
+                Refresh Blacklist
+              </button>
+            </div>
+
+            {/* Form Blokir IP Manual Instan */}
+            <form
+              onSubmit={handleManualBlockSubmit}
+              className="grid grid-cols-1 md:grid-cols-12 gap-2 bg-rose-50/40 border border-rose-100 p-3 rounded-md"
+            >
+              <input
+                type="text"
+                required
+                placeholder="Alamat IP (cth: 103.53.20.241)"
+                value={manualBlockIp}
+                onChange={(e) => setManualBlockIp(e.target.value)}
+                className="md:col-span-3 border border-gray-300 bg-white rounded-md px-3 py-1.5 text-xs font-mono outline-none focus:border-rose-600"
+              />
+              <input
+                type="text"
+                placeholder="Alasan blokir (opsional)..."
+                value={manualBlockReason}
+                onChange={(e) => setManualBlockReason(e.target.value)}
+                className="md:col-span-5 border border-gray-300 bg-white rounded-md px-3 py-1.5 text-xs outline-none focus:border-rose-600"
+              />
+              <select
+                aria-label="Durasi Blokir IP"
+                value={manualBlockDuration}
+                onChange={(e) => setManualBlockDuration(e.target.value)}
+                className="md:col-span-2 border border-gray-300 bg-white rounded-md px-2.5 py-1.5 text-xs outline-none focus:border-rose-600 cursor-pointer"
+              >
+                <option value="PERMANENT">Permanen</option>
+                <option value="1">1 Jam</option>
+                <option value="24">24 Jam</option>
+                <option value="168">7 Hari</option>
+              </select>
+              <button
+                type="submit"
+                disabled={blockingIpLoading}
+                className="md:col-span-2 px-3 py-1.5 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-md transition cursor-pointer disabled:opacity-50"
+              >
+                {blockingIpLoading ? "Memblokir..." : "+ Blokir IP"}
+              </button>
+            </form>
+
+            {/* Tabel IP Terblokir */}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="text-gray-500 border-b border-gray-200 font-medium">
+                  <tr>
+                    <th className="p-2.5">Alamat IP</th>
+                    <th className="p-2.5">Sumber</th>
+                    <th className="p-2.5">Pemicu & Alasan</th>
+                    <th className="p-2.5 text-center">Hit Diblokir</th>
+                    <th className="p-2.5">Berlaku Hingga</th>
+                    <th className="p-2.5 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {blockedIps.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="p-5 text-center text-gray-400">
+                        Belum ada IP yang masuk daftar hitam WAF. Anda dapat memblokir IP secara manual di atas atau langsung dari modal Inspeksi Payload Log.
+                      </td>
+                    </tr>
+                  ) : (
+                    blockedIps.map((item) => (
+                      <tr key={item.id} className="hover:bg-rose-50/30 transition">
+                        <td className="p-2.5 font-mono font-bold text-rose-700 whitespace-nowrap">
+                          {item.ipAddress}
+                        </td>
+                        <td className="p-2.5 whitespace-nowrap">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                              item.source === "AUTO_BAN"
+                                ? "bg-amber-100 text-amber-800 border-amber-300"
+                                : "bg-rose-100 text-rose-800 border-rose-300"
+                            }`}
+                          >
+                            {item.source === "AUTO_BAN" ? "AUTO-BAN" : "MANUAL"}
+                          </span>
+                        </td>
+                        <td className="p-2.5 text-gray-700">
+                          <div className="font-medium text-gray-900">{item.reason}</div>
+                          <div className="text-[10px] text-gray-400 font-mono">
+                            {item.actionType || "MANUAL_ADMIN_BLOCK"}
+                            {item.blockedBy?.username ? ` • oleh @${item.blockedBy.username}` : ""}
+                          </div>
+                        </td>
+                        <td className="p-2.5 text-center font-mono font-semibold text-gray-700">
+                          {item.hitCount}x
+                        </td>
+                        <td className="p-2.5 text-[11px] text-gray-600 whitespace-nowrap">
+                          {item.expiresAt ? formatTime(item.expiresAt) : (
+                            <span className="font-semibold text-rose-700">Permanen</span>
+                          )}
+                        </td>
+                        <td className="p-2.5 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setUnblockTarget({ id: item.id, ipAddress: item.ipAddress })
+                            }
+                            disabled={blockingIpLoading}
+                            className="px-2.5 py-1 text-[11px] font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-md transition cursor-pointer disabled:opacity-50"
+                          >
+                            Buka Blokir
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
 
@@ -1094,6 +1405,14 @@ export default function AdminClient({
                 className="px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-slate-100 text-red-700 border border-red-200 rounded-md transition shadow-sm cursor-pointer"
               >
                  Uji SSRF (Cloud Metadata IP)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSimulateAttack("UNAUTHORIZED_ADMIN")}
+                disabled={loading || isPending}
+                className="px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-slate-100 text-rose-800 border border-rose-300 rounded-md transition shadow-sm cursor-pointer"
+              >
+                 Uji Akses Admin Ilegal (UNAUTHORIZED_ADMIN_ACCESS)
               </button>
             </div>
           </div>
@@ -1173,7 +1492,14 @@ export default function AdminClient({
                       </td>
                     </tr>
                   ) : (
-                    wafLogs.map((log) => (
+                    wafLogs.map((log) => {
+                      const cleanLogIp = normalizeIpAddress(log.ipAddress);
+                      const isIpBlocked = Boolean(cleanLogIp && blockedIpSet.has(cleanLogIp));
+                      const hasInspectableData =
+                        Boolean(log.ipAddress) ||
+                        Boolean(log.endpoint) ||
+                        Boolean(log.metadata && Object.keys(log.metadata as object).length > 0);
+                      return (
                       <tr key={log.id} className="hover:bg-slate-50 transition">
                         <td className="p-3 text-gray-500 font-mono text-[11px] whitespace-nowrap">
                           {formatTime(log.createdAt)}
@@ -1191,7 +1517,14 @@ export default function AdminClient({
                           {log.action}
                         </td>
                         <td className="p-3 text-gray-600 font-mono text-[11px]">
-                          <div>{log.ipAddress || "127.0.0.1"}</div>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span>{log.ipAddress || "127.0.0.1"}</span>
+                            {isIpBlocked && (
+                              <span className="px-1.5 py-0.2 rounded bg-rose-100 text-rose-700 border border-rose-300 text-[9px] font-bold">
+                                DIBLOKIR
+                              </span>
+                            )}
+                          </div>
                           <div className="text-[10px] text-gray-400">{log.method || "HTTP"}</div>
                         </td>
                         <td className="p-3 text-gray-700">
@@ -1203,7 +1536,7 @@ export default function AdminClient({
                           )}
                         </td>
                         <td className="p-3 text-right">
-                          {log.metadata && Object.keys(log.metadata as object).length > 0 ? (
+                          {hasInspectableData ? (
                             <button
                               type="button"
                               onClick={() => setSelectedMetaLog(log)}
@@ -1216,7 +1549,8 @@ export default function AdminClient({
                           )}
                         </td>
                       </tr>
-                    ))
+                    );
+                    })
                   )}
                 </tbody>
               </table>
@@ -1415,13 +1749,50 @@ export default function AdminClient({
         </div>
       )}
 
-      {/* Modal Detail Metadata Log / Payload Inspector */}
-      {selectedMetaLog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-in fade-in duration-150">
-          <div className="bg-white rounded-lg border border-gray-200 max-w-xl w-full p-4 space-y-3 shadow-xl">
+      {/* Modal Detail Metadata Log / Payload Inspector (Native <dialog> + Tombol Blokir IP) */}
+      <dialog
+        ref={metaDialogRef}
+        aria-labelledby={metaDialogTitleId}
+        {...({ closedby: "any" } as Record<string, string>)}
+        onCancel={(e) => {
+          e.preventDefault();
+          setSelectedMetaLog(null);
+        }}
+        onPointerDown={(e) => {
+          const dialog = metaDialogRef.current;
+          if (!dialog) return;
+          const r = dialog.getBoundingClientRect();
+          metaDialogBackdropPressRef.current =
+            e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        }}
+        onPointerUp={(e) => {
+          const dialog = metaDialogRef.current;
+          if (!dialog || !metaDialogBackdropPressRef.current) return;
+          metaDialogBackdropPressRef.current = false;
+          const r = dialog.getBoundingClientRect();
+          const isOutside =
+            e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+          if (isOutside) {
+            setSelectedMetaLog(null);
+          }
+        }}
+        className="m-auto bg-white rounded-lg border border-gray-200 max-w-xl w-[calc(100%-2rem)] p-0 shadow-xl backdrop:bg-black/50 backdrop:backdrop-blur-[1px] fixed inset-0"
+      >
+        {selectedMetaLog && (() => {
+          const cleanModalIp = normalizeIpAddress(selectedMetaLog.ipAddress);
+          const canBlockModalIp = Boolean(
+            cleanModalIp && isValidIpAddress(cleanModalIp) && !isLoopbackIp(cleanModalIp)
+          );
+          const isModalIpBlocked = Boolean(cleanModalIp && blockedIpSet.has(cleanModalIp));
+
+          return (
+          <div className="p-4 space-y-3">
             <div className="flex justify-between items-center border-b pb-2">
               <div>
-                <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
+                <h1
+                  id={metaDialogTitleId}
+                  className="text-sm font-bold text-gray-900 flex items-center gap-2"
+                >
                   <span>Inspeksi Rincian Payload Log</span>
                   <span
                     className={`px-1.5 py-0.2 rounded text-[10px] border ${getSeverityBadge(
@@ -1430,13 +1801,14 @@ export default function AdminClient({
                   >
                     {selectedMetaLog.severity}
                   </span>
-                </h3>
+                </h1>
                 <p className="text-[11px] text-gray-500 font-mono mt-0.5">
                   ID: {selectedMetaLog.id} | Aksi: {selectedMetaLog.action}
                 </p>
               </div>
               <button
                 type="button"
+                aria-label="Tutup Inspeksi Payload"
                 onClick={() => setSelectedMetaLog(null)}
                 className="text-gray-400 hover:text-gray-600 p-1 cursor-pointer"
               >
@@ -1462,9 +1834,16 @@ export default function AdminClient({
               {selectedMetaLog.ipAddress && (
                 <div>
                   <span className="font-semibold text-gray-700">Alamat IP Client:</span>
-                  <p className="text-gray-800 font-mono text-[11px] mt-0.5">
-                    {selectedMetaLog.ipAddress}
-                  </p>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <p className="text-gray-800 font-mono text-[11px]">
+                      {selectedMetaLog.ipAddress}
+                    </p>
+                    {isModalIpBlocked && (
+                      <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-300 text-[10px] font-bold">
+                        SUDAH DIBLOKIR WAF
+                      </span>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -1480,14 +1859,43 @@ export default function AdminClient({
               <div>
                 <span className="font-semibold text-gray-700">Raw Metadata / Sanitized Payload:</span>
                 <pre className="bg-slate-900 text-lime-400 p-3 rounded text-[11px] font-mono overflow-x-auto max-h-56 mt-1">
-                  {JSON.stringify(selectedMetaLog.metadata, null, 2)}
+                  {JSON.stringify(selectedMetaLog.metadata ?? {}, null, 2)}
                 </pre>
               </div>
             </div>
 
-            <div className="flex justify-end pt-2 border-t">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t">
+              {canBlockModalIp && (
+                isModalIpBlocked ? (
+                  <button
+                    type="button"
+                    disabled={blockingIpLoading}
+                    onClick={() => handleUnblockIp({ ipAddress: cleanModalIp })}
+                    className="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-semibold text-xs rounded-md transition cursor-pointer disabled:opacity-50"
+                  >
+                    {blockingIpLoading ? "Memproses..." : `Cabut Blokir (${cleanModalIp})`}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={blockingIpLoading}
+                    onClick={() =>
+                      handleBlockIp(
+                        cleanModalIp,
+                        `Diblokir dari Inspeksi Log WAF: ${selectedMetaLog.action} (${selectedMetaLog.endpoint || "-"})`,
+                        selectedMetaLog.action,
+                        null
+                      )
+                    }
+                    className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs rounded-md transition shadow-xs cursor-pointer disabled:opacity-50"
+                  >
+                    {blockingIpLoading ? "Memblokir..." : `Blokir IP Ini (${cleanModalIp})`}
+                  </button>
+                )
+              )}
               <button
                 type="button"
+                autoFocus
                 onClick={() => setSelectedMetaLog(null)}
                 className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium text-xs rounded-md transition cursor-pointer"
               >
@@ -1495,8 +1903,23 @@ export default function AdminClient({
               </button>
             </div>
           </div>
-        </div>
-      )}
+          );
+        })()}
+      </dialog>
+
+      {/* Dialog Konfirmasi Cabut Blokir IP WAF */}
+      <ConfirmDialog
+        isOpen={!!unblockTarget}
+        title="Cabut Blokir Alamat IP?"
+        description={`Alamat IP "${unblockTarget?.ipAddress}" akan dihapus dari daftar hitam WAF dan dapat kembali mengakses platform.`}
+        confirmText="Buka Blokir IP"
+        cancelText="Batal"
+        isLoading={blockingIpLoading}
+        onConfirm={() => {
+          if (unblockTarget) handleUnblockIp(unblockTarget);
+        }}
+        onCancel={() => setUnblockTarget(null)}
+      />
 
       {/* Dialog Konfirmasi Hapus User */}
       <ConfirmDialog

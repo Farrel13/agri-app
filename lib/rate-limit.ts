@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { logWafEvent } from "./system-logger";
+import { extractClientIp } from "./waf-ip";
 
 interface RateLimitStore {
   count: number;
@@ -135,43 +136,12 @@ export async function checkRateLimit(
 }
 
 /**
- * Helper untuk mengambil IP client dari request headers secara aman di lingkungan cloud (Vercel, Cloudflare, Reverse Proxy)
+ * Helper untuk mengambil IP client dari request headers secara aman di lingkungan cloud (Vercel Edge `x-real-ip` / indeks pertama `x-forwarded-for`).
  */
 export function getClientIp(
   request?: Request | Headers | Record<string, string | string[] | undefined> | null
 ): string {
-  if (!request) return "127.0.0.1";
-
-  const getHeader = (key: string): string | null => {
-    if (request instanceof Request) {
-      return request.headers.get(key);
-    }
-    if (typeof (request as Headers).get === "function") {
-      return (request as Headers).get(key);
-    }
-    const val = (request as Record<string, string | string[] | undefined>)[key];
-    if (Array.isArray(val)) return val[0] || null;
-    return (val as string) || null;
-  };
-
-  // 1. Prioritaskan header terpercaya dari cloud / edge proxy yang tidak bisa dipalsukan oleh client
-  const vercelIp = getHeader("x-vercel-ip") || getHeader("x-vercel-forwarded-for");
-  if (vercelIp) return vercelIp.split(",")[0].trim();
-
-  const cfIp = getHeader("cf-connecting-ip");
-  if (cfIp) return cfIp.trim();
-
-  const realIp = getHeader("x-real-ip");
-  if (realIp) return realIp.trim();
-
-  // 2. Jika membaca x-forwarded-for, ambil IP paling kiri (client IP asli yang memulai request)
-  const forwardedFor = getHeader("x-forwarded-for");
-  if (forwardedFor) {
-    const parts = forwardedFor.split(",").map((s) => s.trim()).filter(Boolean);
-    return parts[0] || "127.0.0.1";
-  }
-
-  return "127.0.0.1";
+  return extractClientIp(request);
 }
 
 /**

@@ -141,8 +141,9 @@ export async function getServerSystemMetrics() {
     console.error("DB Ping Error:", e);
   }
 
-  // Hitung statistik log
-  const [totalWafLogs, totalServerLogs, criticalAlerts, recentWafThreats] =
+  // Hitung statistik log & daftar hitam IP aktif
+  const now = new Date();
+  const [totalWafLogs, totalServerLogs, criticalAlerts, recentWafThreats, activeBlockedIps] =
     await Promise.all([
       prisma.systemLog.count({ where: { type: "WAF" } }),
       prisma.systemLog.count({ where: { type: { in: ["SERVER", "SECURITY", "AUTH"] } } }),
@@ -151,6 +152,12 @@ export async function getServerSystemMetrics() {
         where: {
           type: "WAF",
           createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+        },
+      }),
+      prisma.blockedIp.count({
+        where: {
+          isActive: true,
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
         },
       }),
     ]);
@@ -186,6 +193,7 @@ export async function getServerSystemMetrics() {
       totalServerLogs,
       criticalAlerts,
       recentWafThreats24h: recentWafThreats,
+      activeBlockedIps,
     },
   };
 }

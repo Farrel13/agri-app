@@ -1,6 +1,8 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { logWafEvent } from "@/lib/system-logger";
+import { evaluateAutoBan } from "@/lib/waf-blacklist";
+import { normalizeIpAddress } from "@/lib/waf-ip";
 import { sanitizePlainText } from "@/lib/security-validators";
 import type { LogSeverity } from "@prisma/client";
 
@@ -51,19 +53,38 @@ export async function POST(request: Request) {
     const rawSeverity = String(body?.severity || "WARN").toUpperCase() as LogSeverity;
     const severity: LogSeverity = ALLOWED_SEVERITIES.includes(rawSeverity) ? rawSeverity : "WARN";
 
+    const sanitizedAction = sanitizePlainText(rawAction, 80) || "WAF_THREAT_BLOCKED";
+    const sanitizedEndpoint = rawEndpoint ? sanitizePlainText(rawEndpoint, 200) : null;
+    const rawIp = body?.ipAddress ? sanitizePlainText(body.ipAddress, 64) : null;
+    const normalizedIp = rawIp ? normalizeIpAddress(rawIp) || rawIp : null;
+    const sanitizedUserAgent = body?.userAgent ? sanitizePlainText(body.userAgent, 250) : null;
+
     const logged = await logWafEvent({
       severity,
-      action: sanitizePlainText(rawAction, 80) || "WAF_THREAT_BLOCKED",
+      action: sanitizedAction,
       message:
         sanitizePlainText(body?.message, 300) || "Ancaman keamanan diblokir oleh sistem WAF",
-      endpoint: rawEndpoint ? sanitizePlainText(rawEndpoint, 200) : null,
+      endpoint: sanitizedEndpoint,
       method: body?.method ? sanitizePlainText(body.method, 16) : null,
-      ipAddress: body?.ipAddress ? sanitizePlainText(body.ipAddress, 64) : null,
-      userAgent: body?.userAgent ? sanitizePlainText(body.userAgent, 250) : null,
+      ipAddress: normalizedIp,
+      userAgent: sanitizedUserAgent,
       metadata: typeof body?.metadata === "object" && body?.metadata !== null ? body.metadata : {},
     });
 
-    return NextResponse.json({ success: true, logId: logged?.id });
+    // Evaluasi Auto-Ban otomatis pada aksi kritis (mis. UNAUTHORIZED_ADMIN_ACCESS berulang)
+    const autoBanResult = await evaluateAutoBan({
+      ipAddress: normalizedIp,
+      action: sanitizedAction,
+      endpoint: sanitizedEndpoint,
+      userAgent: sanitizedUserAgent,
+    });
+
+    return NextResponse.json({
+      success: true,
+      logId: logged?.id,
+      autoBanned: autoBanResult.autoBanned,
+      blockedIp: autoBanResult.autoBanned ? autoBanResult.ipAddress : null,
+    });
   } catch (err) {
     console.error("[WAF API Log Error]:", err);
     return NextResponse.json({ success: false, error: "Gagal mencatat log WAF" }, { status: 500 });

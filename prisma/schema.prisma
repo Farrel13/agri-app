@@ -115,6 +115,9 @@ model User {
 
   // Relasi: Harga acuan pemerintah yang dibuat/diupdate admin
   benchmarkPrices  BenchmarkPrice[]
+
+  // Relasi: Daftar IP yang diblokir oleh admin pada WAF
+  blockedIps       BlockedIp[]       @relation("AdminBlockedIps")
 }
 
 // ==========================================
@@ -561,4 +564,29 @@ model RestaurantMenuIngredient {
   @@index([menuId])
   @@index([ingredientId])
   @@index([userId])
+}
+
+// ==========================================
+// 14. MODEL BLOCKED IP (Daftar Hitam IP WAF & Auto-Ban)
+// ==========================================
+model BlockedIp {
+  id          String    @id @default(cuid())
+  ipAddress   String    @unique
+  reason      String
+  source      String    @default("MANUAL") // "MANUAL" | "AUTO_BAN"
+  actionType  String?   // Misal: "UNAUTHORIZED_ADMIN_ACCESS", "SQL_INJECTION_DETECTED", dll.
+  hitCount    Int       @default(1)
+  isActive    Boolean   @default(true)
+  expiresAt   DateTime? // Null = blokir permanen sampai dicabut admin
+
+  blockedById String?
+  blockedBy   User?     @relation("AdminBlockedIps", fields: [blockedById], references: [id], onDelete: SetNull)
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([ipAddress])
+  @@index([isActive])
+  @@index([expiresAt])
+  @@map("blocked_ips")
 }

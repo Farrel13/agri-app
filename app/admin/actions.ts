@@ -301,6 +301,14 @@ export async function simulateWafAttackAction(attackType: string) {
         metadata = { targetUrl: "http://169.254.169.254/latest/meta-data/", threat: "CWE-918: Server-Side Request Forgery" };
         break;
 
+      case "UNAUTHORIZED_ADMIN":
+        action = "UNAUTHORIZED_ADMIN_ACCESS";
+        severity = "ALERT";
+        endpoint = "/admin";
+        message = "Percobaan akses tidak terotorisasi ke modul Administrator dari user anonim.";
+        metadata = { url: "/admin", threat: "OWASP A01: Broken Access Control (Auto-Ban Eligible)" };
+        break;
+
       default:
         action = "WAF_PROBE_BLOCKED";
         severity = "WARN";

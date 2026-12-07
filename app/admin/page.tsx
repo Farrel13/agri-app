@@ -55,8 +55,9 @@ export default async function AdminDashboardPage() {
     take: 50,
   });
 
-  // Ambil log WAF, log Server awal, metrik, dan data harga acuan pemerintah
-  const [wafLogs, serverLogs, metrics, benchmarkPrices] = await Promise.all([
+  // Ambil log WAF, log Server awal, metrik, data harga acuan pemerintah, dan daftar hitam IP WAF
+  const now = new Date();
+  const [wafLogs, serverLogs, metrics, benchmarkPrices, blockedIps] = await Promise.all([
     prisma.systemLog.findMany({
       where: { type: "WAF" },
       orderBy: { createdAt: "desc" },
@@ -72,6 +73,16 @@ export default async function AdminDashboardPage() {
       orderBy: { updatedAt: "desc" },
       include: {
         createdBy: { select: { name: true, username: true } },
+      },
+    }),
+    prisma.blockedIp.findMany({
+      where: {
+        isActive: true,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+      },
+      orderBy: { updatedAt: "desc" },
+      include: {
+        blockedBy: { select: { name: true, username: true } },
       },
     }),
   ]);
@@ -109,6 +120,13 @@ export default async function AdminDashboardPage() {
     updatedAt: b.updatedAt.toISOString(),
   }));
 
+  const serializedBlockedIps = blockedIps.map((b) => ({
+    ...b,
+    expiresAt: b.expiresAt ? b.expiresAt.toISOString() : null,
+    createdAt: b.createdAt.toISOString(),
+    updatedAt: b.updatedAt.toISOString(),
+  }));
+
   return (
     <AdminClient
       users={users}
@@ -118,6 +136,7 @@ export default async function AdminDashboardPage() {
       initialServerLogs={serializedServerLogs}
       initialMetrics={metrics}
       initialBenchmarkPrices={serializedBenchmarkPrices}
+      initialBlockedIps={serializedBlockedIps}
     />
   );
 }
