@@ -74,24 +74,31 @@ export async function POST(req: NextRequest) {
     }
 
     const genAI = new GoogleGenerativeAI(apiKey);
-    const modelCandidates = [
-      process.env.GEMINI_MODEL,
-      "gemini-2.5-flash",
-      "gemini-1.5-flash",
-    ].filter(Boolean) as string[];
+    const modelCandidates = Array.from(
+      new Set(
+        [
+          process.env.GEMINI_MODEL?.trim(),
+          "gemini-2.5-flash",
+          "gemini-1.5-flash",
+        ].filter(Boolean) as string[]
+      )
+    );
 
     const prompt = buildMenuPricingPrompt(normalizedReq);
 
     for (const modelName of modelCandidates) {
       try {
-        const model = genAI.getGenerativeModel({
-          model: modelName,
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: 0.25,
-            maxOutputTokens: 700,
+        const model = genAI.getGenerativeModel(
+          {
+            model: modelName,
+            generationConfig: {
+              responseMimeType: "application/json",
+              temperature: 0.25,
+              maxOutputTokens: 700,
+            },
           },
-        });
+          { timeout: 10_000 }
+        );
         const result = await model.generateContent(prompt);
         const text = result.response.text();
         const parsed = normalizeAiPricingJson(text, normalizedReq, modelName);

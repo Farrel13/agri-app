@@ -2,11 +2,14 @@ import crypto from "crypto";
 import type { Prisma } from "@prisma/client";
 
 function getSandboxSigningSecret(): string {
-  return (
-    process.env.SANDBOX_PAYMENT_SECRET ||
-    process.env.NEXTAUTH_SECRET ||
-    "agri-chain-sandbox-dev-secret-change-in-prod"
-  );
+  const secret = process.env.SANDBOX_PAYMENT_SECRET || process.env.NEXTAUTH_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("SANDBOX_PAYMENT_SECRET atau NEXTAUTH_SECRET wajib dikonfigurasi di production!");
+    }
+    return "agri-chain-sandbox-dev-secret-local-only";
+  }
+  return secret;
 }
 
 export function createSandboxPaymentToken(orderId: string, orderNumber: string): string {

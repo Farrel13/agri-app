@@ -58,9 +58,22 @@ export async function placeOrderAction(payload: PlaceOrderPayload): Promise<Plac
       return { success: false, message: "Keranjang belanja kosong." };
     }
 
-    // Ambil atau buat alamat pengiriman jika belum ada
-    let finalAddressId = addressId;
-    if (!finalAddressId) {
+    if (items.length > 50) {
+      return { success: false, message: "Maksimal 50 jenis produk dalam satu kali checkout." };
+    }
+
+    // Ambil atau buat alamat pengiriman jika belum ada (dengan verifikasi kepemilikan anti-IDOR)
+    let finalAddressId: string;
+    if (addressId) {
+      const ownedAddress = await prisma.address.findFirst({
+        where: { id: addressId, userId: session.user.id },
+        select: { id: true },
+      });
+      if (!ownedAddress) {
+        return { success: false, message: "Alamat pengiriman tidak ditemukan atau bukan milik Anda." };
+      }
+      finalAddressId = ownedAddress.id;
+    } else {
       const primaryAddress = await prisma.address.findFirst({
         where: { userId: session.user.id },
         orderBy: { isPrimary: "desc" },
@@ -226,7 +239,7 @@ export async function placeOrderAction(payload: PlaceOrderPayload): Promise<Plac
 
         createdOrderNumbers.push(orderNumber);
       }
-    });
+    }, { timeout: 10_000 });
 
     revalidatePath("/restoran");
     revalidatePath("/restoran/keuangan");

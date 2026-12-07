@@ -340,8 +340,19 @@ export async function markHarvestFinishedAction(productId: string) {
 // 6. Ambil semua harga acuan pangan pemerintah untuk kalkulasi & perbandingan petani
 export async function getBenchmarkPricesAction() {
   try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return { success: false, message: "Akses ditolak: Silakan login terlebih dahulu.", benchmarks: [] };
+    }
+
+    const rateCheck = await checkServerActionRateLimit("get_benchmarks", session.user.id, 30, 60 * 1000);
+    if (!rateCheck.allowed) {
+      return { success: false, message: rateCheck.message, benchmarks: [] };
+    }
+
     const list = await prisma.benchmarkPrice.findMany({
       orderBy: { commodityName: "asc" },
+      take: 200,
     });
     return {
       success: true,

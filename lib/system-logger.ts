@@ -18,9 +18,19 @@ export interface SystemLogInput {
  * Sanitasi data metadata agar tidak membocorkan informasi sensitif
  * (password, token, credential, cookie, session)
  */
-export function sanitizeMetadata(data: unknown): unknown {
+export function sanitizeMetadata(
+  data: unknown,
+  depth = 0,
+  seen = new WeakSet<object>()
+): unknown {
   if (!data || typeof data !== "object") return data;
-  if (Array.isArray(data)) return data.map(sanitizeMetadata);
+  if (depth >= 5) return "[MAX_DEPTH]";
+  if (seen.has(data as object)) return "[CIRCULAR]";
+  seen.add(data as object);
+
+  if (Array.isArray(data)) {
+    return data.slice(0, 50).map((item) => sanitizeMetadata(item, depth + 1, seen));
+  }
 
   const clone: Record<string, unknown> = {};
   const sensitiveKeys = [
@@ -34,11 +44,11 @@ export function sanitizeMetadata(data: unknown): unknown {
     "key",
   ];
 
-  for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
+  for (const [key, value] of Object.entries(data as Record<string, unknown>).slice(0, 50)) {
     if (sensitiveKeys.some((s) => key.toLowerCase().includes(s))) {
       clone[key] = "[REDACTED]";
     } else if (typeof value === "object" && value !== null) {
-      clone[key] = sanitizeMetadata(value);
+      clone[key] = sanitizeMetadata(value, depth + 1, seen);
     } else {
       clone[key] = value;
     }

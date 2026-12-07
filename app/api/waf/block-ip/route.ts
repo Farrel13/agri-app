@@ -14,9 +14,19 @@ import { sanitizePlainText } from "@/lib/security-validators";
 
 async function requireAdmin() {
   const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "ADMIN") {
+  if (!session?.user?.id || session.user.role !== "ADMIN") {
     return null;
   }
+
+  // Verifikasi ulang role langsung ke DB agar pencabutan role Admin berlaku instan
+  const dbUser = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { id: true, role: true },
+  });
+  if (!dbUser || dbUser.role !== "ADMIN") {
+    return null;
+  }
+
   return session;
 }
 

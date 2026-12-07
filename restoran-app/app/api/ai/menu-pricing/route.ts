@@ -84,11 +84,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(buildFallbackPricingOptions(normalizedReq));
     }
 
-    const modelCandidates = [
-      process.env.GEMINI_MODEL,
-      "gemini-2.5-flash",
-      "gemini-1.5-flash",
-    ].filter(Boolean) as string[];
+    const modelCandidates = Array.from(
+      new Set(
+        [
+          process.env.GEMINI_MODEL?.trim(),
+          "gemini-2.5-flash",
+          "gemini-1.5-flash",
+        ].filter(Boolean) as string[]
+      )
+    );
 
     const prompt = buildMenuPricingPrompt(normalizedReq);
 
@@ -101,6 +105,7 @@ export async function POST(req: NextRequest) {
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(10_000),
             body: JSON.stringify({
               contents: [{ role: "user", parts: [{ text: prompt }] }],
               generationConfig: {

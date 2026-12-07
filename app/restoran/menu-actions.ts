@@ -100,9 +100,12 @@ export async function createRestaurantMenuAction(input: RestaurantMenuInput) {
     const initialSoldCount = Math.max(0, Math.floor(Number(input.initialSoldCount) || 0));
     const notes = sanitizePlainText(input.notes, 250) || null;
 
-    // Agregasi bahan pokok yang dipakai dari stok yang sudah dibeli
+    // Agregasi bahan pokok yang dipakai dari stok yang sudah dibeli (batasi maks 50 bahan per menu)
     const mergedIngredients = new Map<string, number>();
     if (Array.isArray(input.usedIngredients)) {
+      if (input.usedIngredients.length > 50) {
+        return { success: false, message: "Maksimal 50 bahan pokok per menu." };
+      }
       for (const item of input.usedIngredients) {
         const ingId = (item?.ingredientId || "").trim();
         const qty = Math.round((Number(item?.quantityUsed) || 0) * 1000) / 1000;

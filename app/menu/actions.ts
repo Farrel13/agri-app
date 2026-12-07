@@ -117,6 +117,13 @@ export async function placeMenuOrderAction(input: {
       };
     }
 
+    if (input.items.length > 50) {
+      return {
+        success: false,
+        message: "Maksimal 50 item menu dalam satu kali pesanan.",
+      };
+    }
+
     // Gabungkan & validasi kuantitas per menuId agar tidak ada manipulasi duplikat ID
     const mergedMap = new Map<string, number>();
     for (const raw of input.items) {
@@ -183,15 +190,24 @@ export async function placeMenuOrderAction(input: {
     }
 
     if (shortages.length > 0) {
-      for (const s of shortages) {
-        await notifyMenuOutOfStock(prisma, {
-          menuName: s.name,
-          currentStock: s.stock,
-          requestedQty: s.requestedQty,
-          ownerId: restaurant.id,
-          restaurantUsername: restaurant.username,
-        });
-      }
+      const linkUrl = restaurant.username
+        ? `/menu/${encodeURIComponent(restaurant.username)}`
+        : "/restoran/keuangan";
+      await prisma.notification.createMany({
+        data: shortages.map((s) => {
+          const statusDetail =
+            s.stock < 0 ? `stok minus (${s.stock} porsi)` : `tersisa ${s.stock} porsi`;
+          const requestNote =
+            s.requestedQty > s.stock ? ` Pembeli mencoba memesan ${s.requestedQty} porsi.` : "";
+          return {
+            userId: restaurant.id,
+            type: "STOK_HABIS" as const,
+            title: `Menu Habis: ${s.name}`,
+            message: `Stok menu "${s.name}" saat ini habis (${statusDetail}).${requestNote} Segera perbarui stok di etalase restoran.`,
+            linkUrl,
+          };
+        }),
+      });
       revalidateStorefrontPaths(restaurant.username);
       const first = shortages[0];
       return {
@@ -312,33 +328,33 @@ export async function placeMenuOrderAction(input: {
 
       if (isBalancePayment && session?.user?.id) {
         if (isSelfConsumption) {
-          for (const item of orderItemsData) {
-            await tx.restaurantSelfConsumption.create({
-              data: {
-                menuId: item.menuId,
-                userId: session.user.id,
-                portions: item.quantity,
-                unitPrice: item.pricePerUnit,
-                totalAmount: item.subtotal,
-                notes: [
-                  `Konsumsi sendiri via Etalase #${orderNumber}`,
-                  tableOrNote || null,
-                ]
-                  .filter(Boolean)
-                  .join(" • ")
-                  .slice(0, 200),
-                consumedAt: paidAtNow,
-              },
-            });
-          }
+          await tx.restaurantSelfConsumption.createMany({
+            data: orderItemsData.map((item) => ({
+              menuId: item.menuId,
+              userId: session.user.id,
+              portions: item.quantity,
+              unitPrice: item.pricePerUnit,
+              totalAmount: item.subtotal,
+              notes: [
+                `Konsumsi sendiri via Etalase #${orderNumber}`,
+                tableOrNote || null,
+              ]
+                .filter(Boolean)
+                .join(" • ")
+                .slice(0, 200),
+              consumedAt: paidAtNow,
+            })),
+          });
         } else {
-          for (const item of orderItemsData) {
-            await tx.restaurantMenu.update({
-              where: { id: item.menuId },
-              data: { soldCount: { increment: item.quantity } },
-            });
-            await tx.restaurantMenuSale.create({
-              data: {
+          await Promise.all([
+            ...orderItemsData.map((item) =>
+              tx.restaurantMenu.update({
+                where: { id: item.menuId },
+                data: { soldCount: { increment: item.quantity } },
+              })
+            ),
+            tx.restaurantMenuSale.createMany({
+              data: orderItemsData.map((item) => ({
                 menuId: item.menuId,
                 userId: restaurant.id,
                 portionsSold: item.quantity,
@@ -346,9 +362,9 @@ export async function placeMenuOrderAction(input: {
                 totalRevenue: item.subtotal,
                 notes: `Pembelian Restoran #${orderNumber} (${customerName}) via Saldo Pendapatan`,
                 soldAt: paidAtNow,
-              },
-            });
-          }
+              })),
+            }),
+          ]);
 
           await tx.notification.create({
             data: {
@@ -377,7 +393,7 @@ export async function placeMenuOrderAction(input: {
       }
 
       return { order, depletedNames, remainingBalance: isBalancePayment ? Math.max(0, availableBefore - totalAmount) : undefined };
-    });
+    }, { timeout: 10_000 });
 
     const paymentToken = createSandboxPaymentToken(
       created.order.id,
@@ -585,13 +601,15 @@ export async function confirmSandboxMenuPaymentAction(input: {
         if (res.count === 0) return;
 
         // Kembalikan stok porsi jika pembayaran sandbox disimulasikan gagal/dibatalkan
-        for (const item of order.items) {
-          await tx.restaurantMenu.update({
-            where: { id: item.menuId },
-            data: { stock: { increment: item.quantity } },
-          });
-        }
-      });
+        await Promise.all(
+          order.items.map((item) =>
+            tx.restaurantMenu.update({
+              where: { id: item.menuId },
+              data: { stock: { increment: item.quantity } },
+            })
+          )
+        );
+      }, { timeout: 10_000 });
 
       revalidateStorefrontPaths(order.restaurant.username);
       return {
@@ -652,36 +670,35 @@ export async function confirmSandboxMenuPaymentAction(input: {
       }
 
       if (isSelfConsumptionPayment && session?.user?.id) {
-        for (const item of order.items) {
-          await tx.restaurantSelfConsumption.create({
-            data: {
-              menuId: item.menuId,
-              userId: session.user.id,
-              portions: item.quantity,
-              unitPrice: item.pricePerUnit,
-              totalAmount: item.subtotal,
-              notes: [
-                `Konsumsi sendiri via Etalase #${order.orderNumber}`,
-                order.tableOrNote || null,
-              ]
-                .filter(Boolean)
-                .join(" • ")
-                .slice(0, 200),
-              consumedAt: paidAt,
-            },
-          });
-        }
+        await tx.restaurantSelfConsumption.createMany({
+          data: order.items.map((item) => ({
+            menuId: item.menuId,
+            userId: session.user.id,
+            portions: item.quantity,
+            unitPrice: item.pricePerUnit,
+            totalAmount: item.subtotal,
+            notes: [
+              `Konsumsi sendiri via Etalase #${order.orderNumber}`,
+              order.tableOrNote || null,
+            ]
+              .filter(Boolean)
+              .join(" • ")
+              .slice(0, 200),
+            consumedAt: paidAt,
+          })),
+        });
       } else {
-        for (const item of order.items) {
-          await tx.restaurantMenu.update({
-            where: { id: item.menuId },
-            data: {
-              soldCount: { increment: item.quantity },
-            },
-          });
-
-          await tx.restaurantMenuSale.create({
-            data: {
+        await Promise.all([
+          ...order.items.map((item) =>
+            tx.restaurantMenu.update({
+              where: { id: item.menuId },
+              data: {
+                soldCount: { increment: item.quantity },
+              },
+            })
+          ),
+          tx.restaurantMenuSale.createMany({
+            data: order.items.map((item) => ({
               menuId: item.menuId,
               userId: order.restaurantId,
               portionsSold: item.quantity,
@@ -689,9 +706,9 @@ export async function confirmSandboxMenuPaymentAction(input: {
               totalRevenue: item.subtotal,
               notes: `Pembelian Pembeli #${order.orderNumber} (${order.customerName}) via ${chosenMethod === "SALDO_PENDAPATAN" ? "Saldo Pendapatan" : `Sandbox ${chosenMethod}`}`,
               soldAt: paidAt,
-            },
-          });
-        }
+            })),
+          }),
+        ]);
 
         await tx.notification.create({
           data: {
@@ -707,7 +724,7 @@ export async function confirmSandboxMenuPaymentAction(input: {
       }
 
       return true;
-    });
+    }, { timeout: 10_000 });
 
     if (!confirmed) {
       return {

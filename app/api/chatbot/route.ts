@@ -462,12 +462,15 @@ KEBIJAKAN HAK AKSES INFORMASI (RBAC POLICY):
     }
 
     const genAI = getGenAI();
-    const modelCandidates = [
-      process.env.GEMINI_MODEL,
-      "gemini-3.5-flash-lite",
-      "gemini-2.5-flash",
-      "gemini-1.5-flash",
-    ].filter(Boolean) as string[];
+    const modelCandidates = Array.from(
+      new Set(
+        [
+          process.env.GEMINI_MODEL?.trim(),
+          "gemini-2.5-flash",
+          "gemini-1.5-flash",
+        ].filter(Boolean) as string[]
+      )
+    );
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let result: any;
@@ -476,10 +479,13 @@ KEBIJAKAN HAK AKSES INFORMASI (RBAC POLICY):
 
     for (const modelName of modelCandidates) {
       try {
-        const model = genAI.getGenerativeModel({
-          model: modelName,
-          systemInstruction: systemPrompt,
-        });
+        const model = genAI.getGenerativeModel(
+          {
+            model: modelName,
+            systemInstruction: systemPrompt,
+          },
+          { timeout: 10_000 }
+        );
 
         const chat = model.startChat({
           history: sanitizedHistory,

@@ -65,18 +65,28 @@ const edgeRedis =
     ? new Redis({ url: edgeRedisUrl, token: edgeRedisToken })
     : null;
 
-// Cache singkat di Edge untuk hasil Pre-check daftar hitam IP (agar query cepat & hemat latensi DB)
+// Cache singkat di Edge untuk hasil Pre-check daftar hitam IP (dengan batas ukuran untuk mencegah memory leak)
 interface EdgeBlacklistCacheEntry {
   blocked: boolean;
   reason?: string;
   expiresAtMs: number;
 }
+const MAX_EDGE_MAP_SIZE = 5000;
 const edgeBlacklistCache = new Map<string, EdgeBlacklistCacheEntry>();
 const blockedLogThrottleMap = new Map<string, number>();
 
-const BLACKLIST_CACHE_ALLOW_TTL_MS = 5 * 1000; // 5 detik untuk IP bersih (perubahan blokir terasa instan)
 const BLACKLIST_CACHE_BLOCK_TTL_MS = 15 * 1000; // 15 detik untuk IP terblokir
 const BLOCKED_LOG_THROTTLE_MS = 60 * 1000; // Maks 1 log per IP per menit saat IP terblokir mencoba akses lagi
+
+function setBoundedMap<K, V>(map: Map<K, V>, key: K, value: V, maxSize = MAX_EDGE_MAP_SIZE) {
+  if (map.size >= maxSize && !map.has(key)) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey !== undefined) {
+      map.delete(oldestKey);
+    }
+  }
+  map.set(key, value);
+}
 
 function checkLoginEdgeRateLimit(
   ip: string,
@@ -87,7 +97,7 @@ function checkLoginEdgeRateLimit(
   const record = loginRateLimitMap.get(ip);
 
   if (!record || now > record.resetTime) {
-    loginRateLimitMap.set(ip, {
+    setBoundedMap(loginRateLimitMap, ip, {
       count: 1,
       resetTime: now + windowMs,
     });
@@ -188,8 +198,14 @@ export async function middleware(req: NextRequest, event: NextFetchEvent) {
     edgeBlacklistCache.clear();
   }
 
-  // Helper untuk membuat HMAC signature internal Edge -> /api/waf/* (Anti-Log Forging OWASP A09)
-  const signWafPayload = async (ts: string, action: string, target: string) => {
+  // Helper untuk membuat HMAC signature internal Edge -> /api/waf/log (Anti-Log Forging OWASP A09)
+  const signWafPayload = async (
+    ts: string,
+    action: string,
+    target: string,
+    ipAddr: string,
+    severity: string
+  ) => {
     const secret = process.env.NEXTAUTH_SECRET || "";
     if (!secret) return "";
     const enc = new TextEncoder();
@@ -200,7 +216,11 @@ export async function middleware(req: NextRequest, event: NextFetchEvent) {
       false,
       ["sign"]
     );
-    const sigBuf = await crypto.subtle.sign("HMAC", key, enc.encode(`${ts}:${action}:${target}`));
+    const sigBuf = await crypto.subtle.sign(
+      "HMAC",
+      key,
+      enc.encode(`${ts}:${action}:${target}:${ipAddr}:${severity}`)
+    );
     return Array.from(new Uint8Array(sigBuf))
       .map((b) => b.toString(16).padStart(2, "0"))
       .join("");
@@ -216,7 +236,7 @@ export async function middleware(req: NextRequest, event: NextFetchEvent) {
     try {
       const wafLogUrl = new URL("/api/waf/log", req.url).toString();
       const ts = String(Date.now());
-      const logPromise = signWafPayload(ts, action, url)
+      const logPromise = signWafPayload(ts, action, url, clientIp, severity)
         .then((sig) =>
           fetch(wafLogUrl, {
             method: "POST",
@@ -239,7 +259,7 @@ export async function middleware(req: NextRequest, event: NextFetchEvent) {
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (data?.autoBanned && typeof data.blockedIp === "string") {
-            edgeBlacklistCache.set(data.blockedIp, {
+            setBoundedMap(edgeBlacklistCache, data.blockedIp, {
               blocked: true,
               reason: `Auto-Ban WAF dipicu oleh ${action}`,
               expiresAtMs: Date.now() + BLACKLIST_CACHE_BLOCK_TTL_MS,
@@ -256,15 +276,21 @@ export async function middleware(req: NextRequest, event: NextFetchEvent) {
 
   // =========================================================================
   // PRE-CHECK WAF (TAHAP AWAL SEBELUM INSPEKSI PAYLOAD & PENGECEKAN OTORISASI)
-  // Query cepat ke daftar hitam IP (Upstash Redis / tabel PostgreSQL blocked_ips)
+  // Optimistic check cepat di Edge (Upstash Redis / in-memory cache tanpa HTTP self-fetch ke DB)
   // =========================================================================
   const isInternalWafApi = url === "/api/waf/log" || url === "/api/waf/check-ip";
   if (!isInternalWafApi && !isLoopbackIp(clientIp)) {
     const now = Date.now();
     let blacklistStatus: { blocked: boolean; reason?: string } | null = null;
 
-    // 1. Jika Upstash Redis tersedia, lakukan query key-value langsung di lapisan Edge
-    if (edgeRedis) {
+    // 1. Cek cache lokal Edge yang masih berlaku terlebih dahulu (hemat RTT Redis)
+    const cached = edgeBlacklistCache.get(clientIp);
+    if (cached && cached.expiresAtMs > now) {
+      blacklistStatus = { blocked: cached.blocked, reason: cached.reason };
+    }
+
+    // 2. Jika belum ada di cache lokal dan Upstash Redis tersedia, lakukan query key-value langsung di Edge
+    if (!blacklistStatus && edgeRedis) {
       try {
         const redisEntry = await edgeRedis.get<{
           reason?: string;
@@ -278,67 +304,28 @@ export async function middleware(req: NextRequest, event: NextFetchEvent) {
             blocked: true,
             reason: redisEntry.reason || "Alamat IP terdaftar dalam daftar hitam WAF.",
           };
+          setBoundedMap(edgeBlacklistCache, clientIp, {
+            blocked: true,
+            reason: blacklistStatus.reason,
+            expiresAtMs: now + BLACKLIST_CACHE_BLOCK_TTL_MS,
+          });
         } else {
           blacklistStatus = { blocked: false };
+          setBoundedMap(edgeBlacklistCache, clientIp, {
+            blocked: false,
+            expiresAtMs: now + 5 * 1000,
+          });
         }
       } catch {
-        // Fallback ke pengecekan cache/database jika Redis tidak merespons
-        blacklistStatus = null;
-      }
-    }
-
-    // 2. Jika Redis tidak dikonfigurasi/gagal, cek cache Edge singkat -> query tabel blocked_ips via /api/waf/check-ip
-    if (!blacklistStatus) {
-      const cached = edgeBlacklistCache.get(clientIp);
-      if (cached && cached.expiresAtMs > now) {
-        blacklistStatus = { blocked: cached.blocked, reason: cached.reason };
-      } else {
-        try {
-          const checkUrl = new URL(
-            `/api/waf/check-ip?ip=${encodeURIComponent(clientIp)}`,
-            req.url
-          ).toString();
-          const ts = String(now);
-          const sig = await signWafPayload(ts, "WAF_CHECK_IP", clientIp);
-
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 1500);
-          try {
-            const checkRes = await fetch(checkUrl, {
-              method: "GET",
-              headers: sig ? { "x-waf-ts": ts, "x-waf-sig": sig } : {},
-              cache: "no-store",
-              signal: controller.signal,
-            });
-            if (checkRes.ok) {
-              const data = (await checkRes.json()) as {
-                blocked?: boolean;
-                reason?: string;
-              };
-              const isBlocked = Boolean(data?.blocked);
-              blacklistStatus = { blocked: isBlocked, reason: data?.reason };
-              edgeBlacklistCache.set(clientIp, {
-                blocked: isBlocked,
-                reason: data?.reason,
-                expiresAtMs:
-                  now +
-                  (isBlocked ? BLACKLIST_CACHE_BLOCK_TTL_MS : BLACKLIST_CACHE_ALLOW_TTL_MS),
-              });
-            }
-          } finally {
-            clearTimeout(timeoutId);
-          }
-        } catch {
-          // Fail-open jika pengecekan internal timeout agar ketersediaan layanan tetap terjaga
-          blacklistStatus = { blocked: false };
-        }
+        // Fail-open jika Redis tidak merespons agar tidak memblokir seluruh trafik
+        blacklistStatus = { blocked: false };
       }
     }
 
     if (blacklistStatus?.blocked) {
       const lastLogged = blockedLogThrottleMap.get(clientIp) || 0;
       if (now - lastLogged > BLOCKED_LOG_THROTTLE_MS) {
-        blockedLogThrottleMap.set(clientIp, now);
+        setBoundedMap(blockedLogThrottleMap, clientIp, now);
         sendWafAlert(
           "BLOCKED_IP_ACCESS_ATTEMPT",
           `Permintaan dari IP terblokir (${clientIp}) ditolak pada tahap Pre-check WAF.`,
@@ -548,18 +535,21 @@ export async function middleware(req: NextRequest, event: NextFetchEvent) {
     }
   }
 
-  // Coba ambil token JWT NextAuth dari cookie HTTPS maupun non-HTTPS sebagai fallback
-  let token = await getToken({
-    req,
-    secret: process.env.NEXTAUTH_SECRET,
-    secureCookie: isHttps,
-  });
-
-  if (!token) {
+  // Cek keberadaan cookie sesi terlebih dahulu agar tidak memanggil getToken() 2x pada setiap request anonim
+  const hasSecureCookie = req.cookies.has("__Secure-next-auth.session-token");
+  const hasPlainCookie = req.cookies.has("next-auth.session-token");
+  let token = null;
+  if (hasSecureCookie) {
     token = await getToken({
       req,
       secret: process.env.NEXTAUTH_SECRET,
-      secureCookie: !isHttps,
+      secureCookie: true,
+    });
+  } else if (hasPlainCookie) {
+    token = await getToken({
+      req,
+      secret: process.env.NEXTAUTH_SECRET,
+      secureCookie: false,
     });
   }
 

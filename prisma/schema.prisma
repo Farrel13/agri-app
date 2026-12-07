@@ -159,6 +159,11 @@ model Product {
 
   // Relasi ke Stok Bahan Pokok Restoran yang dibeli
   restaurantIngredients RestaurantIngredient[]
+
+  @@index([userId])
+  @@index([verifiedById])
+  @@index([isVerified, stock])
+  @@index([isVerified, imageExpiresAt])
 }
 
 // ==========================================
@@ -205,6 +210,11 @@ model Order {
 
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
+
+  @@index([buyerId])
+  @@index([hubId])
+  @@index([status])
+  @@index([receivedImageExpiresAt])
 }
 
 // ==========================================
@@ -310,6 +320,9 @@ model Notification {
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   createdAt DateTime         @default(now())
+
+  @@index([userId, isRead])
+  @@index([userId, createdAt])
 }
 
 // ==========================================
@@ -333,6 +346,7 @@ model SystemLog {
   @@index([severity])
   @@index([createdAt])
   @@index([action])
+  @@index([type, action, ipAddress, createdAt])
 }
 
 // ==========================================

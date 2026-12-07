@@ -15,9 +15,19 @@ import { STANDARD_BENCHMARKS } from "@/lib/benchmark-presets";
 
 async function verifyAdminSession() {
   const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "ADMIN") {
+  if (!session?.user?.id || session.user.role !== "ADMIN") {
     throw new Error("Akses ditolak: Hanya Administrator yang diizinkan.");
   }
+
+  // Verifikasi ulang role langsung ke DB agar pencabutan role/penghapusan akun berlaku instan (tidak menunggu JWT expire)
+  const dbUser = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { id: true, role: true },
+  });
+  if (!dbUser || dbUser.role !== "ADMIN") {
+    throw new Error("Akses ditolak: Hak akses Administrator sudah tidak berlaku.");
+  }
+
   return session;
 }
 
@@ -118,8 +128,11 @@ export async function getLogsAction(params: GetLogsParams = {}) {
       action,
       search,
       page = 1,
-      limit = 25,
+      limit: rawLimit = 25,
     } = params;
+
+    const safePage = Math.max(1, Math.floor(Number(page) || 1));
+    const limit = Math.min(Math.max(1, Math.floor(Number(rawLimit) || 25)), 100);
 
     const where: Prisma.SystemLogWhereInput = {};
 
@@ -132,11 +145,11 @@ export async function getLogsAction(params: GetLogsParams = {}) {
     }
 
     if (action && action.trim() !== "") {
-      where.action = { contains: action.trim(), mode: "insensitive" };
+      where.action = { contains: action.trim().slice(0, 80), mode: "insensitive" };
     }
 
     if (search && search.trim() !== "") {
-      const q = search.trim();
+      const q = search.trim().slice(0, 100);
       where.OR = [
         { message: { contains: q, mode: "insensitive" } },
         { action: { contains: q, mode: "insensitive" } },
@@ -145,7 +158,7 @@ export async function getLogsAction(params: GetLogsParams = {}) {
       ];
     }
 
-    const skip = (Math.max(1, page) - 1) * limit;
+    const skip = (safePage - 1) * limit;
 
     const [total, logs] = await Promise.all([
       prisma.systemLog.count({ where }),
@@ -164,7 +177,7 @@ export async function getLogsAction(params: GetLogsParams = {}) {
         createdAt: l.createdAt.toISOString(),
       })),
       total,
-      page,
+      page: safePage,
       totalPages: Math.ceil(total / limit),
     };
   } catch (error: unknown) {
@@ -508,28 +521,33 @@ export async function seedStandardBenchmarkPricesAction() {
   try {
     const session = await verifyAdminSession();
 
-    let insertedCount = 0;
-    for (const item of STANDARD_BENCHMARKS) {
-      const existing = await prisma.benchmarkPrice.findFirst({
-        where: { commodityName: item.commodityName },
-      });
+    const benchmarkNames = STANDARD_BENCHMARKS.map((item) => item.commodityName);
+    const existingRows = await prisma.benchmarkPrice.findMany({
+      where: { commodityName: { in: benchmarkNames } },
+      select: { commodityName: true },
+    });
+    const existingNames = new Set(existingRows.map((r) => r.commodityName));
 
-      if (!existing) {
-        await prisma.benchmarkPrice.create({
-          data: {
-            commodityName: item.commodityName,
-            category: item.category,
-            unit: item.unit,
-            priceFarmer: item.priceFarmer,
-            priceConsumer: item.priceConsumer,
-            source: item.source,
-            region: item.region,
-            notes: item.notes,
-            createdById: session.user.id,
-          },
-        });
-        insertedCount++;
-      }
+    const toInsert = STANDARD_BENCHMARKS.filter(
+      (item) => !existingNames.has(item.commodityName)
+    ).map((item) => ({
+      commodityName: item.commodityName,
+      category: item.category,
+      unit: item.unit,
+      priceFarmer: item.priceFarmer,
+      priceConsumer: item.priceConsumer,
+      source: item.source,
+      region: item.region,
+      notes: item.notes,
+      createdById: session.user.id,
+    }));
+
+    let insertedCount = 0;
+    if (toInsert.length > 0) {
+      const created = await prisma.benchmarkPrice.createMany({
+        data: toInsert,
+      });
+      insertedCount = created.count;
     }
 
     await logServerEvent({

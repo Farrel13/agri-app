@@ -45,14 +45,30 @@ export async function POST(request: Request) {
     }
 
     const origin = request.headers.get("origin");
-    const host = request.headers.get("host") || "";
-    if (
-      origin &&
-      !origin.includes(host) &&
-      !origin.includes("localhost") &&
-      !origin.includes("127.0.0.1") &&
-      !origin.endsWith(".vercel.app")
-    ) {
+    const host = (request.headers.get("host") || "").toLowerCase();
+    const isDev = process.env.NODE_ENV !== "production";
+    const isAllowedOrigin = (() => {
+      if (!origin) return true;
+      try {
+        const parsed = new URL(origin);
+        if (host && parsed.host.toLowerCase() === host) return true;
+        if (process.env.NEXTAUTH_URL) {
+          const expected = new URL(process.env.NEXTAUTH_URL);
+          if (parsed.origin === expected.origin) return true;
+        }
+        if (
+          isDev &&
+          (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")
+        ) {
+          return true;
+        }
+        return false;
+      } catch {
+        return false;
+      }
+    })();
+
+    if (!isAllowedOrigin) {
       logSecurityEvent({
         level: "SECURITY_ALERT",
         action: "CROSS_ORIGIN_REGISTER_BLOCKED",
