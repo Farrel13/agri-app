@@ -95,8 +95,8 @@ export default async function DashboardPetani() {
       })
   );
 
-  // Urutkan riwayat pemasukan dari yang paling baru
-  const sortedIncomeEvents = [...incomeEvents].sort((a, b) => b.date.getTime() - a.date.getTime());
+  // Urutkan riwayat pemasukan dari yang paling baru (ES2023 non-mutating toSorted)
+  const sortedIncomeEvents = incomeEvents.toSorted((a, b) => b.date.getTime() - a.date.getTime());
 
   // 2. Olah daftar produk secara murni
   const products = rawProducts.map((p) => {

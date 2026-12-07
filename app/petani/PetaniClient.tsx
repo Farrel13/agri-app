@@ -12,6 +12,7 @@ import {
 import { addExpenseAction, deleteExpenseAction } from "@/app/actions/expense";
 import { compressImage } from "@/lib/compressImage";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import ModalDialog from "@/components/ModalDialog";
 
 export interface ExpenseItem {
   id: string;
@@ -1568,14 +1569,19 @@ export default function PetaniClient({
         </div>
       )}
 
-      {/* Modal Tambah Catatan Pengeluaran*/}
-      {isAddingExpense && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg border border-gray-200 w-full max-w-md p-5 space-y-4">
+      {/* Modal Tambah Catatan Pengeluaran (Native <dialog>) */}
+      <ModalDialog
+        isOpen={isAddingExpense}
+        onClose={() => setIsAddingExpense(false)}
+        ariaLabel="Catat Pengeluaran Baru"
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-4">
             <div className="flex justify-between items-center border-b border-gray-200 pb-3">
-              <h3 className="font-bold text-gray-900 text-sm">Catat Pengeluaran Baru</h3>
+              <h1 className="font-bold text-gray-900 text-sm">Catat Pengeluaran Baru</h1>
               <button
                 type="button"
+                aria-label="Tutup modal pengeluaran"
                 onClick={() => setIsAddingExpense(false)}
                 className="text-gray-400 hover:text-gray-600 text-sm cursor-pointer"
               >
@@ -1716,9 +1722,8 @@ export default function PetaniClient({
                 </button>
               </div>
             </form>
-          </div>
         </div>
-      )}
+      </ModalDialog>
 
       {/* Dialog Konfirmasi Hapus Pengeluaran */}
       <ConfirmDialog
@@ -1776,15 +1781,22 @@ export default function PetaniClient({
         }}
       />
 
-      {/* Modal Edit Panen */}
-      {editingProduct && (
-        <div className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-md border border-gray-200 w-full max-w-lg p-4 space-y-4 max-h-[90vh] overflow-y-auto">
+      {/* Modal Edit Panen (Native <dialog>) */}
+      <ModalDialog
+        isOpen={!!editingProduct}
+        onClose={() => setEditingProduct(null)}
+        ariaLabel="Edit Data Panen"
+        maxWidthClass="max-w-lg"
+      >
+        {editingProduct && (
+          <div className="space-y-4">
             <div className="flex justify-between items-center border-b border-gray-200 pb-3">
-              <h3 className="font-bold text-gray-900 text-lg">Edit Data Panen</h3>
+              <h1 className="font-bold text-gray-900 text-lg">Edit Data Panen</h1>
               <button
+                type="button"
+                aria-label="Tutup modal edit panen"
                 onClick={() => setEditingProduct(null)}
-                className="text-gray-400 hover:text-gray-600 text-lg font-medium"
+                className="text-gray-400 hover:text-gray-600 text-lg font-medium cursor-pointer"
               >
                 ✕
               </button>
@@ -1893,8 +1905,8 @@ export default function PetaniClient({
               </div>
             </form>
           </div>
-        </div>
-      )}
+        )}
+      </ModalDialog>
     </div>
   );
 }

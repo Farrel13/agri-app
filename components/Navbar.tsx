@@ -3,7 +3,7 @@
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, useRef, useEffect, useId } from "react";
 import NotificationBell from "./NotificationBell";
 import { getRoleLabel } from "@/lib/formatters";
 
@@ -13,6 +13,18 @@ export default function Navbar() {
   const [prevPathname, setPrevPathname] = useState(pathname);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const drawerRef = useRef<HTMLDialogElement>(null);
+  const drawerId = useId();
+
+  useEffect(() => {
+    const drawer = drawerRef.current;
+    if (!drawer) return;
+    if (mobileMenuOpen && !drawer.open) {
+      drawer.showModal();
+    } else if (!mobileMenuOpen && drawer.open) {
+      drawer.close();
+    }
+  }, [mobileMenuOpen]);
 
   const handleLogout = async () => {
     if (loggingOut) return;
@@ -51,6 +63,8 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-expanded={mobileMenuOpen}
+            aria-controls={drawerId}
             className="sm:hidden p-1.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition focus:outline-none cursor-pointer"
             aria-label="Toggle navigation menu"
           >
@@ -232,9 +246,35 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Menu Panel */}
-      {mobileMenuOpen && (
-        <div className="sm:hidden border-t border-gray-100 bg-white px-4 py-3 space-y-2 animate-in slide-in-from-top-1">
+      {/* Mobile Navigation Drawer (Native Top-Layer <dialog>) */}
+      <dialog
+        id={drawerId}
+        ref={drawerRef}
+        aria-label="Menu Navigasi"
+        onCancel={(e) => {
+          e.preventDefault();
+          setMobileMenuOpen(false);
+        }}
+        onClick={(e) => {
+          if (e.target === drawerRef.current) {
+            setMobileMenuOpen(false);
+          }
+        }}
+        className="mobile-nav-drawer sm:hidden m-0 p-0 h-[100svh] max-h-[100svh] w-[min(19rem,82dvw)] max-w-[82dvw] bg-white border-r border-gray-200 shadow-2xl fixed inset-y-0 left-0 right-auto overflow-y-auto overscroll-contain"
+      >
+        <div className="px-4 py-4 space-y-3">
+          <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+            <span className="font-extrabold text-[#143628] text-base tracking-tight">AgriApp</span>
+            <button
+              type="button"
+              autoFocus
+              aria-label="Tutup menu navigasi"
+              onClick={() => setMobileMenuOpen(false)}
+              className="p-1.5 rounded-lg text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
           <div className="text-[11px] text-gray-500 font-medium px-2.5 py-1.5 bg-gray-50 rounded-xl border border-gray-100 flex justify-between items-center">
             <span>Masuk: <strong className="text-gray-800">{username}</strong></span>
             <span className="bg-lime-100 text-[#143628] font-bold px-2 py-0.5 rounded-full text-[10px]">{getRoleLabel(role)}</span>
@@ -371,7 +411,7 @@ export default function Navbar() {
             </div>
           )}
         </div>
-      )}
+      </dialog>
     </nav>
   );
 }

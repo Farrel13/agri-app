@@ -6,6 +6,7 @@ import { completeOrderAction, createProductReviewAction } from "./actions";
 import { simulatePaymentAction } from "../actions";
 import { compressImage } from "@/lib/compressImage";
 import { getOrderStatusInfo } from "@/lib/formatters";
+import ModalDialog from "@/components/ModalDialog";
 
 interface OrderItem {
   id: string;
@@ -476,22 +477,29 @@ export default function PesananRestoranClient({
         </div>
       )}
 
-      {/* Modal Simulasi Pembayaran (Payment Gateway Sandbox) */}
-      {payingOrder && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-md p-5 space-y-4">
+      {/* Modal Simulasi Pembayaran (Native <dialog>) */}
+      <ModalDialog
+        isOpen={!!payingOrder}
+        onClose={() => setPayingOrder(null)}
+        ariaLabel="Simulasi Pembayaran"
+        maxWidthClass="max-w-md"
+      >
+        {payingOrder && (
+          <div className="space-y-4">
             <div className="flex justify-between items-center border-b border-gray-200 pb-3">
               <div>
-                <h3 className="font-bold text-slate-900 text-sm">
+                <h1 className="font-bold text-slate-900 text-sm">
                   Simulasi Pembayaran
-                </h3>
+                </h1>
                 <span className="text-xs text-slate-500 font-medium">
                   Sandbox
                 </span>
               </div>
               <button
+                type="button"
+                aria-label="Tutup modal pembayaran"
                 onClick={() => setPayingOrder(null)}
-                className="text-slate-400 hover:text-slate-600 font-medium"
+                className="text-slate-400 hover:text-slate-600 font-medium cursor-pointer"
               >
                 ✕
               </button>
@@ -612,17 +620,22 @@ export default function PesananRestoranClient({
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </ModalDialog>
 
-      {/* Modal Cetak Invoice / Nota Digital */}
-      {invoiceOrder && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-xl p-5 space-y-4 max-h-[95vh] overflow-y-auto print:p-0 print:border-0">
+      {/* Modal Cetak Invoice / Nota Digital (Native <dialog>) */}
+      <ModalDialog
+        isOpen={!!invoiceOrder}
+        onClose={() => setInvoiceOrder(null)}
+        ariaLabel="Nota Transaksi Pengiriman"
+        maxWidthClass="max-w-xl"
+      >
+        {invoiceOrder && (
+          <div className="space-y-4 print:p-0 print:border-0">
             {/* Header Nota */}
             <div className="flex justify-between items-start border-b border-gray-200 pb-4">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">AgriApp Indonesia</h2>
+                <h1 className="text-lg font-bold text-slate-900">AgriApp Indonesia</h1>
                 <p className="text-xs text-slate-500">Nota Transaksi Pengiriman</p>
               </div>
 
@@ -729,25 +742,33 @@ export default function PesananRestoranClient({
                 Tutup
               </button>
               <button
+                type="button"
                 onClick={() => window.print()}
-                className="flex-1 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-md"
+                className="flex-1 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-md cursor-pointer"
               >
                 Cetak / Print PDF
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </ModalDialog>
 
-      {/* Modal Selesai & Upload Bukti Penerimaan */}
-      {completingOrder && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-md p-5 space-y-4">
+      {/* Modal Selesai & Upload Bukti Penerimaan (Native <dialog>) */}
+      <ModalDialog
+        isOpen={!!completingOrder}
+        onClose={() => setCompletingOrder(null)}
+        ariaLabel="Konfirmasi Terima Barang"
+        maxWidthClass="max-w-md"
+      >
+        {completingOrder && (
+          <div className="space-y-4">
             <div className="flex justify-between items-center border-b border-gray-200 pb-3">
-              <h3 className="font-bold text-slate-900 text-sm">Konfirmasi Terima Barang</h3>
+              <h1 className="font-bold text-slate-900 text-sm">Konfirmasi Terima Barang</h1>
               <button
+                type="button"
+                aria-label="Tutup modal konfirmasi terima barang"
                 onClick={() => setCompletingOrder(null)}
-                className="text-slate-400 hover:text-slate-600 font-medium"
+                className="text-slate-400 hover:text-slate-600 font-medium cursor-pointer"
               >
                 ✕
               </button>
@@ -778,7 +799,7 @@ export default function PesananRestoranClient({
                   value={receiveNotes}
                   onChange={(e) => setReceiveNotes(e.target.value)}
                   placeholder="Bahan diterima dalam keadaan segar dan lengkap."
-                  className="w-full border border-gray-300 rounded-md p-2.5 text-xs outline-none focus:border-[#143628] h-20"
+                  className="w-full border border-gray-300 rounded-md p-2.5 text-xs outline-none focus:border-[#143628]"
                 />
               </div>
 
@@ -800,18 +821,25 @@ export default function PesananRestoranClient({
               </div>
             </form>
           </div>
-        </div>
-      )}
+        )}
+      </ModalDialog>
 
-      {/* Modal Review */}
-      {reviewingProductId && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-md p-5 space-y-4">
+      {/* Modal Review (Native <dialog>) */}
+      <ModalDialog
+        isOpen={!!reviewingProductId}
+        onClose={() => setReviewingProductId(null)}
+        ariaLabel="Ulas Produk"
+        maxWidthClass="max-w-md"
+      >
+        {reviewingProductId && (
+          <div className="space-y-4">
             <div className="flex justify-between items-center border-b border-gray-200 pb-3">
-              <h3 className="font-bold text-slate-900 text-sm">Ulas Produk</h3>
+              <h1 className="font-bold text-slate-900 text-sm">Ulas Produk</h1>
               <button
+                type="button"
+                aria-label="Tutup modal ulasan"
                 onClick={() => setReviewingProductId(null)}
-                className="text-slate-400 hover:text-slate-600 font-medium"
+                className="text-slate-400 hover:text-slate-600 font-medium cursor-pointer"
               >
                 ✕
               </button>
@@ -846,7 +874,7 @@ export default function PesananRestoranClient({
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                   placeholder="Tulis ulasan Anda di sini."
-                  className="w-full border border-gray-300 rounded-md p-2.5 text-xs outline-none focus:border-[#143628] h-20"
+                  className="w-full border border-gray-300 rounded-md p-2.5 text-xs outline-none focus:border-[#143628]"
                 />
               </div>
 
@@ -868,8 +896,8 @@ export default function PesananRestoranClient({
               </div>
             </form>
           </div>
-        </div>
-      )}
+        )}
+      </ModalDialog>
     </div>
   );
 }

@@ -7,6 +7,7 @@ import {
   verifyOrderPaymentAction,
 } from "./actions";
 import { getOrderStatusInfo } from "@/lib/formatters";
+import ModalDialog from "@/components/ModalDialog";
 
 interface OrderItem {
   id: string;
@@ -502,18 +503,25 @@ export default function HubPesananClient({
       )}
 
       {/* Modal Kirim Pesanan (Assign Driver / Kurir) */}
-      {dispatchingOrder && (
-        <div className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-md border border-gray-200 w-full max-w-md p-4 space-y-4">
+      <ModalDialog
+        isOpen={!!dispatchingOrder}
+        onClose={() => setDispatchingOrder(null)}
+        ariaLabel="Kirim Pesanan"
+        maxWidthClass="max-w-md"
+      >
+        {dispatchingOrder && (
+          <div className="space-y-4">
             <div className="flex justify-between items-center border-b pb-3">
-              <h3 className="font-bold text-gray-900 text-sm">
+              <h1 className="font-bold text-gray-900 text-sm">
                 Kirim Pesanan #{dispatchingOrder.orderNumber}
-              </h3>
+              </h1>
               <button
+                type="button"
+                aria-label="Tutup modal kirim pesanan"
                 onClick={() => setDispatchingOrder(null)}
-                className="text-gray-400 hover:text-gray-600 font-medium"
+                className="text-gray-400 hover:text-gray-600 font-medium cursor-pointer"
               >
-                X
+                ✕
               </button>
             </div>
 
@@ -593,16 +601,21 @@ export default function HubPesananClient({
               </div>
             </form>
           </div>
-        </div>
-      )}
+        )}
+      </ModalDialog>
 
       {/* Modal Cetak Surat Jalan Pengiriman */}
-      {printOrder && (
-        <div className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-md border border-gray-200 w-full max-w-xl p-4 space-y-4 max-h-[95vh] overflow-y-auto print:p-0 print:border-0">
+      <ModalDialog
+        isOpen={!!printOrder}
+        onClose={() => setPrintOrder(null)}
+        ariaLabel="Surat Jalan Pengiriman"
+        maxWidthClass="max-w-xl"
+      >
+        {printOrder && (
+          <div className="space-y-4 print:p-0 print:border-0">
             <div className="flex justify-between items-start border-b pb-4">
               <div>
-                <h2 className="text-lg font-bold text-gray-900">SURAT JALAN PENGIRIMAN</h2>
+                <h1 className="text-lg font-bold text-gray-900">SURAT JALAN PENGIRIMAN</h1>
                 <p className="text-xs text-gray-500">Dokumen Pengantar Bahan Baku</p>
               </div>
 
@@ -684,15 +697,16 @@ export default function HubPesananClient({
                 Tutup
               </button>
               <button
+                type="button"
                 onClick={() => window.print()}
-                className="flex-1 py-2 text-xs font-medium text-white bg-gray-800 hover:bg-gray-900 rounded-md"
+                className="flex-1 py-2 text-xs font-medium text-white bg-gray-800 hover:bg-gray-900 rounded-md cursor-pointer"
               >
                 Cetak Surat Jalan
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </ModalDialog>
     </div>
   );
 }

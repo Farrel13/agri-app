@@ -6,6 +6,7 @@ import { verifyProductAction, updateStoreProductAction, removeStoreProductAction
 import { addExpenseAction, deleteExpenseAction } from "@/app/actions/expense";
 import { compressImage } from "@/lib/compressImage";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import ModalDialog from "@/components/ModalDialog";
 
 export interface HubSalesItem {
   id: string;
@@ -877,14 +878,19 @@ export default function HubClient({
         </section>
       )}
 
-      {/* Modal Catat Biaya Operasional Toko Hub */}
-      {isAddingExpense && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg border border-gray-200 w-full max-w-md p-5 space-y-4">
+      {/* Modal Catat Biaya Operasional Toko Hub (Native <dialog>) */}
+      <ModalDialog
+        isOpen={isAddingExpense}
+        onClose={() => setIsAddingExpense(false)}
+        ariaLabel="Catat Biaya Operasional Toko"
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-4">
             <div className="flex justify-between items-center border-b border-gray-200 pb-3">
-              <h3 className="font-bold text-gray-900 text-sm">Catat Biaya Operasional Toko</h3>
+              <h1 className="font-bold text-gray-900 text-sm">Catat Biaya Operasional Toko</h1>
               <button
                 type="button"
+                aria-label="Tutup modal biaya operasional"
                 onClick={() => setIsAddingExpense(false)}
                 className="text-gray-400 hover:text-gray-600 text-sm cursor-pointer"
               >
@@ -978,9 +984,8 @@ export default function HubClient({
                 </button>
               </div>
             </form>
-          </div>
         </div>
-      )}
+      </ModalDialog>
 
       {/* Dialog Konfirmasi Hapus Biaya Operasional Hub */}
       <ConfirmDialog
@@ -999,19 +1004,25 @@ export default function HubClient({
         onCancel={() => setDeleteExpenseTarget(null)}
       />
 
-      {/* Modal Verifikasi & Beli Panen Petani */}
-      {verifyingProduct && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-lg p-5 space-y-4 max-h-[92vh] overflow-y-auto">
+      {/* Modal Verifikasi & Beli Panen Petani (Native <dialog>) */}
+      <ModalDialog
+        isOpen={!!verifyingProduct}
+        onClose={() => setVerifyingProduct(null)}
+        ariaLabel="Verifikasi dan Beli Panen"
+        maxWidthClass="max-w-lg"
+      >
+        {verifyingProduct && (
+          <div className="space-y-4">
             <div className="flex justify-between items-center border-b border-gray-200 pb-3">
               <div>
-                <h3 className="font-bold text-gray-900 text-base">Verifikasi &amp; Beli Panen</h3>
+                <h1 className="font-bold text-gray-900 text-base">Verifikasi &amp; Beli Panen</h1>
                 <p className="text-xs text-gray-500">
                   Petani: {verifyingProduct.user?.name || "Mitra Tani"}
                 </p>
               </div>
               <button
                 type="button"
+                aria-label="Tutup modal verifikasi panen"
                 onClick={() => setVerifyingProduct(null)}
                 className="text-gray-400 hover:text-gray-600 text-sm p-1 cursor-pointer"
               >
@@ -1150,8 +1161,8 @@ export default function HubClient({
               </div>
             </form>
           </div>
-        </div>
-      )}
+        )}
+      </ModalDialog>
 
       {/* Dialog Konfirmasi Turunkan Produk Etalase */}
       <ConfirmDialog
@@ -1168,13 +1179,20 @@ export default function HubClient({
         onCancel={() => setRemoveTarget(null)}
       />
 
-      {/* Modal Edit Produk Toko */}
-      {editingProduct && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-[1px] flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl shadow-xl p-5 max-w-md w-full border border-gray-200 space-y-4">
+      {/* Modal Edit Produk Toko (Native <dialog>) */}
+      <ModalDialog
+        isOpen={!!editingProduct}
+        onClose={() => setEditingProduct(null)}
+        ariaLabel="Edit Produk Toko"
+        maxWidthClass="max-w-md"
+      >
+        {editingProduct && (
+          <div className="space-y-4">
             <div className="flex justify-between items-center border-b border-gray-200 pb-3">
-              <h3 className="font-bold text-gray-900 text-sm">Edit: {editingProduct.name}</h3>
+              <h1 className="font-bold text-gray-900 text-sm">Edit: {editingProduct.name}</h1>
               <button
+                type="button"
+                aria-label="Tutup modal edit produk"
                 onClick={() => setEditingProduct(null)}
                 className="text-gray-400 hover:text-gray-600 text-sm cursor-pointer"
               >
@@ -1274,8 +1292,8 @@ export default function HubClient({
               </div>
             </form>
           </div>
-        </div>
-      )}
+        )}
+      </ModalDialog>
     </div>
   );
 }

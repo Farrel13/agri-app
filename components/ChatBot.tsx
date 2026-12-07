@@ -92,7 +92,35 @@ export default function ChatBot() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const chatDialogRef = useRef<HTMLDialogElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const dialog = chatDialogRef.current;
+    if (!dialog) return;
+    const hasPopover = typeof dialog.showPopover === "function";
+    if (isOpen) {
+      if (hasPopover) {
+        if (!dialog.matches(":popover-open")) {
+          try {
+            dialog.showPopover();
+          } catch {}
+        }
+      } else if (!dialog.open) {
+        dialog.show();
+      }
+    } else {
+      if (hasPopover) {
+        if (dialog.matches(":popover-open")) {
+          try {
+            dialog.hidePopover();
+          } catch {}
+        }
+      } else if (dialog.open) {
+        dialog.close();
+      }
+    }
+  }, [isOpen]);
 
   const userRole = (session?.user as { role?: string })?.role || "PETANI";
   const userName = session?.user?.name || "Pengguna";
@@ -285,9 +313,14 @@ export default function ChatBot() {
         )}
       </button>
 
-      {/* Chat Window */}
-      {isOpen && (
-        <div className="fixed bottom-24 right-6 z-50 w-96 max-w-[calc(100vw-2rem)] h-[560px] max-h-[calc(100vh-7rem)] bg-white rounded-2xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
+      {/* Chat Window (Non-Modal Top-Layer <dialog popover="manual">) */}
+      <dialog
+        ref={chatDialogRef}
+        popover="manual"
+        aria-label="Agri-AI Assistant"
+        className="chatbot-popover fixed inset-auto bottom-24 right-6 m-0 p-0 w-96 max-w-[calc(100vw-2rem)] h-[560px] max-h-[calc(100vh-7rem)] bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden"
+      >
+        <div className="w-full h-full flex flex-col">
           {/* Header */}
           <div className="bg-[#143628] px-4 py-3 flex items-center justify-between flex-shrink-0">
             <div className="flex items-center gap-2">
@@ -301,13 +334,19 @@ export default function ChatBot() {
             </div>
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={clearChat}
-                className="text-white/80 hover:text-white text-xs px-2 py-1 rounded hover:bg-white/10 transition-colors"
+                className="text-white/80 hover:text-white text-xs px-2 py-1 rounded hover:bg-white/10 transition-colors cursor-pointer"
                 title="Reset percakapan"
               >
                 Reset
               </button>
-              <button onClick={handleClose} className="text-white/80 hover:text-white transition-colors">
+              <button
+                type="button"
+                aria-label="Tutup Agri-AI"
+                onClick={handleClose}
+                className="text-white/80 hover:text-white transition-colors cursor-pointer"
+              >
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -374,12 +413,12 @@ export default function ChatBot() {
               rows={1}
               maxLength={1000}
               disabled={isLoading}
-              className="flex-1 resize-none rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#143628] disabled:opacity-50 max-h-24 min-h-[38px] overflow-auto"
+              className="auto-grow-textarea flex-1 resize-none rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#143628] disabled:opacity-50 max-h-28 min-h-[38px] overflow-auto"
             />
             <button
               type="submit"
               disabled={!inputValue.trim() || isLoading}
-              className="w-9 h-9 bg-[#143628] hover:bg-[#0e271d] disabled:bg-gray-300 text-white rounded-xl flex items-center justify-center transition-colors flex-shrink-0"
+              className="w-9 h-9 bg-[#143628] hover:bg-[#0e271d] disabled:bg-gray-300 text-white rounded-xl flex items-center justify-center transition-colors flex-shrink-0 cursor-pointer"
             >
               {isLoading ? (
                 <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -394,7 +433,7 @@ export default function ChatBot() {
             </button>
           </form>
         </div>
-      )}
+      </dialog>
     </>
   );
 }

@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { placeOrderAction, addRestaurantAddressAction } from "./actions";
 import RestoranKeuanganView from "./RestoranKeuanganView";
+import ModalDialog from "@/components/ModalDialog";
 import type { RestoranFinancialPayload } from "@/lib/restoran-data";
 
 interface Address {
@@ -879,16 +880,22 @@ export default function RestoranClient({
         </div>
       )}
 
-      {/* Modal Tambah Alamat Baru */}
-      {showAddressModal && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-end sm:items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md p-5 shadow-xl space-y-4">
+      {/* Modal Tambah Alamat Baru (Native <dialog>) */}
+      <ModalDialog
+        isOpen={showAddressModal}
+        onClose={() => setShowAddressModal(false)}
+        ariaLabel="Tambah Alamat Dapur atau Cabang"
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-4">
             {/* Header Modal */}
             <div className="flex justify-between items-center border-b border-gray-100 pb-3">
-              <h3 className="font-bold text-gray-900 text-sm">Tambah Alamat Dapur / Cabang</h3>
+              <h1 className="font-bold text-gray-900 text-sm">Tambah Alamat Dapur / Cabang</h1>
               <button
+                type="button"
+                aria-label="Tutup modal alamat"
                 onClick={() => setShowAddressModal(false)}
-                className="text-gray-400 hover:text-gray-600 text-lg font-medium"
+                className="text-gray-400 hover:text-gray-600 text-lg font-medium cursor-pointer"
               >
                 ✕
               </button>
@@ -985,9 +992,8 @@ export default function RestoranClient({
                 </button>
               </div>
             </form>
-          </div>
         </div>
-      )}
+      </ModalDialog>
     </div>
   );
 }

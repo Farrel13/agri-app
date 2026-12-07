@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  color-scheme: light;
   --background: #f8fafc;
   --foreground: #0f172a;
   --brand-primary: #143628;
@@ -11,6 +12,10 @@
   --loss-text: #be123c;
   --loss-bg: #fff1f2;
   --loss-border: #fda4af;
+}
+
+html {
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -26,6 +31,25 @@ body {
   }
 }
 
+/* ============================================================
+   1. CROSS-DOCUMENT & SAME-DOCUMENT VIEW TRANSITIONS
+   ============================================================ */
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* ============================================================
+   2. NATIVE TOP-LAYER ANIMATIONS (<dialog> & [popover])
+   Menggunakan @starting-style + transition-behavior: allow-discrete + overlay
+   ============================================================ */
 dialog:modal {
   overscroll-behavior: contain;
 }
@@ -35,6 +59,97 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
+dialog,
+[popover] {
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.22s;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog:not(.mobile-nav-drawer):not(.chatbot-popover),
+  [popover]:not(.chatbot-popover) {
+    transform: scale(0.96) translateY(6px);
+  }
+
+  .mobile-nav-drawer {
+    transform: translateX(-100%);
+  }
+
+  .chatbot-popover {
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+dialog[open],
+[popover]:popover-open {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open]:not(.mobile-nav-drawer):not(.chatbot-popover),
+  [popover]:popover-open:not(.chatbot-popover) {
+    transform: scale(1) translateY(0);
+
+    @starting-style {
+      transform: scale(0.96) translateY(6px);
+    }
+  }
+
+  .mobile-nav-drawer[open] {
+    transform: translateX(0);
+
+    @starting-style {
+      transform: translateX(-100%);
+    }
+  }
+
+  .chatbot-popover:popover-open,
+  .chatbot-popover[open] {
+    transform: translateY(0) scale(1);
+
+    @starting-style {
+      transform: translateY(14px) scale(0.97);
+    }
+  }
+}
+
+dialog::backdrop,
+[popover]::backdrop {
+  background-color: rgb(0 0 0 / 0);
+  transition-property: background-color, display, overlay;
+  transition-duration: 0.22s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+dialog[open]::backdrop,
+[popover]:popover-open::backdrop {
+  background-color: rgb(0 0 0 / 0.45);
+
+  @starting-style {
+    background-color: rgb(0 0 0 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog,
+  [popover],
+  dialog::backdrop,
+  [popover]::backdrop {
+    transition-duration: 0.08s;
+  }
+}
+
+/* ============================================================
+   3. CSS ANCHOR POSITIONING (Notification Popover)
+   ============================================================ */
 .notif-trigger {
   anchor-name: --notif-bell-anchor;
 }
@@ -55,4 +170,102 @@ dialog::backdrop {
     right: 1rem;
     margin: 0;
   }
+}
+
+/* ============================================================
+   4. SCROLL-DRIVEN REVEAL ANIMATIONS (Compositor-Only, 0 JS)
+   ============================================================ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes mwg-scroll-reveal {
+      from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .scroll-reveal {
+      animation: mwg-scroll-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+/* ============================================================
+   5. SCROLLABILITY AFFORDANCE HINTS (Horizontal Tables & Tabs)
+   ============================================================ */
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@supports ((animation-timeline: scroll(self inline)) and (animation-range: 0px 1px)) {
+  @keyframes mwg-reveal-fade-start {
+    to {
+      --fade-start: var(--fade-size);
+    }
+  }
+
+  @keyframes mwg-hide-fade-end {
+    from {
+      --fade-end: var(--fade-size);
+    }
+  }
+
+  .scroll-fade-x {
+    --fade-size: 2rem;
+    scroll-padding-inline: var(--fade-size);
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to right, black, transparent) 0 0 / var(--fade-start) 100% no-repeat no-clip,
+      linear-gradient(to right, transparent, black) 100% 0 / var(--fade-end) 100% no-repeat no-clip;
+    animation: mwg-reveal-fade-start linear both, mwg-hide-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+  }
+}
+
+/* ============================================================
+   6. MODERN FORM CONTROLS (field-sizing & :user-invalid)
+   ============================================================ */
+textarea,
+.auto-grow-textarea {
+  field-sizing: content;
+  height: auto;
+  min-block-size: 2.5lh;
+  max-block-size: 10lh;
+}
+
+.auto-grow-textarea {
+  min-block-size: 1.5lh;
+  max-block-size: 6lh;
+}
+
+:is(input, select, textarea):user-invalid {
+  border-color: #dc2626;
+  background-color: #fef2f2;
+}
+
+:is(input[required], textarea[required]):user-valid {
+  border-color: #15803d;
+}
+
+/* ============================================================
+   7. RENDERING PERFORMANCE (content-visibility: auto)
+   ============================================================ */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
 }

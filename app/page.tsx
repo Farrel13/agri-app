@@ -110,7 +110,7 @@ export default async function HomePage() {
 
         {/* Cara Kerja Ekosistem */}
         <section id="cara-kerja" className="px-4 py-16 max-w-5xl mx-auto">
-          <div className="text-center max-w-xl mx-auto mb-10">
+          <div className="scroll-reveal text-center max-w-xl mx-auto mb-10">
             <span className="text-xs font-bold uppercase tracking-wider text-[#143628]">
               Alur Terpadu
             </span>
@@ -123,7 +123,7 @@ export default async function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <div className="bg-white border border-gray-200 rounded-2xl p-6 space-y-3 shadow-2xs">
+            <div className="scroll-reveal bg-white border border-gray-200 rounded-2xl p-6 space-y-3 shadow-2xs hover:shadow-md transition-shadow">
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#143628] text-white text-xs font-bold">
                 01
               </span>
@@ -133,7 +133,7 @@ export default async function HomePage() {
               </p>
             </div>
 
-            <div className="bg-white border border-gray-200 rounded-2xl p-6 space-y-3 shadow-2xs">
+            <div className="scroll-reveal bg-white border border-gray-200 rounded-2xl p-6 space-y-3 shadow-2xs hover:shadow-md transition-shadow">
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#143628] text-white text-xs font-bold">
                 02
               </span>
@@ -143,7 +143,7 @@ export default async function HomePage() {
               </p>
             </div>
 
-            <div className="bg-white border border-gray-200 rounded-2xl p-6 space-y-3 shadow-2xs">
+            <div className="scroll-reveal bg-white border border-gray-200 rounded-2xl p-6 space-y-3 shadow-2xs hover:shadow-md transition-shadow">
               <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#143628] text-white text-xs font-bold">
                 03
               </span>
@@ -154,7 +154,7 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="mt-10 text-center">
+          <div className="scroll-reveal mt-10 text-center">
             <Link
               href="/register"
               className="inline-block px-6 py-2.5 bg-[#143628] hover:bg-[#0e271d] text-white text-sm font-semibold rounded-xl transition"

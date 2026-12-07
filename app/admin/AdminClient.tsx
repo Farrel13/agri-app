@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useTransition, useRef, useId, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import {
   changeUserRoleAction,
   deleteUserAction,
@@ -17,8 +18,10 @@ import {
 } from "./actions";
 import { Role, LogSeverity } from "@prisma/client";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import ModalDialog from "@/components/ModalDialog";
 import { getOrderStatusInfo, getRoleLabel } from "@/lib/formatters";
 import { isLoopbackIp, isValidIpAddress, normalizeIpAddress } from "@/lib/waf-ip";
+import { runViewTransition } from "@/lib/view-transition";
 
 interface UserItem {
   id: string;
@@ -149,7 +152,9 @@ export default function AdminClient({
   initialBenchmarkPrices = [],
   initialBlockedIps = [],
 }: AdminClientProps) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<"USERS" | "ORDERS" | "BENCHMARK" | "WAF" | "SERVER">("USERS");
+  const benchmarkModalTitleId = useId();
   const [userList, setUserList] = useState<UserItem[]>(users);
   const [searchUser, setSearchUser] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("ALL");
@@ -199,6 +204,19 @@ export default function AdminClient({
     () => new Set(blockedIps.map((item) => normalizeIpAddress(item.ipAddress))),
     [blockedIps]
   );
+
+  // Sinkronkan daftar harga acuan & IP terblokir ketika Server Component di-refresh (pola React 19 tanpa setState-in-effect)
+  const [prevInitialBenchmarks, setPrevInitialBenchmarks] = useState(initialBenchmarkPrices);
+  if (initialBenchmarkPrices !== prevInitialBenchmarks) {
+    setPrevInitialBenchmarks(initialBenchmarkPrices);
+    setBenchmarkList(initialBenchmarkPrices);
+  }
+
+  const [prevInitialBlockedIps, setPrevInitialBlockedIps] = useState(initialBlockedIps);
+  if (initialBlockedIps !== prevInitialBlockedIps) {
+    setPrevInitialBlockedIps(initialBlockedIps);
+    setBlockedIps(initialBlockedIps);
+  }
 
   // Buka/tutup native <dialog> untuk Inspeksi Rincian Payload Log
   useEffect(() => {
@@ -588,7 +606,7 @@ export default function AdminClient({
         setMsg({ text: res.message, success: true });
         setIsAddingBenchmark(false);
         resetBenchmarkForm();
-        window.location.reload();
+        router.refresh();
       } else {
         setMsg({ text: res.message, success: false });
       }
@@ -625,7 +643,7 @@ export default function AdminClient({
       if (res.success) {
         setMsg({ text: res.message, success: true });
         setConfirmAction(null);
-        window.location.reload();
+        router.refresh();
       } else {
         setMsg({ text: res.message, success: false });
       }
@@ -716,9 +734,9 @@ export default function AdminClient({
       </div>
 
       {/* Navigasi Tab */}
-      <div className="flex gap-2 border-b border-gray-200 overflow-x-auto">
+      <div className="scroll-fade-x flex gap-2 border-b border-gray-200 overflow-x-auto">
         <button
-          onClick={() => setActiveTab("USERS")}
+          onClick={() => runViewTransition(() => setActiveTab("USERS"))}
           className={`py-2.5 px-4 font-medium text-xs border-b-2 transition whitespace-nowrap cursor-pointer ${
             activeTab === "USERS"
               ? "border-[#143628] text-[#143628] font-bold"
@@ -728,7 +746,7 @@ export default function AdminClient({
           Manajemen Pengguna ({userList.length})
         </button>
         <button
-          onClick={() => setActiveTab("ORDERS")}
+          onClick={() => runViewTransition(() => setActiveTab("ORDERS"))}
           className={`py-2.5 px-4 font-medium text-xs border-b-2 transition whitespace-nowrap cursor-pointer ${
             activeTab === "ORDERS"
               ? "border-[#143628] text-[#143628] font-bold"
@@ -738,7 +756,7 @@ export default function AdminClient({
           Pengawasan Transaksi ({orders.length})
         </button>
         <button
-          onClick={() => setActiveTab("BENCHMARK")}
+          onClick={() => runViewTransition(() => setActiveTab("BENCHMARK"))}
           className={`py-2.5 px-4 font-medium text-xs border-b-2 transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
             activeTab === "BENCHMARK"
               ? "border-[#143628] text-[#143628] font-bold"
@@ -752,7 +770,7 @@ export default function AdminClient({
         </button>
         <button
           onClick={() => {
-            setActiveTab("WAF");
+            runViewTransition(() => setActiveTab("WAF"));
             fetchWafLogs();
           }}
           className={`py-2.5 px-4 font-medium text-xs border-b-2 transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
@@ -768,7 +786,7 @@ export default function AdminClient({
         </button>
         <button
           onClick={() => {
-            setActiveTab("SERVER");
+            runViewTransition(() => setActiveTab("SERVER"));
             fetchServerLogsAndMetrics();
           }}
           className={`py-2.5 px-4 font-medium text-xs border-b-2 transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
@@ -813,7 +831,7 @@ export default function AdminClient({
             </select>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="scroll-fade-x cv-auto overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="text-gray-500 border-b border-gray-200 text-xs font-semibold">
                 <tr>
@@ -899,7 +917,7 @@ export default function AdminClient({
             </select>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="scroll-fade-x cv-auto overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="text-gray-500 border-b border-gray-200 text-xs font-semibold">
                 <tr>
@@ -961,9 +979,9 @@ export default function AdminClient({
                   Acuan Resmi
                 </span>
               </h2>
-              <p className="text-xs text-gray-500 mt-1 max-w-2xl leading-relaxed">
+              {/* <p className="text-xs text-gray-500 mt-1 max-w-2xl leading-relaxed">
                 Data harga resmi dari Badan Pusat Statistik (BPS), Badan Pangan Nasional (Bapanas), dan Kemendag. Digunakan sebagai batas referensi jual-beli adil dari Petani ke Toko Hub, dan perlindungan harga wajar bagi Restoran / Warung makan agar tidak ada manipulasi harga.
-              </p>
+              </p> */}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -1071,7 +1089,7 @@ export default function AdminClient({
                 </button>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="scroll-fade-x cv-auto overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-gray-50/80 border-b border-gray-200 text-gray-700">
                     <tr>
@@ -1181,7 +1199,7 @@ export default function AdminClient({
               <span className="text-[11px] text-gray-400">24 jam terakhir: {metrics.stats.recentWafThreats24h} event</span>
             </div>
             <div className="bg-white p-3.5 rounded-md border border-gray-200 border-l-4 border-l-rose-600">
-              <span className="text-xs font-medium text-gray-500 block">IP Diblokir (Blacklist WAF)</span>
+              <span className="text-xs font-medium text-gray-500 block">IP Diblokir</span>
               <p className="text-xl font-bold text-rose-700 mt-1">{blockedIps.length} IP</p>
               <span className="text-[11px] text-gray-400">
                 Pre-check aktif di tahap awal Edge WAF
@@ -1193,7 +1211,7 @@ export default function AdminClient({
                 <span className="w-2.5 h-2.5 rounded-full bg-[#84cc16] animate-pulse"></span>
                 <span className="text-xs font-bold text-[#143628]">PRE-CHECK + AUTO-BAN AKTIF</span>
               </div>
-              <span className="text-[11px] text-gray-400">Header IP Vercel: x-real-ip / x-forwarded-for[0]</span>
+              <span className="text-[11px] text-gray-400">Header IP Vercel: x-real-ip</span>
             </div>
             <div className="bg-white p-3.5 rounded-md border border-gray-200">
               <span className="text-xs font-medium text-gray-500 block">Aturan Auto-Ban Kritis</span>
@@ -1269,7 +1287,7 @@ export default function AdminClient({
             </form>
 
             {/* Tabel IP Terblokir */}
-            <div className="overflow-x-auto">
+            <div className="scroll-fade-x cv-auto overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="text-gray-500 border-b border-gray-200 font-medium">
                   <tr>
@@ -1472,7 +1490,7 @@ export default function AdminClient({
             </div>
 
             {/* Tabel Log WAF */}
-            <div className="overflow-x-auto">
+            <div className="scroll-fade-x cv-auto overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="text-gray-500 border-b border-gray-200 font-medium">
                   <tr>
@@ -1668,7 +1686,7 @@ export default function AdminClient({
             </div>
 
             {/* Tabel Log Server & Audit */}
-            <div className="overflow-x-auto pt-2">
+            <div className="scroll-fade-x cv-auto overflow-x-auto pt-2">
               <table className="w-full text-left text-xs">
                 <thead className="text-gray-500 border-b border-gray-200 font-medium">
                   <tr>
@@ -1936,21 +1954,29 @@ export default function AdminClient({
         onCancel={() => setDeleteTarget(null)}
       />
 
-      {/* Modal Tambah / Edit Harga Acuan Pemerintah */}
-      {isAddingBenchmark && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl border border-gray-200 w-full max-w-lg p-5 space-y-4 shadow-xl animate-in fade-in duration-150">
+      {/* Modal Tambah / Edit Harga Acuan Pemerintah (Native <dialog>) */}
+      <ModalDialog
+        isOpen={isAddingBenchmark}
+        onClose={() => {
+          setIsAddingBenchmark(false);
+          resetBenchmarkForm();
+        }}
+        titleId={benchmarkModalTitleId}
+        maxWidthClass="max-w-lg"
+      >
+        <div className="space-y-4">
             <div className="flex justify-between items-center border-b border-gray-100 pb-3">
               <div>
-                <h3 className="font-bold text-gray-900 text-sm">
+                <h1 id={benchmarkModalTitleId} className="font-bold text-gray-900 text-sm">
                   {editingBenchmark ? "Edit Harga Acuan Pemerintah" : "Tambah Harga Acuan Pemerintah"}
-                </h3>
+                </h1>
                 <p className="text-[11px] text-gray-400 mt-0.5">
                   Input data acuan resmi BPS / Bapanas / Kemendag sebagai batas harga wajar
                 </p>
               </div>
               <button
                 type="button"
+                aria-label="Tutup modal harga acuan"
                 onClick={() => {
                   setIsAddingBenchmark(false);
                   resetBenchmarkForm();
@@ -2118,9 +2144,8 @@ export default function AdminClient({
                 </button>
               </div>
             </form>
-          </div>
         </div>
-      )}
+      </ModalDialog>
 
       {/* Dialog Konfirmasi Hapus Harga Acuan */}
       <ConfirmDialog
