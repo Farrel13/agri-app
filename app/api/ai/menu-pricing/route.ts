@@ -1,9 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { GoogleGenerativeAI } from "@google/generative-ai";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
 import { sanitizePlainText } from "@/lib/security-validators";
+import {
+  createGeminiClient,
+  DEFAULT_GEMINI_TIMEOUT_MS,
+  getGeminiApiKey,
+  getGeminiModelCandidates,
+  isGeminiApiKeyConfigured,
+} from "@/lib/gemini-client";
 import {
   buildFallbackPricingOptions,
   buildMenuPricingPrompt,
@@ -68,22 +74,13 @@ export async function POST(req: NextRequest) {
       hppPerUnit,
     };
 
-    const apiKey = process.env.GOOGLE_AI_API_KEY?.trim();
-    if (!apiKey || apiKey.length < 10) {
+    const apiKey = getGeminiApiKey();
+    if (!isGeminiApiKeyConfigured(apiKey)) {
       return NextResponse.json(buildFallbackPricingOptions(normalizedReq));
     }
 
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const modelCandidates = Array.from(
-      new Set(
-        [
-          process.env.GEMINI_MODEL?.trim(),
-          "gemini-2.5-flash",
-          "gemini-1.5-flash",
-        ].filter(Boolean) as string[]
-      )
-    );
-
+    const genAI = createGeminiClient(apiKey);
+    const modelCandidates = getGeminiModelCandidates();
     const prompt = buildMenuPricingPrompt(normalizedReq);
 
     for (const modelName of modelCandidates) {
@@ -97,7 +94,7 @@ export async function POST(req: NextRequest) {
               maxOutputTokens: 700,
             },
           },
-          { timeout: 10_000 }
+          { timeout: DEFAULT_GEMINI_TIMEOUT_MS }
         );
         const result = await model.generateContent(prompt);
         const text = result.response.text();

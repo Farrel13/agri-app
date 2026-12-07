@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { prisma } from "@/lib/prisma";
+import { getVerifiedAdminSession } from "@/lib/auth-guard";
 import { logWafEvent } from "@/lib/system-logger";
 import { blockIpAddress, unblockIpAddress } from "@/lib/waf-blacklist";
 import {
@@ -12,23 +11,7 @@ import {
 } from "@/lib/waf-ip";
 import { sanitizePlainText } from "@/lib/security-validators";
 
-async function requireAdmin() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id || session.user.role !== "ADMIN") {
-    return null;
-  }
-
-  // Verifikasi ulang role langsung ke DB agar pencabutan role Admin berlaku instan
-  const dbUser = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { id: true, role: true },
-  });
-  if (!dbUser || dbUser.role !== "ADMIN") {
-    return null;
-  }
-
-  return session;
-}
+const requireAdmin = getVerifiedAdminSession;
 
 /**
  * GET /api/waf/block-ip

@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { revalidatePath } from "next/cache";
-import { validateImageBuffer } from "@/lib/file-validator";
+import { parseUploadedImageDataUri } from "@/lib/file-validator";
 import { checkServerActionRateLimit } from "@/lib/rate-limit";
 import { Prisma } from "@prisma/client";
 
@@ -106,36 +106,20 @@ export async function addProductAction(formData: FormData) {
   }
   const file = formData.get("image") as File | null;
 
-  let imageUrl: string | null = null;
-
-  if (file && file.size > 0 && typeof file.arrayBuffer === "function") {
-    try {
-      const bytes = await file.arrayBuffer();
-      const buffer = Buffer.from(bytes);
-
-      // Batasi 1.5MB untuk mencegah pembengkakan database (database bloat)
-      const validation = validateImageBuffer(buffer, 1.5 * 1024 * 1024);
-      if (!validation.isValid) {
-        return {
-          success: false,
-          message: validation.error || "Berkas gambar ditolak oleh sistem keamanan.",
-        };
-      }
-
-      const mimeType =
-        validation.detectedType === "png"
-          ? "image/png"
-          : validation.detectedType === "webp"
-          ? "image/webp"
-          : "image/jpeg";
-      imageUrl = `data:${mimeType};base64,${buffer.toString("base64")}`;
-    } catch (err) {
-      console.error("Gagal memproses unggahan gambar:", err);
-      return { success: false, message: "Gagal memproses unggahan gambar." };
-    }
+  const uploadedImage = await parseUploadedImageDataUri(file, 1.5 * 1024 * 1024);
+  if (!uploadedImage.ok) {
+    return { success: false, message: uploadedImage.error };
   }
 
-  return tambahPanen({ name, stock, unit, priceFarmer, costFarmer, costDetails, imageUrl });
+  return tambahPanen({
+    name,
+    stock,
+    unit,
+    priceFarmer,
+    costFarmer,
+    costDetails,
+    imageUrl: uploadedImage.dataUri,
+  });
 }
 
 // 3. Edit Panen oleh Petani
@@ -195,24 +179,11 @@ export async function updateProductFarmerAction(formData: FormData) {
       }
     }
 
-    let newImageUrl: string | undefined = undefined;
-
-    if (file && file.size > 0 && typeof file.arrayBuffer === "function") {
-      const bytes = await file.arrayBuffer();
-      const buffer = Buffer.from(bytes);
-      const validation = validateImageBuffer(buffer, 1.5 * 1024 * 1024);
-      if (!validation.isValid) {
-        return { success: false, message: validation.error || "Gambar ditolak." };
-      }
-
-      const mimeType =
-        validation.detectedType === "png"
-          ? "image/png"
-          : validation.detectedType === "webp"
-          ? "image/webp"
-          : "image/jpeg";
-      newImageUrl = `data:${mimeType};base64,${buffer.toString("base64")}`;
+    const uploadedImage = await parseUploadedImageDataUri(file, 1.5 * 1024 * 1024);
+    if (!uploadedImage.ok) {
+      return { success: false, message: uploadedImage.error };
     }
+    const newImageUrl = uploadedImage.dataUri ?? undefined;
 
     await prisma.product.update({
       where: { id: productId },

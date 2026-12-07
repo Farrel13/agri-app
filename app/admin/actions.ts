@@ -1,10 +1,9 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { revalidatePath } from "next/cache";
 import { Role, LogType, LogSeverity, Prisma } from "@prisma/client";
+import { getVerifiedAdminSession } from "@/lib/auth-guard";
 import {
   logServerEvent,
   logWafEvent,
@@ -14,20 +13,10 @@ import { cleanupExpiredImages } from "@/lib/cleanup";
 import { STANDARD_BENCHMARKS } from "@/lib/benchmark-presets";
 
 async function verifyAdminSession() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id || session.user.role !== "ADMIN") {
+  const session = await getVerifiedAdminSession();
+  if (!session) {
     throw new Error("Akses ditolak: Hanya Administrator yang diizinkan.");
   }
-
-  // Verifikasi ulang role langsung ke DB agar pencabutan role/penghapusan akun berlaku instan (tidak menunggu JWT expire)
-  const dbUser = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { id: true, role: true },
-  });
-  if (!dbUser || dbUser.role !== "ADMIN") {
-    throw new Error("Akses ditolak: Hak akses Administrator sudah tidak berlaku.");
-  }
-
   return session;
 }
 

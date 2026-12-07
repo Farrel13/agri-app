@@ -1,84 +1,83 @@
 import { getToken } from "next-auth/jwt";
 import { NextResponse } from "next/server";
 import type { NextFetchEvent, NextRequest } from "next/server";
-import { Redis } from "@upstash/redis";
+import { upstashRedis as edgeRedis } from "@/lib/redis";
 import {
   getRoleHomePath,
-  safeDecodeRecursive,
+  isAllowedRequestOrigin,
   sanitizeCallbackUrl,
 } from "@/lib/security-validators";
 import { extractClientIp, isLoopbackIp } from "@/lib/waf-ip";
+import {
+  applyNoCacheHeaders,
+  applySecurityHeaders,
+  buildContentSecurityPolicy,
+  createCorsPreflightResponse,
+} from "@/lib/middleware-headers";
+import { inspectRequestForWafThreats } from "@/lib/middleware-waf";
 
-// Helper untuk menyusun CSP Header ketat berbasis nonce per-request (Bebas wildcard & unsafe-inline untuk OWASP ZAP)
-const getCspValue = (nonce: string, isHttps: boolean, isDev: boolean) => {
-  const scriptSrc = isDev
-    ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'unsafe-eval'`
-    : `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`;
-  const styleSrc = isDev
-    ? `style-src 'self' 'unsafe-inline'`
-    : `style-src 'self' 'nonce-${nonce}'`;
-  const upgradeDirective = isHttps ? " upgrade-insecure-requests;" : "";
-  return `default-src 'self'; ${scriptSrc}; ${styleSrc}; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; child-src 'self'; media-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';${upgradeDirective}`;
-};
-
-// Helper terpusat untuk menginjeksi seluruh security headers pada setiap respons (termasuk error, redirect, dan API)
-const applySecurityHeaders = (
-  res: NextResponse,
-  nonce: string,
-  isHttps: boolean,
-  isDev: boolean
-) => {
-  res.headers.set("X-DNS-Prefetch-Control", "on");
-  if (isHttps) {
-    res.headers.set(
-      "Strict-Transport-Security",
-      "max-age=63072000; includeSubDomains; preload"
-    );
-  }
-  res.headers.set("X-Frame-Options", "DENY");
-  res.headers.set("X-Content-Type-Options", "nosniff");
-  res.headers.set("Referrer-Policy", "origin-when-cross-origin");
-  res.headers.set(
-    "Permissions-Policy",
-    "camera=(), microphone=(), geolocation=()"
-  );
-  res.headers.set("Cross-Origin-Opener-Policy", "same-origin");
-  res.headers.set("Cross-Origin-Resource-Policy", "same-origin");
-  res.headers.set("Content-Security-Policy", getCspValue(nonce, isHttps, isDev));
-  return res;
-};
-
-// Store in-memory khusus Edge untuk Rate Limiting Brute Force Login
 interface EdgeRateLimitRecord {
   count: number;
   resetTime: number;
 }
-const loginRateLimitMap = new Map<string, EdgeRateLimitRecord>();
 
-// Edge Redis Client (Opsional: jika UPSTASH_REDIS_REST_URL / KV_REST_API_URL tersedia di Vercel)
-const edgeRedisUrl =
-  process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-const edgeRedisToken =
-  process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-const edgeRedis =
-  edgeRedisUrl && edgeRedisToken
-    ? new Redis({ url: edgeRedisUrl, token: edgeRedisToken })
-    : null;
-
-// Cache singkat di Edge untuk hasil Pre-check daftar hitam IP (dengan batas ukuran untuk mencegah memory leak)
 interface EdgeBlacklistCacheEntry {
   blocked: boolean;
   reason?: string;
   expiresAtMs: number;
 }
+
 const MAX_EDGE_MAP_SIZE = 5000;
+const BLACKLIST_CACHE_ALLOW_TTL_MS = 5 * 1000;
+const BLACKLIST_CACHE_BLOCK_TTL_MS = 15 * 1000;
+const BLOCKED_LOG_THROTTLE_MS = 60 * 1000;
+
+const loginRateLimitMap = new Map<string, EdgeRateLimitRecord>();
 const edgeBlacklistCache = new Map<string, EdgeBlacklistCacheEntry>();
 const blockedLogThrottleMap = new Map<string, number>();
 
-const BLACKLIST_CACHE_BLOCK_TTL_MS = 15 * 1000; // 15 detik untuk IP terblokir
-const BLOCKED_LOG_THROTTLE_MS = 60 * 1000; // Maks 1 log per IP per menit saat IP terblokir mencoba akses lagi
+const ROLE_ROUTE_RULES: Array<{
+  prefix: string;
+  requiredRole: string;
+  alertSeverity: "WARN" | "ALERT";
+  buildMessage: (username: string | undefined, role: string | undefined, pathname: string) => string;
+}> = [
+  {
+    prefix: "/petani",
+    requiredRole: "PETANI",
+    alertSeverity: "WARN",
+    buildMessage: (username, role, pathname) =>
+      `User '${username}' (role '${role}') mencoba mengakses rute Petani '${pathname}'.`,
+  },
+  {
+    prefix: "/hub",
+    requiredRole: "HUB",
+    alertSeverity: "WARN",
+    buildMessage: (username, role, pathname) =>
+      `User '${username}' (role '${role}') mencoba mengakses rute Hub '${pathname}'.`,
+  },
+  {
+    prefix: "/restoran",
+    requiredRole: "RESTAURANT",
+    alertSeverity: "WARN",
+    buildMessage: (username, role, pathname) =>
+      `User '${username}' (role '${role}') mencoba mengakses rute Restoran '${pathname}'.`,
+  },
+  {
+    prefix: "/admin",
+    requiredRole: "ADMIN",
+    alertSeverity: "ALERT",
+    buildMessage: (username, role) =>
+      `User '${username}' dengan role '${role}' mencoba membobol modul Administrator. Akses ditolak.`,
+  },
+];
 
-function setBoundedMap<K, V>(map: Map<K, V>, key: K, value: V, maxSize = MAX_EDGE_MAP_SIZE) {
+function setBoundedMap<K, V>(
+  map: Map<K, V>,
+  key: K,
+  value: V,
+  maxSize = MAX_EDGE_MAP_SIZE
+) {
   if (map.size >= maxSize && !map.has(key)) {
     const oldestKey = map.keys().next().value;
     if (oldestKey !== undefined) {
@@ -88,16 +87,20 @@ function setBoundedMap<K, V>(map: Map<K, V>, key: K, value: V, maxSize = MAX_EDG
   map.set(key, value);
 }
 
+function matchRoutePrefix(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
 function checkLoginEdgeRateLimit(
-  ip: string,
-  maxAttempts = 3,
+  clientIp: string,
+  maxAttempts = 15,
   windowMs = 60 * 1000
 ): { allowed: boolean; remaining: number } {
   const now = Date.now();
-  const record = loginRateLimitMap.get(ip);
+  const record = loginRateLimitMap.get(clientIp);
 
   if (!record || now > record.resetTime) {
-    setBoundedMap(loginRateLimitMap, ip, {
+    setBoundedMap(loginRateLimitMap, clientIp, {
       count: 1,
       resetTime: now + windowMs,
     });
@@ -112,147 +115,174 @@ function checkLoginEdgeRateLimit(
   return { allowed: true, remaining: maxAttempts - record.count };
 }
 
+async function signWafLogPayload(
+  ts: string,
+  action: string,
+  pathname: string,
+  clientIp: string,
+  severity: string
+): Promise<string> {
+  const secret = process.env.NEXTAUTH_SECRET || "";
+  if (!secret) return "";
+
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signatureBuffer = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    encoder.encode(`${ts}:${action}:${pathname}:${clientIp}:${severity}`)
+  );
+  return Array.from(new Uint8Array(signatureBuffer))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function checkEdgeIpBlacklist(
+  clientIp: string,
+  now: number
+): Promise<{ blocked: boolean; reason?: string }> {
+  const cached = edgeBlacklistCache.get(clientIp);
+  if (cached && cached.expiresAtMs > now) {
+    return { blocked: cached.blocked, reason: cached.reason };
+  }
+
+  if (!edgeRedis) {
+    return { blocked: false };
+  }
+
+  try {
+    const redisEntry = await edgeRedis.get<{
+      reason?: string;
+      expiresAt?: string | null;
+    }>(`waf:blocked_ip:${clientIp}`);
+
+    const isActivelyBlocked = Boolean(
+      redisEntry &&
+        (!redisEntry.expiresAt || new Date(redisEntry.expiresAt).getTime() > now)
+    );
+
+    const reason = isActivelyBlocked
+      ? redisEntry?.reason || "Alamat IP terdaftar dalam daftar hitam WAF."
+      : undefined;
+
+    setBoundedMap(edgeBlacklistCache, clientIp, {
+      blocked: isActivelyBlocked,
+      reason,
+      expiresAtMs:
+        now + (isActivelyBlocked ? BLACKLIST_CACHE_BLOCK_TTL_MS : BLACKLIST_CACHE_ALLOW_TTL_MS),
+    });
+
+    return { blocked: isActivelyBlocked, reason };
+  } catch {
+    return { blocked: false };
+  }
+}
+
+async function readSessionToken(req: NextRequest) {
+  if (req.cookies.has("__Secure-next-auth.session-token")) {
+    return getToken({
+      req,
+      secret: process.env.NEXTAUTH_SECRET,
+      secureCookie: true,
+    });
+  }
+  if (req.cookies.has("next-auth.session-token")) {
+    return getToken({
+      req,
+      secret: process.env.NEXTAUTH_SECRET,
+      secureCookie: false,
+    });
+  }
+  return null;
+}
+
 export async function middleware(req: NextRequest, event: NextFetchEvent) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
-  const url = req.nextUrl.pathname;
+  const pathname = req.nextUrl.pathname;
   const isDev = process.env.NODE_ENV !== "production";
   const isHttps =
     req.nextUrl.protocol === "https:" ||
     req.headers.get("x-forwarded-proto") === "https" ||
     (process.env.NEXTAUTH_URL?.startsWith("https://") ?? false);
 
-  // Helper untuk mencocokkan route prefix dengan batas segmen '/' yang valid
-  const matchRoutePrefix = (path: string, prefix: string) =>
-    path === prefix || path.startsWith(`${prefix}/`);
-
-  // Helper untuk redirect dengan header anti-cache & security headers lengkap (pakai 303 agar POST beralih ke GET)
   const createRedirect = (target: string, statusCode: 303 | 307 = 307) => {
-    const res = NextResponse.redirect(new URL(target, req.url), statusCode);
-    res.headers.set(
-      "Cache-Control",
-      "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0"
-    );
-    res.headers.set("Pragma", "no-cache");
-    res.headers.set("Expires", "0");
-    return applySecurityHeaders(res, nonce, isHttps, isDev);
+    const response = NextResponse.redirect(new URL(target, req.url), statusCode);
+    applyNoCacheHeaders(response);
+    return applySecurityHeaders(response, nonce, isHttps, isDev);
   };
 
-  // Helper untuk respons blokir WAF dengan status error dan security headers lengkap
   const createBlockedResponse = (message: string, status = 403) => {
-    const res = new NextResponse(JSON.stringify({ error: message }), {
+    const response = new NextResponse(JSON.stringify({ error: message }), {
       status,
       headers: { "Content-Type": "application/json" },
     });
-    return applySecurityHeaders(res, nonce, isHttps, isDev);
+    return applySecurityHeaders(response, nonce, isHttps, isDev);
   };
 
-  // Validasi CORS & Isolasi Domain ketat: Hanya izinkan same-host exact match (anti Cross-Domain Misconfiguration)
   const origin = req.headers.get("origin");
-  const host = (req.headers.get("host") || "").toLowerCase();
-  const isAllowedOrigin = (() => {
-    if (!origin) return true;
-    try {
-      const parsedOrigin = new URL(origin);
-      const originHost = parsedOrigin.host.toLowerCase();
-      if (host && originHost === host) return true;
-      if (process.env.NEXTAUTH_URL) {
-        const expected = new URL(process.env.NEXTAUTH_URL);
-        if (parsedOrigin.origin === expected.origin) return true;
-      }
-      if (
-        isDev &&
-        (parsedOrigin.hostname === "localhost" || parsedOrigin.hostname === "127.0.0.1")
-      ) {
-        return true;
-      }
-      return false;
-    } catch {
-      return false;
-    }
-  })();
+  const host = req.headers.get("host") || "";
+  const isAllowedOrigin = isAllowedRequestOrigin(origin, host, isDev);
 
   if (req.method === "OPTIONS") {
-    if (!origin || !isAllowedOrigin || !url.startsWith("/api/")) {
-      return applySecurityHeaders(new NextResponse(null, { status: 403 }), nonce, isHttps, isDev);
-    }
-    const preflightRes = new NextResponse(null, { status: 204 });
-    preflightRes.headers.set("Access-Control-Allow-Origin", origin);
-    preflightRes.headers.set(
-      "Access-Control-Allow-Methods",
-      "GET, POST, PUT, DELETE, OPTIONS"
+    return createCorsPreflightResponse(
+      origin,
+      isAllowedOrigin,
+      pathname.startsWith("/api/"),
+      nonce,
+      isHttps,
+      isDev
     );
-    preflightRes.headers.set(
-      "Access-Control-Allow-Headers",
-      "Content-Type, Authorization"
-    );
-    preflightRes.headers.set("Access-Control-Allow-Credentials", "true");
-    preflightRes.headers.set("Vary", "Origin");
-    return applySecurityHeaders(preflightRes, nonce, isHttps, isDev);
   }
 
-  // Ekstrak IP Klien yang akurat dari header Vercel (x-real-ip / indeks pertama x-forwarded-for)
   const clientIp = extractClientIp(req.headers);
 
-  // Jika admin baru saja mengubah daftar blokir IP, kosongkan cache Edge isolate ini agar langsung sinkron
-  if (url === "/api/waf/block-ip" && (req.method === "POST" || req.method === "DELETE")) {
+  if (
+    pathname === "/api/waf/block-ip" &&
+    (req.method === "POST" || req.method === "DELETE")
+  ) {
     edgeBlacklistCache.clear();
   }
 
-  // Helper untuk membuat HMAC signature internal Edge -> /api/waf/log (Anti-Log Forging OWASP A09)
-  const signWafPayload = async (
-    ts: string,
-    action: string,
-    target: string,
-    ipAddr: string,
-    severity: string
-  ) => {
-    const secret = process.env.NEXTAUTH_SECRET || "";
-    if (!secret) return "";
-    const enc = new TextEncoder();
-    const key = await crypto.subtle.importKey(
-      "raw",
-      enc.encode(secret),
-      { name: "HMAC", hash: "SHA-256" },
-      false,
-      ["sign"]
-    );
-    const sigBuf = await crypto.subtle.sign(
-      "HMAC",
-      key,
-      enc.encode(`${ts}:${action}:${target}:${ipAddr}:${severity}`)
-    );
-    return Array.from(new Uint8Array(sigBuf))
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
-  };
-
-  // Helper untuk mencatat WAF event asinkron (+ menerima status auto-ban dari /api/waf/log)
-  const sendWafAlert = (
+  const dispatchWafAlert = (
     action: string,
     message: string,
     severity = "ALERT",
-    meta: Record<string, unknown> = {}
+    metadata: Record<string, unknown> = {}
   ) => {
     try {
       const wafLogUrl = new URL("/api/waf/log", req.url).toString();
-      const ts = String(Date.now());
-      const logPromise = signWafPayload(ts, action, url, clientIp, severity)
-        .then((sig) =>
+      const timestamp = String(Date.now());
+      const logPromise = signWafLogPayload(
+        timestamp,
+        action,
+        pathname,
+        clientIp,
+        severity
+      )
+        .then((signature) =>
           fetch(wafLogUrl, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              ...(sig ? { "x-waf-ts": ts, "x-waf-sig": sig } : {}),
+              ...(signature
+                ? { "x-waf-ts": timestamp, "x-waf-sig": signature }
+                : {}),
             },
             body: JSON.stringify({
               severity,
               action,
               message,
-              endpoint: url,
+              endpoint: pathname,
               method: req.method,
               ipAddress: clientIp,
               userAgent: req.headers.get("user-agent"),
-              metadata: meta,
+              metadata,
             }),
           })
         )
@@ -271,94 +301,55 @@ export async function middleware(req: NextRequest, event: NextFetchEvent) {
       if (typeof event?.waitUntil === "function") {
         event.waitUntil(logPromise);
       }
-    } catch {}
+    } catch {
+      // Non-blocking WAF telemetry
+    }
   };
 
-  // =========================================================================
-  // PRE-CHECK WAF (TAHAP AWAL SEBELUM INSPEKSI PAYLOAD & PENGECEKAN OTORISASI)
-  // Optimistic check cepat di Edge (Upstash Redis / in-memory cache tanpa HTTP self-fetch ke DB)
-  // =========================================================================
-  const isInternalWafApi = url === "/api/waf/log" || url === "/api/waf/check-ip";
-  if (!isInternalWafApi && !isLoopbackIp(clientIp)) {
+  const isInternalWafLogApi = pathname === "/api/waf/log";
+
+  // 1. Edge IP Blacklist Pre-Check (Redis / Edge Cache)
+  if (!isInternalWafLogApi && !isLoopbackIp(clientIp)) {
     const now = Date.now();
-    let blacklistStatus: { blocked: boolean; reason?: string } | null = null;
+    const blacklistStatus = await checkEdgeIpBlacklist(clientIp, now);
 
-    // 1. Cek cache lokal Edge yang masih berlaku terlebih dahulu (hemat RTT Redis)
-    const cached = edgeBlacklistCache.get(clientIp);
-    if (cached && cached.expiresAtMs > now) {
-      blacklistStatus = { blocked: cached.blocked, reason: cached.reason };
-    }
-
-    // 2. Jika belum ada di cache lokal dan Upstash Redis tersedia, lakukan query key-value langsung di Edge
-    if (!blacklistStatus && edgeRedis) {
-      try {
-        const redisEntry = await edgeRedis.get<{
-          reason?: string;
-          expiresAt?: string | null;
-        }>(`waf:blocked_ip:${clientIp}`);
-        if (
-          redisEntry &&
-          (!redisEntry.expiresAt || new Date(redisEntry.expiresAt).getTime() > now)
-        ) {
-          blacklistStatus = {
-            blocked: true,
-            reason: redisEntry.reason || "Alamat IP terdaftar dalam daftar hitam WAF.",
-          };
-          setBoundedMap(edgeBlacklistCache, clientIp, {
-            blocked: true,
-            reason: blacklistStatus.reason,
-            expiresAtMs: now + BLACKLIST_CACHE_BLOCK_TTL_MS,
-          });
-        } else {
-          blacklistStatus = { blocked: false };
-          setBoundedMap(edgeBlacklistCache, clientIp, {
-            blocked: false,
-            expiresAtMs: now + 5 * 1000,
-          });
-        }
-      } catch {
-        // Fail-open jika Redis tidak merespons agar tidak memblokir seluruh trafik
-        blacklistStatus = { blocked: false };
-      }
-    }
-
-    if (blacklistStatus?.blocked) {
-      const lastLogged = blockedLogThrottleMap.get(clientIp) || 0;
-      if (now - lastLogged > BLOCKED_LOG_THROTTLE_MS) {
+    if (blacklistStatus.blocked) {
+      const lastLoggedAt = blockedLogThrottleMap.get(clientIp) || 0;
+      if (now - lastLoggedAt > BLOCKED_LOG_THROTTLE_MS) {
         setBoundedMap(blockedLogThrottleMap, clientIp, now);
-        sendWafAlert(
+        dispatchWafAlert(
           "BLOCKED_IP_ACCESS_ATTEMPT",
           `Permintaan dari IP terblokir (${clientIp}) ditolak pada tahap Pre-check WAF.`,
           "ALERT",
           {
             ip: clientIp,
-            endpoint: url,
+            endpoint: pathname,
             reason: blacklistStatus.reason || "Blacklisted IP",
           }
         );
       }
 
-      const blockedRes = createBlockedResponse(
+      const blockedResponse = createBlockedResponse(
         "Akses ditolak oleh WAF AgriApp: Alamat IP Anda masuk dalam daftar hitam (Blacklist).",
         403
       );
-      blockedRes.headers.set("X-WAF-Blocked", "true");
-      return blockedRes;
+      blockedResponse.headers.set("X-WAF-Blocked", "true");
+      return blockedResponse;
     }
   }
 
-  // 0. RATE LIMITING LOGIN: Blokir brute-force login pada Vercel Edge dengan status 429
-  if (req.method === "POST" && url.includes("/api/auth/callback/credentials")) {
+  // 2. Edge Brute-Force Rate Limiter for Credentials Login
+  if (req.method === "POST" && pathname.includes("/api/auth/callback/credentials")) {
     const rateCheck = checkLoginEdgeRateLimit(clientIp, 15, 60 * 1000);
     if (!rateCheck.allowed) {
-      sendWafAlert(
+      dispatchWafAlert(
         "AUTH_BRUTE_FORCE_BLOCKED",
         `Percobaan brute-force login terdeteksi dari IP ${clientIp}. Diblokir oleh Rate Limiter Edge.`,
         "ALERT",
-        { ip: clientIp, endpoint: url }
+        { ip: clientIp, endpoint: pathname }
       );
 
-      const rateLimitRes = new NextResponse(
+      const rateLimitResponse = new NextResponse(
         JSON.stringify({
           error: "Terlalu banyak percobaan login gagal. Silakan coba lagi setelah 1 menit.",
         }),
@@ -370,317 +361,123 @@ export async function middleware(req: NextRequest, event: NextFetchEvent) {
           },
         }
       );
-      return applySecurityHeaders(rateLimitRes, nonce, isHttps, isDev);
+      return applySecurityHeaders(rateLimitResponse, nonce, isHttps, isDev);
     }
   }
 
-  // 1. INSPEKSI WAF URL & PARAMETER (OWASP Top 10: A01 Open Redirect, A03 Injection, A05 Misconfiguration)
-  if (!isInternalWafApi) {
-    const rawSearch = req.nextUrl.search || "";
-
-    // Batasi panjang path & query string (Cegah Buffer/ReDoS & URL flooding)
-    if (url.length > 512 || rawSearch.length > 2048) {
-      sendWafAlert(
-        "URL_LENGTH_EXCEEDED",
-        `Permintaan ditolak: panjang URL/query melebihi batas aman pada '${url.slice(0, 120)}'`,
-        "WARN",
-        { pathLength: url.length, queryLength: rawSearch.length }
+  // 3. URL & Query WAF Threat Inspection (XSS, SQLi, Path Traversal, CRLF, Open Redirect)
+  if (!isInternalWafLogApi) {
+    const threat = inspectRequestForWafThreats(
+      pathname,
+      req.nextUrl.search || "",
+      req.nextUrl.searchParams,
+      req.nextUrl.origin
+    );
+    if (threat) {
+      dispatchWafAlert(
+        threat.action,
+        threat.message,
+        threat.severity,
+        threat.metadata
       );
-      return createBlockedResponse("URL permintaan terlalu panjang atau tidak valid.", 400);
-    }
-
-    const decodedPathRes = safeDecodeRecursive(url);
-    const decodedQueryRes = safeDecodeRecursive(rawSearch);
-
-    // Tolak encoding persen yang rusak/malformed (%E0%A4%A, dsb.)
-    if (decodedPathRes.malformed || decodedQueryRes.malformed) {
-      sendWafAlert(
-        "MALFORMED_URL_ENCODING",
-        `Akses diblokir oleh WAF: Encoding URL tidak valid pada '${url.slice(0, 120)}'`,
-        "WARN",
-        { url: url.slice(0, 120) }
-      );
-      return createBlockedResponse("Format encoding URL tidak valid.", 400);
-    }
-
-    const fullPath = `${url} ${decodedPathRes.decoded}`.toLowerCase();
-    const fullQuery = `${rawSearch} ${decodedQueryRes.decoded}`.toLowerCase();
-
-    // Deteksi Null-Byte & CRLF Injection (HTTP Response Splitting)
-    if (
-      fullPath.includes("\u0000") ||
-      fullQuery.includes("\u0000") ||
-      fullPath.includes("\r") ||
-      fullPath.includes("\n") ||
-      fullQuery.includes("\r") ||
-      fullQuery.includes("\n")
-    ) {
-      sendWafAlert(
-        "CRLF_OR_NULL_BYTE_INJECTION",
-        `Akses diblokir oleh WAF: Injeksi Null-Byte atau CRLF terdeteksi pada '${url.slice(0, 120)}'`,
-        "CRITICAL",
-        { url: url.slice(0, 120) }
-      );
-      return createBlockedResponse("Permintaan diblokir oleh WAF AgriApp (Karakter kontrol terlarang).");
-    }
-
-    // Deteksi Path Traversal (Directory Traversal, termasuk variasi encoded)
-    if (
-      fullPath.includes("../") ||
-      fullPath.includes("..\\") ||
-      fullQuery.includes("../") ||
-      fullQuery.includes("..\\")
-    ) {
-      sendWafAlert(
-        "PATH_TRAVERSAL_ATTACK",
-        `Akses diblokir oleh WAF: Percobaan Path Traversal terdeteksi pada '${url.slice(0, 120)}'`,
-        "CRITICAL",
-        { url: url.slice(0, 120), search: rawSearch.slice(0, 200) }
-      );
-      return createBlockedResponse("Permintaan diblokir oleh WAF AgriApp (Path Traversal terdeteksi).");
-    }
-
-    // Deteksi Probe Berkas Sensitif / Scanning Bot
-    if (
-      fullPath.includes("/.env") ||
-      fullPath.includes("/.git") ||
-      fullPath.includes("wp-login") ||
-      fullPath.includes("phpmyadmin") ||
-      fullPath.includes("xmlrpc.php")
-    ) {
-      sendWafAlert(
-        "SENSITIVE_FILE_PROBE",
-        `Akses diblokir oleh WAF: Pemindaian berkas/path sensitif terdeteksi pada '${url.slice(0, 120)}'`,
-        "CRITICAL",
-        { url: url.slice(0, 120) }
-      );
-      return createBlockedResponse("Akses ditolak oleh Firewall Keamanan Sistem.");
-    }
-
-    // Deteksi Pola XSS (Cross-Site Scripting) dalam query URL maupun path
-    const xssPatterns = [
-      "<script",
-      "</script",
-      "<svg",
-      "<iframe",
-      "javascript:",
-      "vbscript:",
-      "data:text/html",
-      "onerror=",
-      "onload=",
-      "onclick=",
-      "onfocus=",
-      "onmouseover=",
-    ];
-    if (xssPatterns.some((pat) => fullQuery.includes(pat) || fullPath.includes(pat))) {
-      sendWafAlert(
-        "XSS_ATTACK_DETECTED",
-        `Akses diblokir oleh WAF: Injeksi Cross-Site Scripting (XSS) pada URL`,
-        "ALERT",
-        { url: url.slice(0, 120), search: rawSearch.slice(0, 200) }
-      );
-      return createBlockedResponse("Permintaan diblokir oleh WAF AgriApp (Pola XSS terdeteksi).");
-    }
-
-    // Deteksi Pola SQL Injection dalam query URL
-    const sqliPatterns = [
-      "union select",
-      "union+select",
-      "union all select",
-      "' or '1'='1",
-      "' or 1=1",
-      " 1=1",
-      "+1=1",
-      "sleep(",
-      "benchmark(",
-      "pg_sleep(",
-      ";--",
-    ];
-    if (sqliPatterns.some((pat) => fullQuery.includes(pat))) {
-      sendWafAlert(
-        "SQL_INJECTION_DETECTED",
-        `Akses diblokir oleh WAF: Pola SQL Injection terdeteksi dalam kueri URL`,
-        "CRITICAL",
-        { search: rawSearch.slice(0, 200) }
-      );
-      return createBlockedResponse("Permintaan diblokir oleh WAF AgriApp (Pola SQL Injection terdeteksi).");
-    }
-
-    // Validasi Open Redirect pada query parameter navigasi (izinkan path relatif aman atau full URL same-origin)
-    const redirectParamKeys = ["callbackUrl", "redirect", "next", "returnUrl", "url"];
-    for (const key of redirectParamKeys) {
-      const val = req.nextUrl.searchParams.get(key);
-      if (val !== null && val.trim() !== "") {
-        const safeTarget = sanitizeCallbackUrl(val, req.nextUrl.origin);
-        let parsedPath = val.trim();
-        if (parsedPath.startsWith("http://") || parsedPath.startsWith("https://")) {
-          try {
-            const p = new URL(parsedPath);
-            if (p.origin === req.nextUrl.origin) {
-              parsedPath = p.pathname;
-            }
-          } catch {}
-        }
-        const isSafeAuthPath = parsedPath === "/login" || parsedPath === "/register";
-        if (!safeTarget && !isSafeAuthPath) {
-          sendWafAlert(
-            "OPEN_REDIRECT_ATTEMPT",
-            `Akses diblokir oleh WAF: Percobaan Open Redirect pada parameter '${key}'`,
-            "ALERT",
-            { param: key, value: val.slice(0, 150) }
-          );
-          return createBlockedResponse("Parameter redirect tidak valid atau mengarah ke luar domain.");
-        }
-      }
+      return createBlockedResponse(threat.clientError, threat.status);
     }
   }
 
-  // Cek keberadaan cookie sesi terlebih dahulu agar tidak memanggil getToken() 2x pada setiap request anonim
-  const hasSecureCookie = req.cookies.has("__Secure-next-auth.session-token");
-  const hasPlainCookie = req.cookies.has("next-auth.session-token");
-  let token = null;
-  if (hasSecureCookie) {
-    token = await getToken({
-      req,
-      secret: process.env.NEXTAUTH_SECRET,
-      secureCookie: true,
-    });
-  } else if (hasPlainCookie) {
-    token = await getToken({
-      req,
-      secret: process.env.NEXTAUTH_SECRET,
-      secureCookie: false,
-    });
-  }
-
-  const role = token?.role;
-
+  // 4. Auth & RBAC Routing
+  const token = await readSessionToken(req);
+  const userRole = token?.role;
   const isServerAction = req.headers.has("next-action");
 
-  // Cegah error 405 Method Not Allowed jika ada native POST (bukan Server Action) langsung ke halaman /register atau /login
-  if (req.method === "POST" && !isServerAction && (url === "/register" || url === "/login")) {
-    return createRedirect(url, 303);
+  if (
+    req.method === "POST" &&
+    !isServerAction &&
+    (pathname === "/register" || pathname === "/login")
+  ) {
+    return createRedirect(pathname, 303);
   }
 
-  // Sanitasi URL /login jika terdapat query parameter kredensial (username/password)
-  if (url === "/login") {
-    const searchParams = req.nextUrl.searchParams;
-    if (searchParams.has("username") || searchParams.has("password")) {
-      const callbackUrl = searchParams.get("callbackUrl");
-      return createRedirect(callbackUrl ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/login");
-    }
+  if (
+    pathname === "/login" &&
+    (req.nextUrl.searchParams.has("username") ||
+      req.nextUrl.searchParams.has("password"))
+  ) {
+    const callbackUrl = req.nextUrl.searchParams.get("callbackUrl");
+    const cleanLoginUrl = callbackUrl
+      ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}`
+      : "/login";
+    return createRedirect(cleanLoginUrl);
   }
 
-  const getRoleHome = (userRole?: string) => getRoleHomePath(userRole);
+  const matchedRoleRule = ROLE_ROUTE_RULES.find((rule) =>
+    matchRoutePrefix(pathname, rule.prefix)
+  );
+  const isProtectedRoute = Boolean(matchedRoleRule);
 
-  // 1. Jika belum login dan mencoba mengakses protected routes
-  const isProtected =
-    matchRoutePrefix(url, "/petani") ||
-    matchRoutePrefix(url, "/hub") ||
-    matchRoutePrefix(url, "/restoran") ||
-    matchRoutePrefix(url, "/admin");
-
-  if (isProtected && !token) {
-    if (matchRoutePrefix(url, "/admin")) {
-      sendWafAlert(
+  if (isProtectedRoute && !token) {
+    if (matchedRoleRule?.prefix === "/admin") {
+      dispatchWafAlert(
         "UNAUTHORIZED_ADMIN_ACCESS",
-        `Percobaan akses tidak terotorisasi ke modul Administrator dari user anonim.`,
+        "Percobaan akses tidak terotorisasi ke modul Administrator dari user anonim.",
         "ALERT",
-        { url }
+        { url: pathname }
       );
     }
-
-    const safeUrl = sanitizeCallbackUrl(url) || "/";
-    return createRedirect(`/login?callbackUrl=${encodeURIComponent(safeUrl)}`);
+    const safeCallback = sanitizeCallbackUrl(pathname) || "/";
+    return createRedirect(`/login?callbackUrl=${encodeURIComponent(safeCallback)}`);
   }
 
-  // 2. Jika SUDAH login tapi membuka halaman utama (/), login, atau register (GET/HEAD), redirect ke dashboard role masing-masing
   if (
     token &&
     (req.method === "GET" || req.method === "HEAD") &&
-    (url === "/" || url === "/login" || url === "/register")
+    (pathname === "/" || pathname === "/login" || pathname === "/register")
   ) {
-    const targetHome = getRoleHome(role);
-    if (targetHome !== "/" || url !== "/") {
+    const targetHome = getRoleHomePath(userRole);
+    if (targetHome !== "/" || pathname !== "/") {
       return createRedirect(targetHome);
     }
   }
 
-  // 3. Batasi akses role (RBAC ketat — pisahkan hak akses Admin, Pembeli, Restoran, Hub, & Petani)
-  if (matchRoutePrefix(url, "/petani") && role !== "PETANI") {
-    sendWafAlert(
+  if (matchedRoleRule && userRole !== matchedRoleRule.requiredRole) {
+    dispatchWafAlert(
       "RBAC_BYPASS_ATTEMPT",
-      `User '${token?.username}' (role '${role}') mencoba mengakses rute Petani '${url}'.`,
-      "WARN",
-      { username: token?.username, role, targetUrl: url }
+      matchedRoleRule.buildMessage(token?.username, userRole, pathname),
+      matchedRoleRule.alertSeverity,
+      { username: token?.username, role: userRole, targetUrl: pathname }
     );
-    return createRedirect(getRoleHome(role));
-  }
-  if (matchRoutePrefix(url, "/hub") && role !== "HUB") {
-    sendWafAlert(
-      "RBAC_BYPASS_ATTEMPT",
-      `User '${token?.username}' (role '${role}') mencoba mengakses rute Hub '${url}'.`,
-      "WARN",
-      { username: token?.username, role, targetUrl: url }
-    );
-    return createRedirect(getRoleHome(role));
-  }
-  if (matchRoutePrefix(url, "/restoran") && role !== "RESTAURANT") {
-    sendWafAlert(
-      "RBAC_BYPASS_ATTEMPT",
-      `User '${token?.username}' (role '${role}') mencoba mengakses rute Restoran '${url}'.`,
-      "WARN",
-      { username: token?.username, role, targetUrl: url }
-    );
-    return createRedirect(getRoleHome(role));
-  }
-  if (matchRoutePrefix(url, "/admin") && role !== "ADMIN") {
-    sendWafAlert(
-      "RBAC_BYPASS_ATTEMPT",
-      `User '${token?.username}' dengan role '${role}' mencoba membobol modul Administrator. Akses ditolak.`,
-      "ALERT",
-      { username: token?.username, role, targetUrl: url }
-    );
-    return createRedirect(getRoleHome(role));
+    return createRedirect(getRoleHomePath(userRole));
   }
 
-  // Teruskan request yang terotorisasi secara normal dengan x-nonce & CSP agar Next.js SSR menyuntikkan nonce ke skrip/style
-  const csp = getCspValue(nonce, isHttps, isDev);
+  // 5. Forward authorized request with CSP nonce & security headers
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("x-nonce", nonce);
-  requestHeaders.set("Content-Security-Policy", csp);
+  requestHeaders.set(
+    "Content-Security-Policy",
+    buildContentSecurityPolicy(nonce, isHttps, isDev)
+  );
 
-  const res = NextResponse.next({
-    request: {
-      headers: requestHeaders,
-    },
+  const response = NextResponse.next({
+    request: { headers: requestHeaders },
   });
 
-  // Nonaktifkan cache browser/router untuk halaman auth, root, dan rute terproteksi agar status login/logout selalu segar
   if (
-    isProtected ||
-    url === "/" ||
-    url === "/login" ||
-    url === "/register" ||
-    url.startsWith("/api/auth")
+    isProtectedRoute ||
+    pathname === "/" ||
+    pathname === "/login" ||
+    pathname === "/register" ||
+    pathname.startsWith("/api/auth")
   ) {
-    res.headers.set(
-      "Cache-Control",
-      "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0"
-    );
-    res.headers.set("Pragma", "no-cache");
-    res.headers.set("Expires", "0");
+    applyNoCacheHeaders(response);
   }
 
-  if (origin && isAllowedOrigin && url.startsWith("/api/")) {
-    res.headers.set("Access-Control-Allow-Origin", origin);
-    res.headers.set("Vary", "Origin");
+  if (origin && isAllowedOrigin && pathname.startsWith("/api/")) {
+    response.headers.set("Access-Control-Allow-Origin", origin);
+    response.headers.set("Vary", "Origin");
   }
-  return applySecurityHeaders(res, nonce, isHttps, isDev);
+
+  return applySecurityHeaders(response, nonce, isHttps, isDev);
 }
 
 export const config = {
-  matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|uploads).*)",
-  ],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|uploads).*)"],
 };

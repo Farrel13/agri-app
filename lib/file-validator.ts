@@ -136,3 +136,47 @@ export function validateImageBuffer(buffer: Buffer, maxSizeBytes = 3 * 1024 * 10
     sanitizedExt,
   };
 }
+
+const MIME_TYPE_BY_FORMAT: Record<"jpeg" | "png" | "webp", string> = {
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+};
+
+export type ParsedImageUploadResult =
+  | { ok: true; dataUri: string | null }
+  | { ok: false; error: string };
+
+/**
+ * Membaca unggahan File gambar, memvalidasi magic bytes & polyglot,
+ * lalu mengonversinya menjadi Data URI base64 siap simpan.
+ */
+export async function parseUploadedImageDataUri(
+  file: File | null | undefined,
+  maxSizeBytes = 1.5 * 1024 * 1024
+): Promise<ParsedImageUploadResult> {
+  if (!file || file.size <= 0 || typeof file.arrayBuffer !== "function") {
+    return { ok: true, dataUri: null };
+  }
+
+  try {
+    const bytes = await file.arrayBuffer();
+    const buffer = Buffer.from(bytes);
+    const validation = validateImageBuffer(buffer, maxSizeBytes);
+    if (!validation.isValid || validation.detectedType === "unknown") {
+      return {
+        ok: false,
+        error: validation.error || "Berkas gambar ditolak oleh sistem keamanan.",
+      };
+    }
+
+    const mimeType = MIME_TYPE_BY_FORMAT[validation.detectedType];
+    return {
+      ok: true,
+      dataUri: `data:${mimeType};base64,${buffer.toString("base64")}`,
+    };
+  } catch (err) {
+    console.error("[FileValidator] Gagal memproses unggahan gambar:", err);
+    return { ok: false, error: "Gagal memproses unggahan gambar." };
+  }
+}

@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { revalidatePath } from "next/cache";
-import { validateImageBuffer } from "@/lib/file-validator";
+import { parseUploadedImageDataUri } from "@/lib/file-validator";
 import { checkServerActionRateLimit } from "@/lib/rate-limit";
 import { logServerEvent } from "@/lib/system-logger";
 
@@ -235,28 +235,12 @@ export async function updateStoreProductAction(formData: FormData) {
       };
     }
 
-    let newImageUrl: string | undefined = undefined;
-    let newExpiresAt: Date | undefined = undefined;
-
-    if (file && file.size > 0 && typeof file.arrayBuffer === "function") {
-      const bytes = await file.arrayBuffer();
-      const buffer = Buffer.from(bytes);
-      const validation = validateImageBuffer(buffer, 1.5 * 1024 * 1024);
-      if (!validation.isValid) {
-        return { success: false, message: validation.error || "Berkas gambar ditolak." };
-      }
-
-      const mimeType =
-        validation.detectedType === "png"
-          ? "image/png"
-          : validation.detectedType === "webp"
-          ? "image/webp"
-          : "image/jpeg";
-      newImageUrl = `data:${mimeType};base64,${buffer.toString("base64")}`;
-      newExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 jam baru
+    const uploadedImage = await parseUploadedImageDataUri(file, 1.5 * 1024 * 1024);
+    if (!uploadedImage.ok) {
+      return { success: false, message: uploadedImage.error };
     }
-
-    const storeExpiresAt = newExpiresAt || new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const newImageUrl = uploadedImage.dataUri ?? undefined;
+    const storeExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
     await prisma.product.update({
       where: { id: productId },

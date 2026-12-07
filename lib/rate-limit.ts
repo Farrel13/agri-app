@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
+import { upstashRedis as redis } from "./redis";
 import { logWafEvent } from "./system-logger";
 import { extractClientIp } from "./waf-ip";
 
@@ -27,20 +27,6 @@ if (typeof setInterval !== "undefined") {
     (cleanupTimer as unknown as { unref: () => void }).unref();
   }
 }
-
-// Deteksi kredensial Upstash Redis 
-const redisUrl =
-  process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-const redisToken =
-  process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-
-const redis =
-  redisUrl && redisToken
-    ? new Redis({
-        url: redisUrl,
-        token: redisToken,
-      })
-    : null;
 
 // Cache instance Ratelimit per parameter maxRequests & windowMs
 const upstashLimiters = new Map<string, Ratelimit>();

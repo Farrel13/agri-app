@@ -1,5 +1,6 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { prisma } from "@/lib/prisma";
 import { Role } from "@prisma/client";
 
 export class AuthError extends Error {
@@ -30,4 +31,26 @@ export async function requireRole(allowedRoles: Role[]) {
     throw new AuthError("Akses ditolak: Anda tidak memiliki hak akses untuk tindakan ini.", 403);
   }
   return user;
+}
+
+/**
+ * Memverifikasi sesi ADMIN langsung ke database agar pencabutan role/penghapusan akun berlaku instan.
+ * Mengembalikan session jika valid, atau null jika tidak terotorisasi.
+ */
+export async function getVerifiedAdminSession() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id || session.user.role !== "ADMIN") {
+    return null;
+  }
+
+  const dbUser = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { id: true, role: true },
+  });
+
+  if (!dbUser || dbUser.role !== "ADMIN") {
+    return null;
+  }
+
+  return session;
 }

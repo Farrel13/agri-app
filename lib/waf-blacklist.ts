@@ -1,4 +1,4 @@
-import { Redis } from "@upstash/redis";
+import { upstashRedis as redis } from "./redis";
 import { prisma } from "./prisma";
 import { logWafEvent } from "./system-logger";
 import { isLoopbackIp, isValidIpAddress, normalizeIpAddress } from "./waf-ip";
@@ -28,19 +28,6 @@ export const WAF_AUTO_BAN_CONFIG = {
 };
 
 const REDIS_BLOCK_KEY_PREFIX = "waf:blocked_ip:";
-
-const redisUrl =
-  process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-const redisToken =
-  process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-
-const redis =
-  redisUrl && redisToken
-    ? new Redis({
-        url: redisUrl,
-        token: redisToken,
-      })
-    : null;
 
 export interface BlockedIpCheckResult {
   blocked: boolean;

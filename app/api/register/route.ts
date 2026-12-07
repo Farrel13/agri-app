@@ -9,12 +9,21 @@ import {
   verifyRegistrationTicket,
 } from "@/lib/registration-ticket";
 import {
+  isAllowedRequestOrigin,
   isValidEmail,
   isValidPhone,
   isValidPostalCode,
   isValidUsername,
   sanitizePlainText,
 } from "@/lib/security-validators";
+
+const DEFAULT_ADDRESS_LABEL_BY_ROLE: Record<string, string> = {
+  RESTAURANT: "Dapur Utama",
+  HUB: "Gudang Hub",
+  PEMBELI: "Alamat Pengantaran",
+  ADMIN: "Kantor Admin",
+  PETANI: "Lokasi Lahan Tani",
+};
 
 function timingSafeSecretMatch(provided: string, expected: string): boolean {
   const hashA = crypto.createHash("sha256").update(provided, "utf8").digest();
@@ -45,30 +54,8 @@ export async function POST(request: Request) {
     }
 
     const origin = request.headers.get("origin");
-    const host = (request.headers.get("host") || "").toLowerCase();
-    const isDev = process.env.NODE_ENV !== "production";
-    const isAllowedOrigin = (() => {
-      if (!origin) return true;
-      try {
-        const parsed = new URL(origin);
-        if (host && parsed.host.toLowerCase() === host) return true;
-        if (process.env.NEXTAUTH_URL) {
-          const expected = new URL(process.env.NEXTAUTH_URL);
-          if (parsed.origin === expected.origin) return true;
-        }
-        if (
-          isDev &&
-          (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")
-        ) {
-          return true;
-        }
-        return false;
-      } catch {
-        return false;
-      }
-    })();
-
-    if (!isAllowedOrigin) {
+    const host = request.headers.get("host") || "";
+    if (!isAllowedRequestOrigin(origin, host)) {
       logSecurityEvent({
         level: "SECURITY_ALERT",
         action: "CROSS_ORIGIN_REGISTER_BLOCKED",
@@ -279,16 +266,7 @@ export async function POST(request: Request) {
 
     // Jika data alamat diisi, buat entitas Address primer
     if (cleanStreet && cleanCity) {
-      const defaultLabel =
-        role === "RESTAURANT"
-          ? "Dapur Utama"
-          : role === "HUB"
-          ? "Gudang Hub"
-          : role === "PEMBELI"
-          ? "Alamat Pengantaran"
-          : role === "ADMIN"
-          ? "Kantor Admin"
-          : "Lokasi Lahan Tani";
+      const defaultLabel = DEFAULT_ADDRESS_LABEL_BY_ROLE[role] || "Lokasi Lahan Tani";
 
       await prisma.address.create({
         data: {

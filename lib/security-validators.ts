@@ -163,3 +163,37 @@ export function isValidPhone(phone: string): boolean {
 export function isValidPostalCode(postalCode: string): boolean {
   return POSTAL_CODE_REGEX.test(postalCode);
 }
+
+/**
+ * Validasi Origin HTTP secara ketat (exact match terhadap host atau NEXTAUTH_URL).
+ * Mencegah Cross-Origin Request Forgery & bypass substring/wildcard domain.
+ */
+export function isAllowedRequestOrigin(
+  origin: string | null,
+  host: string,
+  isDev = process.env.NODE_ENV !== "production"
+): boolean {
+  if (!origin) return true;
+  try {
+    const parsedOrigin = new URL(origin);
+    const normalizedHost = host.toLowerCase();
+    if (normalizedHost && parsedOrigin.host.toLowerCase() === normalizedHost) {
+      return true;
+    }
+    if (process.env.NEXTAUTH_URL) {
+      const expected = new URL(process.env.NEXTAUTH_URL);
+      if (parsedOrigin.origin === expected.origin) {
+        return true;
+      }
+    }
+    if (
+      isDev &&
+      (parsedOrigin.hostname === "localhost" || parsedOrigin.hostname === "127.0.0.1")
+    ) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
