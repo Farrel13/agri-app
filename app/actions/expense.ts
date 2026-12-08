@@ -1,6 +1,6 @@
 "use server";
 
-import { prisma } from "@/lib/prisma";
+import { prisma, prismaPrimary } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { revalidatePath } from "next/cache";
@@ -58,10 +58,10 @@ export async function addExpenseAction(data: ExpenseInput) {
       }
     }
 
-    // Validasi productId jika ada
+    // Validasi productId jika ada (baca dari primary untuk menghindari replica lag pada produk baru)
     let validProductId: string | null = null;
     if (productId) {
-      const product = await prisma.product.findUnique({
+      const product = await prismaPrimary.product.findUnique({
         where: { id: productId },
         select: { id: true, userId: true },
       });

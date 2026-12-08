@@ -1,0 +1,79 @@
+services:
+  haproxy:
+    image: haproxy:2.9-alpine
+    container_name: agri-db-haproxy
+    restart: unless-stopped
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    environment:
+      PG_PRIMARY_HOST: ${PG_PRIMARY_HOST:?Set PG_PRIMARY_HOST}
+      PG_PRIMARY_PORT: ${PG_PRIMARY_PORT:-5432}
+      PG_REPLICA_1_HOST: ${PG_REPLICA_1_HOST:?Set PG_REPLICA_1_HOST}
+      PG_REPLICA_1_PORT: ${PG_REPLICA_1_PORT:-5432}
+      PG_REPLICA_2_HOST: ${PG_REPLICA_2_HOST:?Set PG_REPLICA_2_HOST}
+      PG_REPLICA_2_PORT: ${PG_REPLICA_2_PORT:-5432}
+      HAPROXY_STATS_USER: ${HAPROXY_STATS_USER:?Set HAPROXY_STATS_USER}
+      HAPROXY_STATS_PASS: ${HAPROXY_STATS_PASS:?Set HAPROXY_STATS_PASS}
+    ports:
+      - "127.0.0.1:5433:5433" # Direct Write via HAProxy
+      - "127.0.0.1:5434:5434" # Direct Read LB via HAProxy
+      - "127.0.0.1:8404:8404" # HAProxy Stats UI (localhost only)
+    healthcheck:
+      test: ["CMD", "haproxy", "-c", "-f", "/usr/local/etc/haproxy/haproxy.cfg"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - db_lb_net
+
+  # Connection Pooler untuk Write (mengarah ke HAProxy Primary :5433)
+  pgbouncer-write:
+    image: edoburu/pgbouncer:v1.23.1-p1
+    container_name: agri-pgbouncer-write
+    restart: unless-stopped
+    depends_on:
+      haproxy:
+        condition: service_healthy
+    environment:
+      DB_HOST: haproxy
+      DB_PORT: 5433
+      DB_USER: ${PG_USER:?Set PG_USER}
+      DB_PASSWORD: ${PG_PASSWORD:?Set PG_PASSWORD}
+      DB_NAME: ${PG_DATABASE:?Set PG_DATABASE}
+      AUTH_TYPE: scram-sha-256
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: ${PGBOUNCER_MAX_CLIENT_CONN:-500}
+      DEFAULT_POOL_SIZE: ${PGBOUNCER_DEFAULT_POOL_SIZE:-25}
+      IGNORE_STARTUP_PARAMETERS: extra_float_digits
+    ports:
+      - "127.0.0.1:6432:5432"
+    networks:
+      - db_lb_net
+
+  # Connection Pooler untuk Read (mengarah ke HAProxy Read LB :5434)
+  pgbouncer-read:
+    image: edoburu/pgbouncer:v1.23.1-p1
+    container_name: agri-pgbouncer-read
+    restart: unless-stopped
+    depends_on:
+      haproxy:
+        condition: service_healthy
+    environment:
+      DB_HOST: haproxy
+      DB_PORT: 5434
+      DB_USER: ${PG_USER:?Set PG_USER}
+      DB_PASSWORD: ${PG_PASSWORD:?Set PG_PASSWORD}
+      DB_NAME: ${PG_DATABASE:?Set PG_DATABASE}
+      AUTH_TYPE: scram-sha-256
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: ${PGBOUNCER_MAX_CLIENT_CONN:-1000}
+      DEFAULT_POOL_SIZE: ${PGBOUNCER_DEFAULT_POOL_SIZE:-40}
+      IGNORE_STARTUP_PARAMETERS: extra_float_digits
+    ports:
+      - "127.0.0.1:6433:5432"
+    networks:
+      - db_lb_net
+
+networks:
+  db_lb_net:
+    driver: bridge

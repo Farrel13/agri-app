@@ -1,6 +1,6 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
-import { prisma } from "@/lib/prisma";
+import { prismaPrimary } from "@/lib/prisma";
 import { Role } from "@prisma/client";
 
 export class AuthError extends Error {
@@ -43,7 +43,7 @@ export async function getVerifiedAdminSession() {
     return null;
   }
 
-  const dbUser = await prisma.user.findUnique({
+  const dbUser = await prismaPrimary.user.findUnique({
     where: { id: session.user.id },
     select: { id: true, role: true },
   });

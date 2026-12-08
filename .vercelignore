@@ -12,3 +12,6 @@ public/uploads/*
 
 # Aplikasi terpisah untuk Restoran
 restoran-app/
+
+# Infrastruktur Docker / HAProxy / PgBouncer (hanya untuk deployment VPS/Docker)
+infra/
