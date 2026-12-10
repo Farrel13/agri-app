@@ -9,6 +9,7 @@ export interface ReplicaNodeState {
   url: string;
   client: PrismaClient;
   consecutiveFailures: number;
+  circuitGeneration: number;
   totalReads: number;
   totalFailures: number;
   cooldownUntil: number;
@@ -161,6 +162,7 @@ export function isTransientDbError(error: unknown): boolean {
 export class DbLoadBalancer {
   private readonly primaryLabel: string;
   private readonly replicas: ReplicaNodeState[];
+  private readonly inFlightProbes = new Map<string, Promise<unknown>>();
   private roundRobinCursor = 0;
 
   private readonly stats = {
@@ -186,6 +188,7 @@ export class DbLoadBalancer {
         log: logLevels,
       }),
       consecutiveFailures: 0,
+      circuitGeneration: 0,
       totalReads: 0,
       totalFailures: 0,
       cooldownUntil: 0,
@@ -236,11 +239,15 @@ export class DbLoadBalancer {
     return candidates;
   }
 
-  private markSuccess(node: ReplicaNodeState): void {
-    node.consecutiveFailures = 0;
-    node.cooldownUntil = 0;
+  private markSuccess(node: ReplicaNodeState, attemptGeneration: number): void {
     node.totalReads += 1;
     this.stats.replicaReads += 1;
+
+    // Only close/reset circuit if no newer failure opened it while this read was in flight
+    if (attemptGeneration === node.circuitGeneration) {
+      node.consecutiveFailures = 0;
+      node.cooldownUntil = 0;
+    }
   }
 
   private markFailure(node: ReplicaNodeState, now: number): void {
@@ -250,6 +257,7 @@ export class DbLoadBalancer {
     this.stats.failovers += 1;
 
     if (node.consecutiveFailures >= FAILURE_THRESHOLD) {
+      node.circuitGeneration += 1;
       node.cooldownUntil = now + COOLDOWN_MS;
     }
   }
@@ -291,9 +299,10 @@ export class DbLoadBalancer {
         return primaryFallback();
       }
 
+      const attemptGeneration = node.circuitGeneration;
       try {
         const result = await handler.call(delegate, args);
-        this.markSuccess(node);
+        this.markSuccess(node, attemptGeneration);
         return result;
       } catch (error) {
         if (!isTransientDbError(error)) {
@@ -352,8 +361,17 @@ export class DbLoadBalancer {
       const startedAt = Date.now();
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
+        // Deduplicate in-flight probes per node so stalled DBs cannot accumulate SELECT 1 pool slots
+        let probePromise = this.inFlightProbes.get(id);
+        if (!probePromise) {
+          probePromise = client.$queryRaw`SELECT 1`.finally(() => {
+            this.inFlightProbes.delete(id);
+          });
+          this.inFlightProbes.set(id, probePromise);
+        }
+
         await Promise.race([
-          client.$queryRaw`SELECT 1`,
+          probePromise,
           new Promise<never>((_, reject) => {
             timer = setTimeout(
               () => reject(new Error(`Health check timeout (${timeoutMs}ms)`)),

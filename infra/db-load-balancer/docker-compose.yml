@@ -42,9 +42,13 @@ services:
       DB_NAME: ${PG_DATABASE:?Set PG_DATABASE}
       AUTH_TYPE: scram-sha-256
       POOL_MODE: transaction
+      SERVER_TLS_SSLMODE: ${PG_SERVER_TLS_SSLMODE:-verify-ca}
+      SERVER_TLS_CA_FILE: /etc/pgbouncer/certs/root.crt
       MAX_CLIENT_CONN: ${PGBOUNCER_MAX_CLIENT_CONN:-500}
       DEFAULT_POOL_SIZE: ${PGBOUNCER_DEFAULT_POOL_SIZE:-25}
       IGNORE_STARTUP_PARAMETERS: extra_float_digits
+    volumes:
+      - ${PG_TLS_CA_FILE:-./certs/root.crt}:/etc/pgbouncer/certs/root.crt:ro
     ports:
       - "127.0.0.1:6432:5432"
     networks:
@@ -66,9 +70,13 @@ services:
       DB_NAME: ${PG_DATABASE:?Set PG_DATABASE}
       AUTH_TYPE: scram-sha-256
       POOL_MODE: transaction
+      SERVER_TLS_SSLMODE: ${PG_SERVER_TLS_SSLMODE:-verify-ca}
+      SERVER_TLS_CA_FILE: /etc/pgbouncer/certs/root.crt
       MAX_CLIENT_CONN: ${PGBOUNCER_MAX_CLIENT_CONN:-1000}
       DEFAULT_POOL_SIZE: ${PGBOUNCER_DEFAULT_POOL_SIZE:-40}
       IGNORE_STARTUP_PARAMETERS: extra_float_digits
+    volumes:
+      - ${PG_TLS_CA_FILE:-./certs/root.crt}:/etc/pgbouncer/certs/root.crt:ro
     ports:
       - "127.0.0.1:6433:5432"
     networks:

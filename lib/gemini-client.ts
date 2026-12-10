@@ -1,6 +1,6 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
-export const DEFAULT_GEMINI_TIMEOUT_MS = 10_000;
+export const DEFAULT_GEMINI_TIMEOUT_MS = 25_000;
 
 export function getGeminiApiKey(): string {
   return process.env.GOOGLE_AI_API_KEY?.trim() || "";
@@ -22,8 +22,7 @@ export function getGeminiModelCandidates(): string[] {
     new Set(
       [
         process.env.GEMINI_MODEL?.trim(),
-        "gemini-2.5-flash",
-        "gemini-1.5-flash",
+        "gemini-3.5-flash-lite",
       ].filter(Boolean) as string[]
     )
   );

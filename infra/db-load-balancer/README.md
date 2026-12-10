@@ -16,7 +16,7 @@ Next.js App (lib/prisma.ts)
    ```bash
    cp .env.example .env
    ```
-2. Isi host PostgreSQL Primary, Read Replicas, kredensial DB, dan kredensial HAProxy Stats pada `.env`.
+2. Isi host PostgreSQL Primary, Read Replicas, kredensial DB, dan kredensial HAProxy Stats pada `.env`, serta tempatkan sertifikat root CA PostgreSQL di `./certs/root.crt` (PgBouncer mewajibkan TLS terverifikasi `verify-ca` ke backend agar tidak jatuh ke plaintext).
 3. Jalankan stack:
    ```bash
    docker compose up -d
