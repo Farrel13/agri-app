@@ -150,6 +150,7 @@ export default function HubClient({
         <HubKeuanganTab
           salesEvents={salesEvents}
           expenses={expenses}
+          storeProducts={myStoreProducts}
           onAddExpense={() => setIsAddingExpense(true)}
           onDeleteExpense={setDeleteExpenseTarget}
         />

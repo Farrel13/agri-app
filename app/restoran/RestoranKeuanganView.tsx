@@ -98,9 +98,10 @@ export default function RestoranKeuanganView({
         menus,
         hubOrders,
         expenses,
+        ingredients,
         timeFilter,
       }),
-    [menuSales, selfConsumptions, balanceMenuOrders, menus, hubOrders, expenses, timeFilter]
+    [menuSales, selfConsumptions, balanceMenuOrders, menus, hubOrders, expenses, ingredients, timeFilter]
   );
 
   const effectiveBalance = useMemo(

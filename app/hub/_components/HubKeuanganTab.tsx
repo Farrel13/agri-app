@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import type { HubExpenseItem, HubSalesItem, HubTimeFilter } from "../_types";
+import type { HubExpenseItem, HubProduct, HubSalesItem, HubTimeFilter } from "../_types";
 import { computeFilteredFinancialData, formatExpenseCategory } from "../_utils";
 
 interface HubKeuanganTabProps {
   salesEvents: HubSalesItem[];
   expenses: HubExpenseItem[];
+  storeProducts?: HubProduct[];
   onAddExpense: () => void;
   onDeleteExpense: (exp: HubExpenseItem) => void;
 }
@@ -14,14 +15,15 @@ interface HubKeuanganTabProps {
 export default function HubKeuanganTab({
   salesEvents,
   expenses,
+  storeProducts = [],
   onAddExpense,
   onDeleteExpense,
 }: HubKeuanganTabProps) {
   const [timeFilter, setTimeFilter] = useState<HubTimeFilter>("SEMUA");
 
   const filteredFinancialData = useMemo(
-    () => computeFilteredFinancialData(salesEvents, expenses, timeFilter),
-    [salesEvents, expenses, timeFilter]
+    () => computeFilteredFinancialData(salesEvents, expenses, timeFilter, storeProducts),
+    [salesEvents, expenses, timeFilter, storeProducts]
   );
 
   return (
@@ -57,11 +59,11 @@ export default function HubKeuanganTab({
 
       {/* 3 Kartu Metrik Keuangan (1 -> 2 -> 3) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {/* 1. TOTAL PENDAPATAN (OMZET) */}
+        {/* 1. OMZET PENJUALAN LUNAS */}
         <div className="finance-card bg-white p-5 rounded-xl border border-slate-200 border-l-4 border-l-emerald-700 shadow-2xs relative overflow-hidden">
           <div className="flex justify-between items-start gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
-              1. TOTAL PENDAPATAN (OMZET)
+              1. Omzet Penjualan Lunas
             </span>
             <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 shrink-0">
               ↑ Pemasukan
@@ -71,15 +73,20 @@ export default function HubKeuanganTab({
             Rp {filteredFinancialData.totalRevenue.toLocaleString("id-ID")}
           </p>
           <p className="text-xs text-slate-600 mt-1">
-            Dari {filteredFinancialData.sales.length} item pesanan bahan ke restoran
+            Dari {filteredFinancialData.sales.length} item pesanan terbayar/diproses
           </p>
+          {filteredFinancialData.pendingRevenue > 0 && (
+            <p className="text-[11px] font-semibold text-amber-800 mt-1">
+              + Rp {filteredFinancialData.pendingRevenue.toLocaleString("id-ID")} menunggu pembayaran ({filteredFinancialData.pendingSales.length} item)
+            </p>
+          )}
         </div>
 
-        {/* 2. TOTAL PENGELUARAN TOKO */}
+        {/* 2. HPP PETANI & BIAYA OPERASIONAL */}
         <div className="finance-card bg-white p-5 rounded-xl border border-slate-200 border-l-4 border-l-slate-500 shadow-2xs relative overflow-hidden">
           <div className="flex justify-between items-start gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
-              2. TOTAL PENGELUARAN TOKO
+              2. HPP Petani &amp; Operasional
             </span>
             <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300 shrink-0">
               ↓ Biaya
@@ -90,10 +97,16 @@ export default function HubKeuanganTab({
           </p>
           <div className="text-xs text-slate-600 mt-1.5 flex flex-col gap-0.5">
             <span>
-              Beli dari Petani (HPP): <strong className="text-slate-800">Rp {filteredFinancialData.totalFarmerCost.toLocaleString("id-ID")}</strong>
+              Beli dari Petani (HPP):{" "}
+              <strong className="text-slate-800">
+                Rp {filteredFinancialData.totalFarmerCost.toLocaleString("id-ID")}
+              </strong>
             </span>
             <span>
-              Operasional Toko: <strong className="text-slate-800">Rp {filteredFinancialData.totalManualExpense.toLocaleString("id-ID")}</strong>
+              Operasional Toko:{" "}
+              <strong className="text-slate-800">
+                Rp {filteredFinancialData.totalManualExpense.toLocaleString("id-ID")}
+              </strong>
             </span>
           </div>
         </div>
@@ -112,7 +125,7 @@ export default function HubKeuanganTab({
                 filteredFinancialData.netProfit >= 0 ? "text-[#143628]" : "text-rose-800"
               }`}
             >
-              3. UNTUNG BERSIH (MARGIN TOKO)
+              3. Laba Bersih Toko Hub
             </span>
             <span
               className={`text-xs font-bold px-2 py-0.5 rounded-full border shrink-0 ${
@@ -121,7 +134,8 @@ export default function HubKeuanganTab({
                   : "bg-rose-100 text-rose-800 border-rose-300"
               }`}
             >
-              {filteredFinancialData.netProfit >= 0 ? "Margin" : "Defisit"} {filteredFinancialData.profitMarginPercent}%
+              {filteredFinancialData.netProfit >= 0 ? "Margin" : "Defisit"}{" "}
+              {filteredFinancialData.profitMarginPercent}%
             </span>
           </div>
           <p
@@ -131,13 +145,55 @@ export default function HubKeuanganTab({
           >
             Rp {filteredFinancialData.netProfit.toLocaleString("id-ID")}
           </p>
+          <p className="text-xs text-slate-700 mt-1">
+            Laba Kotor Penjualan:{" "}
+            <strong className="text-emerald-800">
+              Rp {filteredFinancialData.grossProfit.toLocaleString("id-ID")} ({filteredFinancialData.grossMarginPercent}%)
+            </strong>
+          </p>
+        </div>
+      </div>
+
+      {/* Ringkasan Aset Stok Etalase & Kesiapan Gudang */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+        <div className="bg-white rounded-lg border border-slate-200 p-3">
+          <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 block">
+            Nilai Aset Stok Etalase
+          </span>
+          <p className="text-base font-extrabold text-[#143628] mt-0.5">
+            Rp {filteredFinancialData.inventoryAssetValue.toLocaleString("id-ID")}
+          </p>
+          <span className="text-[11px] text-slate-500">
+            Nilai barang siap jual di etalase Hub
+          </span>
+        </div>
+        <div className="bg-white rounded-lg border border-slate-200 p-3">
+          <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 block">
+            Piutang Menunggu Bayar
+          </span>
+          <p className="text-base font-extrabold text-amber-800 mt-0.5">
+            Rp {filteredFinancialData.pendingRevenue.toLocaleString("id-ID")}
+          </p>
+          <span className="text-[11px] text-slate-500">
+            {filteredFinancialData.pendingSales.length} item pesanan belum dilunasi restoran
+          </span>
+        </div>
+        <div className="bg-white rounded-lg border border-slate-200 p-3">
+          <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 block">
+            Peringatan Stok Menipis
+          </span>
           <p
-            className={`text-xs font-medium mt-1 ${
-              filteredFinancialData.netProfit >= 0 ? "text-slate-700" : "text-rose-800"
+            className={`text-base font-extrabold mt-0.5 ${
+              filteredFinancialData.lowStockCount > 0 ? "text-rose-700" : "text-emerald-700"
             }`}
           >
-            Keuntungan bersih yang diperoleh Toko Hub
+            {filteredFinancialData.lowStockCount} Komoditas
           </p>
+          <span className="text-[11px] text-slate-500">
+            {filteredFinancialData.lowStockCount > 0
+              ? "Stok ≤ 5 unit — segera restock dari petani"
+              : "Semua komoditas aktif dalam kondisi aman"}
+          </span>
         </div>
       </div>
 

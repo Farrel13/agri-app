@@ -139,14 +139,14 @@ export default function KeuanganSummaryCards({
           </div>
         </div>
 
-        {/* 2. Total Pengeluaran */}
+        {/* 2. Beban Laba Rugi (HPP Terjual + Operasional Dapur — Anti Double-Counting) */}
         <div className="finance-card bg-white p-5 rounded-xl border border-slate-200 border-l-4 border-l-slate-500 shadow-2xs relative overflow-hidden">
           <div className="flex justify-between items-start gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
-              2. Total Pengeluaran
+              2. Beban Laba Rugi
             </span>
             <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300 shrink-0">
-              ↓ Biaya
+              COGS + Ops
             </span>
           </div>
           <p className="text-2xl font-black text-slate-900 mt-2">
@@ -154,15 +154,9 @@ export default function KeuanganSummaryCards({
           </p>
           <div className="text-xs text-slate-600 mt-1.5 flex flex-col gap-0.5">
             <span>
-              Pengeluaran Menu:{" "}
+              HPP Porsi Terjual ({filteredFinancial.totalSoldPortions} porsi):{" "}
               <strong className="text-slate-800">
-                Rp {filteredFinancial.totalMenuExpense.toLocaleString("id-ID")}
-              </strong>
-            </span>
-            <span>
-              Belanja Bahan Hub:{" "}
-              <strong className="text-slate-800">
-                Rp {filteredFinancial.totalHubOrderExpense.toLocaleString("id-ID")}
+                Rp {filteredFinancial.totalCogsSold.toLocaleString("id-ID")}
               </strong>
             </span>
             <span>
@@ -171,10 +165,13 @@ export default function KeuanganSummaryCards({
                 Rp {filteredFinancial.totalManualExpense.toLocaleString("id-ID")}
               </strong>
             </span>
+            <span className="text-[11px] text-slate-500">
+              Belanja stok Hub &amp; porsi belum laku dicatat sebagai Aset Persediaan di bawah.
+            </span>
           </div>
         </div>
 
-        {/* 3. Untung Bersih (Laba Restoran) - State-aware */}
+        {/* 3. Untung Bersih (Laba Restoran) - State-aware + Target BEP */}
         <div
           className={`finance-card p-5 rounded-xl border-2 shadow-xs relative overflow-hidden ${
             filteredFinancial.netProfit >= 0
@@ -188,7 +185,7 @@ export default function KeuanganSummaryCards({
                 filteredFinancial.netProfit >= 0 ? "text-[#143628]" : "text-rose-800"
               }`}
             >
-              3. Untung Bersih (Laba)
+              3. Laba Bersih Restoran
             </span>
             <span
               className={`text-xs font-bold px-2 py-0.5 rounded-full border shrink-0 ${
@@ -208,13 +205,60 @@ export default function KeuanganSummaryCards({
           >
             Rp {filteredFinancial.netProfit.toLocaleString("id-ID")}
           </p>
-          <p
-            className={`text-xs font-medium mt-1 ${
-              filteredFinancial.netProfit >= 0 ? "text-slate-700" : "text-rose-800"
-            }`}
-          >
-            Pendapatan bersih restoran / warung makan Anda
+          <div className="text-xs mt-1.5 space-y-0.5">
+            <p className="text-slate-700">
+              Laba Kotor Menu:{" "}
+              <strong className="text-emerald-800">
+                Rp {filteredFinancial.grossProfit.toLocaleString("id-ID")} ({filteredFinancial.grossMarginPercent}%)
+              </strong>
+            </p>
+            {filteredFinancial.bepRemainingPortions > 0 ? (
+              <p className="text-[11px] font-semibold text-amber-800">
+                Target BEP: Butuh jual ±{filteredFinancial.bepRemainingPortions} porsi lagi untuk menutup biaya operasional.
+              </p>
+            ) : (
+              <p className="text-[11px] font-medium text-slate-600">
+                Biaya HPP terjual &amp; operasional dapur periode ini sudah tertutup.
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Ringkasan Aset Persediaan & Arus Kas Belanja (Terpisah dari Laba Rugi agar tidak double-counting) */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+        <div className="bg-white rounded-lg border border-slate-200 p-3">
+          <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 block">
+            Aset Stok Bahan Mentah
+          </span>
+          <p className="text-base font-extrabold text-[#143628] mt-0.5">
+            Rp {filteredFinancial.remainingIngredientValue.toLocaleString("id-ID")}
           </p>
+          <span className="text-[11px] text-slate-500">
+            Nilai bahan baku tersisa di gudang dapur
+          </span>
+        </div>
+        <div className="bg-white rounded-lg border border-slate-200 p-3">
+          <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 block">
+            Aset Stok Menu Belum Terjual
+          </span>
+          <p className="text-base font-extrabold text-blue-800 mt-0.5">
+            Rp {filteredFinancial.unsoldMenuStockValue.toLocaleString("id-ID")}
+          </p>
+          <span className="text-[11px] text-slate-500">
+            Modal HPP porsi menu yang masih tersedia
+          </span>
+        </div>
+        <div className="bg-white rounded-lg border border-slate-200 p-3">
+          <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 block">
+            Arus Kas Belanja Bahan Hub
+          </span>
+          <p className="text-base font-extrabold text-slate-800 mt-0.5">
+            Rp {filteredFinancial.totalHubOrderExpense.toLocaleString("id-ID")}
+          </p>
+          <span className="text-[11px] text-slate-500">
+            Pengadaan stok ({filteredFinancial.orders.length} order) — bukan beban dobel
+          </span>
         </div>
       </div>
 

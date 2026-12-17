@@ -83,11 +83,17 @@ export interface ToastMessage {
 
 export interface FilteredFinancialData {
   sales: HubSalesItem[];
+  pendingSales: HubSalesItem[];
   manualExpenses: HubExpenseItem[];
   totalRevenue: number;
+  pendingRevenue: number;
   totalFarmerCost: number;
+  grossProfit: number;
+  grossMarginPercent: number;
   totalManualExpense: number;
   totalExpense: number;
   netProfit: number;
   profitMarginPercent: number;
+  inventoryAssetValue: number;
+  lowStockCount: number;
 }

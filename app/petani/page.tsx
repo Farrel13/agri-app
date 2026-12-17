@@ -128,8 +128,14 @@ export default async function DashboardPetani() {
   const totalRevenue = products.reduce((sum, p) => sum + p.totalEarned, 0);
   const totalAutoCost = products.reduce((sum, p) => sum + p.totalCost, 0);
 
-  // Hitung total pengeluaran manual (Opsi B)
-  const totalManualExpense = rawExpenses.reduce((sum, e) => sum + e.amount, 0);
+  // Hitung total pengeluaran manual (anti double-counting: abaikan expense yg sudah tercakup di costFarmer HPP produk)
+  const productIdsWithHpp = new Set(
+    products.filter((p) => (p.costFarmer || 0) > 0).map((p) => p.id)
+  );
+  const totalManualExpense = rawExpenses.reduce(
+    (sum, e) => (e.productId && productIdsWithHpp.has(e.productId) ? sum : sum + e.amount),
+    0
+  );
   const totalExpense = totalAutoCost + totalManualExpense;
   const netProfit = totalRevenue - totalExpense;
   const profitMarginPercent = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;

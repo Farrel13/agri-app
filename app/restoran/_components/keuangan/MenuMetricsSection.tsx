@@ -63,42 +63,47 @@ export default function MenuMetricsSection({
         </div>
       </div>
 
-      {/* Banner Ringkasan Konversi Total Pengeluaran Menu -> Total Pendapatan Menu */}
+      {/* Banner Ringkasan Laba Kotor Menu & Nilai Stok Persediaan */}
       {menus.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
           <div>
             <span className="text-[11px] font-semibold text-slate-600 block">
-              Total Semua Pengeluaran Menu
+              Total Modal Produksi Menu
             </span>
             <span className="text-base font-extrabold text-slate-900">
               Rp {allMenusTotals.totalMenuExpense.toLocaleString("id-ID")}
             </span>
+            <span className="text-[10px] text-slate-500 block">
+              Aset stok belum terjual: Rp {allMenusTotals.totalUnsoldStockValue.toLocaleString("id-ID")}
+            </span>
           </div>
 
           <div>
             <span className="text-[11px] font-semibold text-slate-600 block">
-              Total Semua Pendapatan (Terjual {allMenusTotals.totalSoldPortions} porsi)
+              Omzet Terjual ({allMenusTotals.totalSoldPortions} porsi)
             </span>
             <span className="text-base font-extrabold text-emerald-700">
               Rp {allMenusTotals.totalActualRevenue.toLocaleString("id-ID")}
             </span>
+            <span className="text-[10px] text-slate-500 block">
+              HPP porsi terjual: Rp {allMenusTotals.totalSoldCogs.toLocaleString("id-ID")}
+            </span>
           </div>
 
           <div>
             <span className="text-[11px] font-semibold text-slate-600 block">
-              Total Dari Pengeluaran → Pendapatan
+              Laba Kotor Porsi Terjual
             </span>
             <span
               className={`text-base font-extrabold ${
-                allMenusTotals.totalActualNet >= 0 ? "text-emerald-700" : "text-rose-700"
+                allMenusTotals.totalGrossProfit >= 0 ? "text-emerald-700" : "text-rose-700"
               }`}
             >
-              {allMenusTotals.totalActualNet >= 0 ? "+" : ""}Rp{" "}
-              {allMenusTotals.totalActualNet.toLocaleString("id-ID")}
+              {allMenusTotals.totalGrossProfit >= 0 ? "+" : ""}Rp{" "}
+              {allMenusTotals.totalGrossProfit.toLocaleString("id-ID")}
             </span>
             <span className="text-[10px] text-slate-600 block">
-              ({allMenusTotals.totalActualRoi >= 0 ? "+" : ""}
-              {allMenusTotals.totalActualRoi}% dari pengeluaran menu)
+              Margin kotor {allMenusTotals.totalGrossMarginPercent}% per porsi terjual
             </span>
           </div>
 
@@ -110,7 +115,7 @@ export default function MenuMetricsSection({
               Rp {allMenusTotals.totalProjectedRevenue.toLocaleString("id-ID")}
             </span>
             <span className="text-[10px] text-slate-600 block">
-              Potensi selisih: {allMenusTotals.totalProjectedNet >= 0 ? "+" : ""}Rp{" "}
+              Potensi laba: {allMenusTotals.totalProjectedNet >= 0 ? "+" : ""}Rp{" "}
               {allMenusTotals.totalProjectedNet.toLocaleString("id-ID")}
             </span>
           </div>

@@ -30,8 +30,8 @@ export default function FinanceReportSection({
   const [timeFilter, setTimeFilter] = useState<TimeFilter>("SEMUA");
 
   const filteredData = useMemo(
-    () => filterFinanceByPeriod(incomeEvents, expenses, timeFilter),
-    [incomeEvents, expenses, timeFilter]
+    () => filterFinanceByPeriod(incomeEvents, expenses, timeFilter, products),
+    [incomeEvents, expenses, timeFilter, products]
   );
 
   return (
@@ -83,11 +83,11 @@ export default function FinanceReportSection({
           </p>
         </div>
 
-        {/* 2. Total Pengeluaran */}
+        {/* 2. Total Pengeluaran (HPP Terjual + Operasional Tambahan — Anti Double-Counting) */}
         <div className="finance-card bg-white p-5 rounded-xl border border-slate-200 border-l-4 border-l-slate-500 shadow-2xs relative overflow-hidden">
           <div className="flex justify-between items-start gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
-              2. Total Pengeluaran
+              2. Beban &amp; HPP Terjual
             </span>
             <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300 shrink-0">
               ↓ Biaya
@@ -98,17 +98,22 @@ export default function FinanceReportSection({
           </p>
           <div className="text-xs text-slate-600 mt-1.5 flex flex-col gap-0.5">
             <span>
-              Modal Panen :{" "}
+              HPP Panen Terjual :{" "}
               <strong className="text-slate-800">
                 Rp {filteredData.totalAutoCost.toLocaleString("id-ID")}
               </strong>
             </span>
             <span>
-              Catatan Biaya :{" "}
+              Biaya Operasional Tambahan :{" "}
               <strong className="text-slate-800">
                 Rp {filteredData.totalManualExpense.toLocaleString("id-ID")}
               </strong>
             </span>
+            {filteredData.overlappedHppExpense > 0 && (
+              <span className="text-[11px] text-emerald-700 font-medium">
+                ✓ Rp {filteredData.overlappedHppExpense.toLocaleString("id-ID")} biaya bertautan produk sudah tercakup di HPP (tidak dihitung 2x)
+              </span>
+            )}
           </div>
         </div>
 
@@ -126,7 +131,7 @@ export default function FinanceReportSection({
                 filteredData.netProfit >= 0 ? "text-[#143628]" : "text-rose-800"
               }`}
             >
-              3. Untung Bersih (Laba)
+              3. Laba Bersih Terealisasi
             </span>
             <span
               className={`text-xs font-bold px-2 py-0.5 rounded-full border shrink-0 ${
@@ -146,12 +151,62 @@ export default function FinanceReportSection({
           >
             Rp {filteredData.netProfit.toLocaleString("id-ID")}
           </p>
-          <p
-            className={`text-xs font-medium mt-1 ${
-              filteredData.netProfit >= 0 ? "text-slate-700" : "text-rose-800"
-            }`}
-          >
-            Uang bersih yang diterima petani
+          <p className="text-xs text-slate-700 mt-1">
+            Laba Kotor Panen:{" "}
+            <strong className="text-emerald-800">
+              Rp {filteredData.grossProfit.toLocaleString("id-ID")} ({filteredData.grossMarginPercent}%)
+            </strong>
+          </p>
+        </div>
+      </div>
+
+      {/* Panel Aset Stok Panen Tersisa & Progress Titik Impas (BEP) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-4">
+        <div className="bg-white rounded-lg border border-slate-200 p-3.5 space-y-2">
+          <div className="flex justify-between items-center gap-2">
+            <span className="text-xs font-bold text-slate-800">
+              Progress Balik Modal (Titik Impas / BEP)
+            </span>
+            <span className="text-xs font-extrabold text-[#143628]">
+              {filteredData.bepProgressPercent}%
+            </span>
+          </div>
+          <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-[#143628] rounded-full transition-all"
+              style={{ width: `${filteredData.bepProgressPercent}%` }}
+            />
+          </div>
+          <p className="text-[11px] text-slate-600">
+            {filteredData.remainingToBep > 0 ? (
+              <>
+                Modal tertanam Rp {filteredData.totalInvestedCapital.toLocaleString("id-ID")} • butuh omzet{" "}
+                <strong className="text-amber-800">
+                  Rp {filteredData.remainingToBep.toLocaleString("id-ID")}
+                </strong>{" "}
+                lagi untuk balik modal.
+              </>
+            ) : (
+              <span className="text-emerald-700 font-semibold">
+                Modal produksi &amp; operasional sudah tertutup (BEP tercapai).
+              </span>
+            )}
+          </p>
+        </div>
+
+        <div className="bg-white rounded-lg border border-slate-200 p-3.5 flex flex-col justify-between">
+          <span className="text-xs font-bold text-slate-800">
+            Potensi Omzet dari Stok Panen Tersisa (Aset)
+          </span>
+          <p className="text-xl font-black text-[#143628] mt-1">
+            Rp {filteredData.remainingStockValue.toLocaleString("id-ID")}
+          </p>
+          <p className="text-[11px] text-slate-600 mt-1">
+            Termasuk stok titipan aktif di etalase Hub senilai{" "}
+            <strong className="text-slate-800">
+              Rp {filteredData.verifiedUnsoldValue.toLocaleString("id-ID")}
+            </strong>{" "}
+            (belum terjual ke restoran — bukan kerugian).
           </p>
         </div>
       </div>
@@ -376,17 +431,29 @@ export default function FinanceReportSection({
             </div>
           ) : (
             <div className="space-y-2 max-h-90 overflow-y-auto pr-1">
-              {filteredData.manualExpenses.map((exp) => (
+              {filteredData.manualExpenses.map((exp) => {
+                const isCoveredByHpp = Boolean(
+                  exp.productId && filteredData.productIdsWithHpp.has(exp.productId)
+                );
+                return (
                 <div
                   key={exp.id}
                   className="p-2.5 rounded-md border border-slate-100 bg-slate-50/70 flex justify-between items-center gap-2 text-xs"
                 >
                   <div className="space-y-0.5">
-                    <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                    <div className="font-semibold text-slate-900 flex flex-wrap items-center gap-1.5">
                       <span>{exp.title}</span>
                       <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-200 text-slate-700">
                         {getExpenseCategoryLabel(exp.category)}
                       </span>
+                      {isCoveredByHpp && (
+                        <span
+                          className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200"
+                          title="Biaya ini ditautkan ke panen yang sudah memiliki HPP sehingga tidak dipotong dua kali"
+                        >
+                          Tercakup di HPP
+                        </span>
+                      )}
                     </div>
                     <div className="text-[11px] text-slate-600">
                       {new Date(exp.date).toLocaleDateString("id-ID", {
@@ -399,7 +466,11 @@ export default function FinanceReportSection({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <div className="font-bold text-slate-900 text-right">
+                    <div
+                      className={`font-bold text-right ${
+                        isCoveredByHpp ? "text-slate-400 line-through" : "text-slate-900"
+                      }`}
+                    >
                       - Rp {exp.amount.toLocaleString("id-ID")}
                     </div>
                     <button
@@ -412,7 +483,8 @@ export default function FinanceReportSection({
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

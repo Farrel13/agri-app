@@ -2,6 +2,7 @@ import type {
   BenchmarkItem,
   ExpenseItem,
   IncomeEventItem,
+  Product,
   TimeFilter,
 } from "./_types";
 
@@ -101,7 +102,8 @@ export function evaluateFarmerPrice(
 export function filterFinanceByPeriod(
   incomeEvents: IncomeEventItem[],
   expenses: ExpenseItem[],
-  timeFilter: TimeFilter
+  timeFilter: TimeFilter,
+  products: Product[] = []
 ) {
   const now = new Date();
   const isSameDay = (d: Date) =>
@@ -122,22 +124,74 @@ export function filterFinanceByPeriod(
   const filteredIncomes = incomeEvents.filter((it) => datePasses(it.date));
   const filteredManualExpenses = expenses.filter((ex) => datePasses(ex.date));
 
+  // Anti Double-Counting:
+  // Jika pengeluaran manual ditautkan ke produk yang sudah memakai Kalkulator HPP (costFarmer > 0),
+  // maka biaya tsb sudah tercakup di HPP terjual (totalAutoCost) dan tidak dipotong dua kali.
+  const productIdsWithHpp = new Set(
+    products.filter((p) => (p.costFarmer || 0) > 0).map((p) => p.id)
+  );
+
+  let effectiveManualExpense = 0;
+  let overlappedHppExpense = 0;
+
+  for (const ex of filteredManualExpenses) {
+    if (ex.productId && productIdsWithHpp.has(ex.productId)) {
+      overlappedHppExpense += ex.amount;
+    } else {
+      effectiveManualExpense += ex.amount;
+    }
+  }
+
   const totalRev = filteredIncomes.reduce((sum, it) => sum + it.revenue, 0);
   const totalAuto = filteredIncomes.reduce((sum, it) => sum + it.costAuto, 0);
-  const totalManual = filteredManualExpenses.reduce((sum, ex) => sum + ex.amount, 0);
-  const totalExp = totalAuto + totalManual;
+  const grossProfit = totalRev - totalAuto;
+  const grossMarginPercent =
+    totalRev > 0 ? Math.round((grossProfit / totalRev) * 1000) / 10 : 0;
+
+  const totalExp = totalAuto + effectiveManualExpense;
   const netProf = totalRev - totalExp;
   const marginPct = totalRev > 0 ? Math.round((netProf / totalRev) * 1000) / 10 : 0;
+
+  // Aset Stok Panen Tersisa & Progress Titik Impas (BEP)
+  const remainingStockValue = products.reduce(
+    (sum, p) => sum + Math.max(0, p.stock) * p.priceFarmer,
+    0
+  );
+  const verifiedUnsoldValue = products.reduce(
+    (sum, p) => sum + (p.isVerified && p.stock > 0 ? p.stock * p.priceFarmer : 0),
+    0
+  );
+  const totalHarvestCostCapital = products.reduce(
+    (sum, p) => sum + (Math.max(0, p.stock) + (p.soldQuantity || 0)) * (p.costFarmer || 0),
+    0
+  );
+  const totalInvestedCapital = totalHarvestCostCapital + effectiveManualExpense;
+  const bepProgressPercent =
+    totalInvestedCapital > 0
+      ? Math.min(100, Math.round((totalRev / totalInvestedCapital) * 100))
+      : totalRev > 0
+      ? 100
+      : 0;
+  const remainingToBep = Math.max(0, totalInvestedCapital - totalRev);
 
   return {
     incomes: filteredIncomes,
     manualExpenses: filteredManualExpenses,
+    productIdsWithHpp,
     totalRevenue: totalRev,
     totalAutoCost: totalAuto,
-    totalManualExpense: totalManual,
+    grossProfit,
+    grossMarginPercent,
+    totalManualExpense: effectiveManualExpense,
+    overlappedHppExpense,
     totalExpense: totalExp,
     netProfit: netProf,
     profitMarginPercent: marginPct,
+    remainingStockValue,
+    verifiedUnsoldValue,
+    totalInvestedCapital,
+    bepProgressPercent,
+    remainingToBep,
   };
 }
 
