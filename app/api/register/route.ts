@@ -16,6 +16,7 @@ import {
   isValidUsername,
   sanitizePlainText,
 } from "@/lib/security-validators";
+import { canonicalizeProvince } from "@/lib/indonesia-provinces";
 
 const DEFAULT_ADDRESS_LABEL_BY_ROLE: Record<string, string> = {
   RESTAURANT: "Dapur Utama",
@@ -150,7 +151,7 @@ export async function POST(request: Request) {
     const cleanPhone = sanitizePlainText(phoneNumber, 20);
     const cleanStreet = sanitizePlainText(street, 200);
     const cleanCity = sanitizePlainText(city, 80);
-    const cleanProvince = sanitizePlainText(province, 80);
+    const cleanProvince = canonicalizeProvince(sanitizePlainText(province, 80));
     const cleanPostalCode = sanitizePlainText(postalCode, 10);
 
     if (cleanName.length < 2) {

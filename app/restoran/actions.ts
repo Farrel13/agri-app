@@ -6,6 +6,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { revalidatePath } from "next/cache";
 import { checkServerActionRateLimit } from "@/lib/rate-limit";
 import { lockAndGetRestaurantBalance } from "@/lib/restaurant-balance";
+import { canonicalizeProvince } from "@/lib/indonesia-provinces";
 import { Address } from "@prisma/client";
 
 export interface CartItemInput {
@@ -421,7 +422,8 @@ export async function addRestaurantAddressAction(formData: FormData): Promise<Ad
     const phoneNumber = (formData.get("phoneNumber") as string)?.trim() || "081234567890";
     const street = (formData.get("street") as string)?.trim();
     const city = (formData.get("city") as string)?.trim();
-    const province = (formData.get("province") as string)?.trim() || "DKI Jakarta";
+    const province =
+      canonicalizeProvince((formData.get("province") as string)?.trim()) || "DKI Jakarta";
     const postalCode = (formData.get("postalCode") as string)?.trim() || null;
 
     if (!street || !city) {

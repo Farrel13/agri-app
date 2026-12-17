@@ -44,17 +44,27 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
 
-        // Ambil identifier IP secara aman untuk Rate Limiting (Mencegah brute-force password)
+        // Ambil identifier IP terkunci platform & target username/email untuk Dual-Key Rate Limiting (OWASP A07)
         const ip = getClientIp(req?.headers as Record<string, string | string[] | undefined>);
-        const rateKey = `auth_${credentials.username}_${ip}`;
-        
-        // Batasi maksimal 5 percobaan login gagal per 60 detik (OWASP A07)
-        const rateCheck = await checkRateLimit(rateKey, 5, 60 * 1000);
-        if (!rateCheck.success) {
+        const normalizedTarget = credentials.username.trim().toLowerCase();
+
+        // Dual-Key di Redis (+ Ephemeral Cache):
+        // 1. Target Account Key (`auth:target:<username/email>`) -> memblokir brute-force multi-IP ke 1 akun (maks 5x/menit)
+        // 2. Client IP Key (`auth:ip:<ip>`) -> pertahanan berlapis selain Edge Middleware untuk 1 IP ke banyak akun (maks 15x/menit)
+        const [targetRateCheck, ipRateCheck] = await Promise.all([
+          checkRateLimit(`auth:target:${normalizedTarget}`, 5, 60 * 1000),
+          checkRateLimit(`auth:ip:${ip}`, 15, 60 * 1000),
+        ]);
+
+        if (!targetRateCheck.success || !ipRateCheck.success) {
           logSecurityEvent({
             level: "SECURITY_ALERT",
             action: "AUTH_BRUTE_FORCE_BLOCKED",
-            details: { username: credentials.username, ip: String(ip) },
+            details: {
+              username: normalizedTarget,
+              ip: String(ip),
+              blockedBy: !targetRateCheck.success ? "TARGET_ACCOUNT_KEY" : "CLIENT_IP_KEY",
+            },
           });
           throw new Error("Terlalu banyak percobaan login gagal. Silakan coba lagi setelah 1 menit.");
         }

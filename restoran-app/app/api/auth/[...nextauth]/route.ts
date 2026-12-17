@@ -42,9 +42,12 @@ export const authOptions: NextAuthOptions = {
         }
 
         const ip = getClientIp(req?.headers as Record<string, string | string[] | undefined>);
-        const rateKey = `resto_auth_${credentials.username}_${ip}`;
-        const rateCheck = await checkRateLimit(rateKey, 5, 60 * 1000);
-        if (!rateCheck.success) {
+        const normalizedTarget = credentials.username.trim().toLowerCase();
+        const [targetRateCheck, ipRateCheck] = await Promise.all([
+          checkRateLimit(`resto_auth:target:${normalizedTarget}`, 5, 60 * 1000),
+          checkRateLimit(`resto_auth:ip:${ip}`, 15, 60 * 1000),
+        ]);
+        if (!targetRateCheck.success || !ipRateCheck.success) {
           throw new Error("Terlalu banyak percobaan login. Coba lagi dalam 1 menit.");
         }
 

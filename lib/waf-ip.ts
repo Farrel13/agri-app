@@ -1,10 +1,13 @@
 /**
- * Utilitas Ekstraksi & Validasi IP Klien yang Akurat untuk Vercel Edge & Reverse Proxy.
+ * Utilitas Ekstraksi & Validasi IP Klien yang Akurat menggunakan Header IP Terkunci Platform.
  *
- * Prioritas Header (Anti-Spoofing di Vercel):
- * 1. `x-real-ip` — Ditimpa langsung oleh Vercel Edge Network dengan IP klien asli.
- * 2. Indeks pertama dari `x-forwarded-for` — Ditimpa oleh Vercel Edge dengan IP klien asli di posisi paling kiri.
- * 3. Fallback `x-vercel-forwarded-for` / `cf-connecting-ip` (untuk kompatibilitas proxy/CDN tambahan).
+ * Prioritas Header (Anti-Spoofing):
+ * 1. `cf-connecting-ip` — Jika `TRUST_CLOUDFLARE_IP=true` (Cloudflare di depan Vercel/origin).
+ * 2. `x-real-ip` — Header terkunci bawaan Vercel Edge Network yang menimpa header dari klien.
+ * 3. `cf-connecting-ip` — Header terkunci bawaan Cloudflare (jika menggunakan Cloudflare).
+ * 4. `x-vercel-forwarded-for` — Header terkunci cadangan bawaan Vercel.
+ * 5. Fallback `x-forwarded-for` HANYA di luar production (local dev) dan mengambil IP paling kanan
+ *    (bukan nilai pertama/paling kiri yang mudah dipalsukan klien).
  *
  * Aman dijalankan di Edge Runtime (middleware), Node.js (API/Server Actions), maupun Client Component.
  */
@@ -80,7 +83,9 @@ export function isLoopbackIp(raw: string | null | undefined): boolean {
 }
 
 /**
- * Ekstrak alamat IP klien yang akurat menggunakan header Vercel (`x-real-ip` atau indeks pertama `x-forwarded-for`).
+ * Ekstrak alamat IP klien yang akurat menggunakan header IP terkunci platform
+ * (`x-real-ip` bawaan Vercel atau `cf-connecting-ip` bawaan Cloudflare),
+ * bukan sekadar nilai pertama `x-forwarded-for` yang mudah dipalsukan klien.
  */
 export function extractClientIp(source?: HeaderSource): string {
   if (!source) return "127.0.0.1";
@@ -98,30 +103,32 @@ export function extractClientIp(source?: HeaderSource): string {
     return typeof val === "string" ? val : null;
   };
 
-  // 1. Prioritaskan x-real-ip (ditimpa langsung oleh Vercel Edge, anti-spoofing)
-  const realIp = normalizeIpAddress(getHeader("x-real-ip"));
-  if (realIp && isValidIpAddress(realIp)) {
-    return realIp;
-  }
+  const trustCloudflareFirst = process.env.TRUST_CLOUDFLARE_IP === "true";
+  const platformHeaders = trustCloudflareFirst
+    ? ["cf-connecting-ip", "x-real-ip", "x-vercel-forwarded-for"]
+    : ["x-real-ip", "cf-connecting-ip", "x-vercel-forwarded-for"];
 
-  // 2. Indeks pertama dari x-forwarded-for (ditimpa oleh Vercel Edge di posisi paling kiri)
-  const forwardedFor = getHeader("x-forwarded-for");
-  if (forwardedFor) {
-    const firstForwarded = normalizeIpAddress(forwardedFor.split(",")[0]);
-    if (firstForwarded && isValidIpAddress(firstForwarded)) {
-      return firstForwarded;
+  // 1. Prioritaskan header IP yang terkunci oleh platform (Vercel / Cloudflare)
+  for (const headerName of platformHeaders) {
+    const candidate = normalizeIpAddress(getHeader(headerName));
+    if (candidate && isValidIpAddress(candidate)) {
+      return candidate;
     }
   }
 
-  // 3. Fallback header proxy cloud lain jika tersedia
-  const vercelForwarded = normalizeIpAddress(getHeader("x-vercel-forwarded-for"));
-  if (vercelForwarded && isValidIpAddress(vercelForwarded)) {
-    return vercelForwarded;
-  }
-
-  const cfIp = normalizeIpAddress(getHeader("cf-connecting-ip"));
-  if (cfIp && isValidIpAddress(cfIp)) {
-    return cfIp;
+  // 2. Jangan percaya nilai pertama x-forwarded-for di production (rentan IP spoofing).
+  // Hanya gunakan fallback x-forwarded-for pada local development (mengambil entri paling kanan).
+  if (process.env.NODE_ENV !== "production") {
+    const forwardedFor = getHeader("x-forwarded-for");
+    if (forwardedFor) {
+      const parts = forwardedFor
+        .split(",")
+        .map((part) => normalizeIpAddress(part))
+        .filter((ip) => ip && isValidIpAddress(ip));
+      if (parts.length > 0) {
+        return parts[parts.length - 1];
+      }
+    }
   }
 
   return "127.0.0.1";

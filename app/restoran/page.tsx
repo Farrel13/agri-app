@@ -29,7 +29,19 @@ export default async function DashboardRestoran() {
         select: { id: true, name: true }, // Asal Petani
       },
       verifiedBy: {
-        select: { id: true, name: true }, // Toko Pedagang (Hub)
+        select: {
+          id: true,
+          name: true, // Toko Pedagang (Hub)
+          addresses: {
+            select: {
+              city: true,
+              province: true,
+              isPrimary: true,
+            },
+            orderBy: { isPrimary: "desc" },
+            take: 1,
+          },
+        },
       },
       reviews: {
         select: {
@@ -47,8 +59,17 @@ export default async function DashboardRestoran() {
       p.reviews.length > 0
         ? p.reviews.reduce((sum, r) => sum + r.rating, 0) / p.reviews.length
         : null;
+    const hubPrimaryAddress = p.verifiedBy?.addresses?.[0] ?? null;
     return {
       ...p,
+      verifiedBy: p.verifiedBy
+        ? {
+            id: p.verifiedBy.id,
+            name: p.verifiedBy.name,
+            city: hubPrimaryAddress?.city ?? null,
+            province: hubPrimaryAddress?.province ?? null,
+          }
+        : null,
       averageRating: avgRating,
       reviewCount: p.reviews.length,
     };

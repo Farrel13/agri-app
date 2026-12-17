@@ -42,7 +42,9 @@ function getUpstashLimiter(maxRequests: number, windowMs: number): Ratelimit | n
         redis,
         limiter: Ratelimit.slidingWindow(maxRequests, `${windowSec} s`),
         analytics: true,
-        prefix: "@agri_ratelimit",
+        prefix: `@agri_ratelimit:${key}`,
+        // Simpan identifier yang sudah terblokir di memori instan agar tidak terus-menerus memanggil Redis
+        ephemeralCache: new Map<string, number>(),
       })
     );
   }
@@ -122,7 +124,7 @@ export async function checkRateLimit(
 }
 
 /**
- * Helper untuk mengambil IP client dari request headers secara aman di lingkungan cloud (Vercel Edge `x-real-ip` / indeks pertama `x-forwarded-for`).
+ * Helper untuk mengambil IP client dari header yang terkunci platform (`x-real-ip` Vercel / `cf-connecting-ip` Cloudflare).
  */
 export function getClientIp(
   request?: Request | Headers | Record<string, string | string[] | undefined> | null

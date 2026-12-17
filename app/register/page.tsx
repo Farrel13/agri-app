@@ -9,6 +9,7 @@ import {
   isValidPostalCode,
   isValidUsername,
 } from "@/lib/security-validators";
+import { INDONESIA_PROVINCES } from "@/lib/indonesia-provinces";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -82,8 +83,13 @@ export default function RegisterPage() {
       return;
     }
 
-    if (!formData.street.trim() || !formData.city.trim() || !formData.phoneNumber.trim()) {
-      setError("Mohon lengkapi alamat operasional dan nomor telepon aktif.");
+    if (
+      !formData.street.trim() ||
+      !formData.city.trim() ||
+      !formData.province.trim() ||
+      !formData.phoneNumber.trim()
+    ) {
+      setError("Mohon lengkapi alamat operasional (termasuk provinsi) dan nomor telepon aktif.");
       return;
     }
 
@@ -392,15 +398,21 @@ export default function RegisterPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1.5">Provinsi</label>
-                <input
-                  type="text"
+                <select
                   required
-                  maxLength={80}
-                  placeholder="cth: Jawa Barat"
                   value={formData.province}
                   onChange={(e) => setFormData({ ...formData, province: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-[#143628] focus:ring-2 focus:ring-[#143628]/15 transition"
-                />
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm text-gray-900 bg-white outline-none focus:border-[#143628] focus:ring-2 focus:ring-[#143628]/15 transition"
+                >
+                  <option value="" disabled>
+                    Pilih Provinsi...
+                  </option>
+                  {INDONESIA_PROVINCES.map((prov) => (
+                    <option key={prov} value={prov}>
+                      {prov}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div>

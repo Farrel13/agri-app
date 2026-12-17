@@ -1,6 +1,7 @@
 import { getToken } from "next-auth/jwt";
 import { NextResponse } from "next/server";
 import type { NextFetchEvent, NextRequest } from "next/server";
+import { Ratelimit } from "@upstash/ratelimit";
 import { upstashRedis as edgeRedis } from "@/lib/redis";
 import {
   getRoleHomePath,
@@ -35,6 +36,18 @@ const BLOCKED_LOG_THROTTLE_MS = 60 * 1000;
 const loginRateLimitMap = new Map<string, EdgeRateLimitRecord>();
 const edgeBlacklistCache = new Map<string, EdgeBlacklistCacheEntry>();
 const blockedLogThrottleMap = new Map<string, number>();
+
+// Dual-Key Layer 1 (Edge Middleware): Rate limiter berbasis IP via Upstash Redis + Ephemeral Cache
+const edgeLoginIpEphemeralCache = new Map<string, number>();
+const edgeLoginIpRatelimit = edgeRedis
+  ? new Ratelimit({
+      redis: edgeRedis,
+      limiter: Ratelimit.slidingWindow(15, "60 s"),
+      analytics: true,
+      prefix: "@agri_ratelimit:edge_login_ip",
+      ephemeralCache: edgeLoginIpEphemeralCache,
+    })
+  : null;
 
 const ROLE_ROUTE_RULES: Array<{
   prefix: string;
@@ -91,7 +104,7 @@ function matchRoutePrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
-function checkLoginEdgeRateLimit(
+function checkMemoryLoginEdgeRateLimit(
   clientIp: string,
   maxAttempts = 15,
   windowMs = 60 * 1000
@@ -113,6 +126,27 @@ function checkLoginEdgeRateLimit(
 
   record.count += 1;
   return { allowed: true, remaining: maxAttempts - record.count };
+}
+
+async function checkLoginEdgeRateLimit(
+  clientIp: string,
+  event: NextFetchEvent,
+  maxAttempts = 15,
+  windowMs = 60 * 1000
+): Promise<{ allowed: boolean; remaining: number }> {
+  if (edgeLoginIpRatelimit) {
+    try {
+      const result = await edgeLoginIpRatelimit.limit(`ip:${clientIp}`);
+      if (result.pending && typeof event?.waitUntil === "function") {
+        event.waitUntil(result.pending);
+      }
+      return { allowed: result.success, remaining: result.remaining };
+    } catch {
+      // Fallback ke in-memory jika Redis tidak dapat dijangkau dari Edge
+    }
+  }
+
+  return checkMemoryLoginEdgeRateLimit(clientIp, maxAttempts, windowMs);
 }
 
 async function signWafLogPayload(
@@ -338,9 +372,9 @@ export async function middleware(req: NextRequest, event: NextFetchEvent) {
     }
   }
 
-  // 2. Edge Brute-Force Rate Limiter for Credentials Login
+  // 2. Edge Brute-Force Rate Limiter for Credentials Login (Dual-Key Layer 1: IP di Redis + Ephemeral Cache)
   if (req.method === "POST" && pathname.includes("/api/auth/callback/credentials")) {
-    const rateCheck = checkLoginEdgeRateLimit(clientIp, 15, 60 * 1000);
+    const rateCheck = await checkLoginEdgeRateLimit(clientIp, event, 15, 60 * 1000);
     if (!rateCheck.allowed) {
       dispatchWafAlert(
         "AUTH_BRUTE_FORCE_BLOCKED",

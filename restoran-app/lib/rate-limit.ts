@@ -7,14 +7,32 @@ const memoryStore = new Map<string, RateLimitRecord>();
 
 export function getClientIp(headers?: Record<string, string | string[] | undefined>): string {
   if (!headers) return "127.0.0.1";
-  const fwd = headers["x-forwarded-for"];
-  if (typeof fwd === "string" && fwd.trim()) {
-    return fwd.split(",")[0].trim();
+
+  const readHeader = (key: string): string => {
+    const val = headers[key] ?? headers[key.toLowerCase()];
+    if (Array.isArray(val)) return (val[0] || "").trim();
+    return typeof val === "string" ? val.trim() : "";
+  };
+
+  const trustCloudflareFirst = process.env.TRUST_CLOUDFLARE_IP === "true";
+  const platformHeaders = trustCloudflareFirst
+    ? ["cf-connecting-ip", "x-real-ip", "x-vercel-forwarded-for"]
+    : ["x-real-ip", "cf-connecting-ip", "x-vercel-forwarded-for"];
+
+  for (const headerName of platformHeaders) {
+    const ip = readHeader(headerName);
+    if (ip) return ip;
   }
-  const realIp = headers["x-real-ip"];
-  if (typeof realIp === "string" && realIp.trim()) {
-    return realIp.trim();
+
+  // Hanya gunakan fallback x-forwarded-for (entri paling kanan) di luar production
+  if (process.env.NODE_ENV !== "production") {
+    const fwd = readHeader("x-forwarded-for");
+    if (fwd) {
+      const parts = fwd.split(",").map((p) => p.trim()).filter(Boolean);
+      if (parts.length > 0) return parts[parts.length - 1];
+    }
   }
+
   return "127.0.0.1";
 }
 
