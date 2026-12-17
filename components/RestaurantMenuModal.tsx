@@ -4,6 +4,11 @@ import React, { useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import AiPricingAdvisorBox from "@/components/AiPricingAdvisorBox";
 import ModalDialog from "@/components/ModalDialog";
+import ProfitGuardAlert from "@/components/ProfitGuardAlert";
+import {
+  evaluateListingProfitability,
+  type ProfitGuardResult,
+} from "@/lib/profit-guard";
 import {
   createRestaurantMenuAction,
   updateRestaurantMenuAction,
@@ -43,6 +48,7 @@ export default function RestaurantMenuModal({
 
   const [submitting, setSubmitting] = useState(false);
   const [modalAlert, setModalAlert] = useState<string | null>(null);
+  const [profitGuardAlert, setProfitGuardAlert] = useState<ProfitGuardResult | null>(null);
 
   const [menuName, setMenuName] = useState("");
   const [menuCategory, setMenuCategory] = useState("MAKANAN");
@@ -358,38 +364,14 @@ export default function RestaurantMenuModal({
     setSellingPrice(String(suggested));
   };
 
-  const handleSubmitMenu = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setModalAlert(null);
-
-    if (!editingMenu) {
-      if (availableIngredients.length === 0) {
-        notify({
-          type: "error",
-          text: "Bahan untuk menu tidak ada! Selesaikan pesanan bahan dari Hub atau tambah stok bahan dapur terlebih dahulu.",
-        });
-        return;
-      }
-
-      const validSelected = selectedIngredientsDetail.filter((item) => item.quantityUsed > 0);
-      if (validSelected.length === 0) {
-        notify({
-          type: "error",
-          text: "Bahan untuk menu belum dipilih. Pilih minimal 1 bahan pokok dari stok restoran sebelum menyimpan menu.",
-        });
-        return;
-      }
-
-      if (hasOverStockIngredient) {
-        notify({
-          type: "error",
-          text: "Jumlah bahan pokok yang dipakai melebihi sisa stok yang tersedia.",
-        });
-        return;
-      }
-    }
-
+  const executeSubmitMenu = async (overrideSellingPrice?: number) => {
     setSubmitting(true);
+    setProfitGuardAlert(null);
+
+    const finalSellingPrice =
+      overrideSellingPrice !== undefined
+        ? overrideSellingPrice
+        : Number(sellingPrice) || 0;
 
     const details: MenuExpenseDetails = {
       mainIngredientCost: Math.max(
@@ -428,7 +410,7 @@ export default function RestaurantMenuModal({
           expenseAmount: Number(expenseAmount) || 0,
           expenseDetails: details,
           portionProduced: Number(portionProduced) || 1,
-          sellingPrice: Number(sellingPrice) || 0,
+          sellingPrice: finalSellingPrice,
           stock: Math.max(0, Math.floor(Number(menuStock) || 0)),
           notes: menuNotes,
         })
@@ -440,7 +422,7 @@ export default function RestaurantMenuModal({
           expenseAmount: finalExpenseAmount,
           expenseDetails: details,
           portionProduced: Number(portionProduced) || 1,
-          sellingPrice: Number(sellingPrice) || 0,
+          sellingPrice: finalSellingPrice,
           stock: Math.max(0, Math.floor(Number(menuStock) || 0)),
           initialSoldCount: Number(initialSoldCount) || 0,
           notes: menuNotes,
@@ -456,6 +438,53 @@ export default function RestaurantMenuModal({
     } else {
       notify({ type: "error", text: res.message });
     }
+  };
+
+  const handleSubmitMenu = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setModalAlert(null);
+
+    if (!editingMenu) {
+      if (availableIngredients.length === 0) {
+        notify({
+          type: "error",
+          text: "Bahan untuk menu tidak ada! Selesaikan pesanan bahan dari Hub atau tambah stok bahan dapur terlebih dahulu.",
+        });
+        return;
+      }
+
+      const validSelected = selectedIngredientsDetail.filter((item) => item.quantityUsed > 0);
+      if (validSelected.length === 0) {
+        notify({
+          type: "error",
+          text: "Bahan untuk menu belum dipilih. Pilih minimal 1 bahan pokok dari stok restoran sebelum menyimpan menu.",
+        });
+        return;
+      }
+
+      if (hasOverStockIngredient) {
+        notify({
+          type: "error",
+          text: "Jumlah bahan pokok yang dipakai melebihi sisa stok yang tersedia.",
+        });
+        return;
+      }
+    }
+
+    const evaluation = evaluateListingProfitability({
+      unitCost: modalPreview.costPerPortion,
+      sellingPrice: Number(sellingPrice) || 0,
+      estimatedOpsPct: 15,
+      targetNetMarginPct: 30,
+      roundStep: 500,
+      unitLabel: yieldUnit,
+    });
+    if (evaluation.needsAdjustment) {
+      setProfitGuardAlert(evaluation);
+      return;
+    }
+
+    await executeSubmitMenu();
   };
 
   return (
@@ -1239,6 +1268,24 @@ export default function RestaurantMenuModal({
               className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
             />
           </div>
+
+          {profitGuardAlert && (
+            <ProfitGuardAlert
+              evaluation={profitGuardAlert}
+              loading={submitting}
+              onUseRecommendedAndSubmit={() => {
+                const rec = profitGuardAlert.recommendedPrice;
+                setSellingPrice(String(rec));
+                executeSubmitMenu(rec);
+              }}
+              onApplyRecommendedOnly={() => {
+                setSellingPrice(String(profitGuardAlert.recommendedPrice));
+                setProfitGuardAlert(null);
+              }}
+              onKeepCurrentAndSubmit={() => executeSubmitMenu()}
+              onDismiss={() => setProfitGuardAlert(null)}
+            />
+          )}
 
           <div className="flex gap-2 pt-2 border-t border-slate-200">
             <button

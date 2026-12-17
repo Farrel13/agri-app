@@ -6,6 +6,11 @@ import { addProductAction } from "../actions";
 import { useRouter } from "next/navigation";
 import { useState, useMemo } from "react";
 import { compressImage } from "@/lib/compressImage";
+import {
+  evaluateListingProfitability,
+  type ProfitGuardResult,
+} from "@/lib/profit-guard";
+import ProfitGuardAlert from "@/components/ProfitGuardAlert";
 
 export interface BenchmarkItem {
   id: string;
@@ -37,6 +42,7 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
   const [compressing, setCompressing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [profitGuardAlert, setProfitGuardAlert] = useState<ProfitGuardResult | null>(null);
 
   // State Kalkulator Kebutuhan Tanaman
   const [showCalculator, setShowCalculator] = useState(false);
@@ -172,16 +178,17 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const executeSubmit = async (overridePriceFarmer?: number) => {
+    const finalPrice = overridePriceFarmer !== undefined ? String(overridePriceFarmer) : priceFarmer;
     setLoading(true);
+    setProfitGuardAlert(null);
     setErrorMessage(null);
 
-    const formData = new FormData(e.currentTarget);
+    const formData = new FormData();
     formData.set("name", name);
     formData.set("stock", stock);
     formData.set("unit", unit);
-    formData.set("priceFarmer", priceFarmer);
+    formData.set("priceFarmer", finalPrice);
     formData.set("costFarmer", costFarmer);
 
     if (calculatedDetails) {
@@ -200,6 +207,22 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
     } else {
       setErrorMessage(res.message);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const evaluation = evaluateListingProfitability({
+      unitCost: Number(costFarmer) || 0,
+      sellingPrice: Number(priceFarmer) || 0,
+      estimatedOpsPct: 10,
+      targetNetMarginPct: 25,
+      unitLabel: unit,
+    });
+    if (evaluation.needsAdjustment) {
+      setProfitGuardAlert(evaluation);
+      return;
+    }
+    await executeSubmit();
   };
 
   return (
@@ -576,6 +599,24 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
               </div>
             )}
           </div>
+
+          {profitGuardAlert && (
+            <ProfitGuardAlert
+              evaluation={profitGuardAlert}
+              loading={loading}
+              onUseRecommendedAndSubmit={() => {
+                const rec = profitGuardAlert.recommendedPrice;
+                setPriceFarmer(rec.toString());
+                executeSubmit(rec);
+              }}
+              onApplyRecommendedOnly={() => {
+                setPriceFarmer(profitGuardAlert.recommendedPrice.toString());
+                setProfitGuardAlert(null);
+              }}
+              onKeepCurrentAndSubmit={() => executeSubmit()}
+              onDismiss={() => setProfitGuardAlert(null)}
+            />
+          )}
 
           <button
             type="submit"

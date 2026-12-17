@@ -3,6 +3,11 @@
 import { useState } from "react";
 import Image from "next/image";
 import ModalDialog from "@/components/ModalDialog";
+import ProfitGuardAlert from "@/components/ProfitGuardAlert";
+import {
+  evaluateListingProfitability,
+  type ProfitGuardResult,
+} from "@/lib/profit-guard";
 import { verifyProductAction } from "../actions";
 import type { BenchmarkItem, HubProduct, ToastMessage } from "../_types";
 import { findMatchingBenchmark } from "../_utils";
@@ -31,19 +36,22 @@ function VerifyProductForm({
   const [verifyPriceHub, setVerifyPriceHub] = useState(product.priceFarmer.toString());
   const [verifyDesc, setVerifyDesc] = useState("");
   const [loading, setLoading] = useState(false);
+  const [profitGuardAlert, setProfitGuardAlert] = useState<ProfitGuardResult | null>(null);
 
   const bench = findMatchingBenchmark(product.name, benchmarkPrices);
 
-  const handleVerify = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const executeVerify = async (overridePriceHub?: number) => {
+    const finalPriceHub =
+      overridePriceHub !== undefined ? String(overridePriceHub) : verifyPriceHub;
     try {
       setLoading(true);
+      setProfitGuardAlert(null);
       onToast(null);
 
       const formData = new FormData();
       formData.set("productId", product.id);
       formData.set("quantity", verifyQty);
-      formData.set("priceHub", verifyPriceHub);
+      formData.set("priceHub", finalPriceHub);
       formData.set("description", verifyDesc);
 
       const res = await verifyProductAction(formData);
@@ -63,6 +71,22 @@ function VerifyProductForm({
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleVerify = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const evaluation = evaluateListingProfitability({
+      unitCost: product.priceFarmer,
+      sellingPrice: Number(verifyPriceHub) || 0,
+      estimatedOpsPct: 10,
+      targetNetMarginPct: 25,
+      unitLabel: product.unit,
+    });
+    if (evaluation.needsAdjustment) {
+      setProfitGuardAlert(evaluation);
+      return;
+    }
+    await executeVerify();
   };
 
   return (
@@ -186,6 +210,24 @@ function VerifyProductForm({
               </span>
             </div>
           </div>
+        )}
+
+        {profitGuardAlert && (
+          <ProfitGuardAlert
+            evaluation={profitGuardAlert}
+            loading={loading}
+            onUseRecommendedAndSubmit={() => {
+              const rec = profitGuardAlert.recommendedPrice;
+              setVerifyPriceHub(rec.toString());
+              executeVerify(rec);
+            }}
+            onApplyRecommendedOnly={() => {
+              setVerifyPriceHub(profitGuardAlert.recommendedPrice.toString());
+              setProfitGuardAlert(null);
+            }}
+            onKeepCurrentAndSubmit={() => executeVerify()}
+            onDismiss={() => setProfitGuardAlert(null)}
+          />
         )}
 
         <div className="flex gap-2.5 pt-2 border-t border-gray-100">

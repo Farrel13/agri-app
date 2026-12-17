@@ -151,12 +151,18 @@ export default function FinanceReportSection({
           >
             Rp {filteredData.netProfit.toLocaleString("id-ID")}
           </p>
-          <p className="text-xs text-slate-700 mt-1">
-            Laba Kotor Panen:{" "}
-            <strong className="text-emerald-800">
-              Rp {filteredData.grossProfit.toLocaleString("id-ID")} ({filteredData.grossMarginPercent}%)
-            </strong>
-          </p>
+          <div className="text-[11px] text-slate-700 mt-1.5 space-y-0.5 border-t border-slate-200/70 pt-1.5">
+            <div className="flex justify-between">
+              <span>Laba Kotor (Omzet − HPP):</span>
+              <strong className="text-emerald-800">
+                Rp {filteredData.grossProfit.toLocaleString("id-ID")} ({filteredData.grossMarginPercent}%)
+              </strong>
+            </div>
+            <div className="flex justify-between text-slate-600">
+              <span>Dikurangi Operasional:</span>
+              <span>− Rp {filteredData.totalManualExpense.toLocaleString("id-ID")}</span>
+            </div>
+          </div>
         </div>
       </div>
 

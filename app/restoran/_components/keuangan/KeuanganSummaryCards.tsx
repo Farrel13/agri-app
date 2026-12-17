@@ -205,19 +205,23 @@ export default function KeuanganSummaryCards({
           >
             Rp {filteredFinancial.netProfit.toLocaleString("id-ID")}
           </p>
-          <div className="text-xs mt-1.5 space-y-0.5">
-            <p className="text-slate-700">
-              Laba Kotor Menu:{" "}
+          <div className="text-[11px] mt-1.5 space-y-0.5 border-t border-slate-200/70 pt-1.5">
+            <div className="flex justify-between text-slate-700">
+              <span>Laba Kotor (Omzet − HPP):</span>
               <strong className="text-emerald-800">
                 Rp {filteredFinancial.grossProfit.toLocaleString("id-ID")} ({filteredFinancial.grossMarginPercent}%)
               </strong>
-            </p>
+            </div>
+            <div className="flex justify-between text-slate-600">
+              <span>Dikurangi Operasional Dapur:</span>
+              <span>− Rp {filteredFinancial.totalManualExpense.toLocaleString("id-ID")}</span>
+            </div>
             {filteredFinancial.bepRemainingPortions > 0 ? (
-              <p className="text-[11px] font-semibold text-amber-800">
+              <p className="text-[11px] font-semibold text-amber-800 pt-0.5">
                 Target BEP: Butuh jual ±{filteredFinancial.bepRemainingPortions} porsi lagi untuk menutup biaya operasional.
               </p>
             ) : (
-              <p className="text-[11px] font-medium text-slate-600">
+              <p className="text-[11px] font-medium text-slate-600 pt-0.5">
                 Biaya HPP terjual &amp; operasional dapur periode ini sudah tertutup.
               </p>
             )}

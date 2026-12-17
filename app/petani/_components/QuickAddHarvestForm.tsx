@@ -4,6 +4,11 @@ import { useState, useMemo } from "react";
 import Image from "next/image";
 import { addProductAction } from "../actions";
 import { compressImage } from "@/lib/compressImage";
+import {
+  evaluateListingProfitability,
+  type ProfitGuardResult,
+} from "@/lib/profit-guard";
+import ProfitGuardAlert from "@/components/ProfitGuardAlert";
 import type { BenchmarkItem, CropCostDetails, ToastMessage } from "../_types";
 import {
   findMatchingBenchmark,
@@ -31,6 +36,7 @@ export default function QuickAddHarvestForm({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [compressing, setCompressing] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [profitGuardAlert, setProfitGuardAlert] = useState<ProfitGuardResult | null>(null);
 
   // State Kalkulator Kebutuhan Tanaman
   const [showCalculator, setShowCalculator] = useState(false);
@@ -112,17 +118,18 @@ export default function QuickAddHarvestForm({
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeSubmit = async (overridePriceFarmer?: number) => {
+    const finalPrice = overridePriceFarmer !== undefined ? String(overridePriceFarmer) : priceFarmer;
     try {
       setLoading(true);
+      setProfitGuardAlert(null);
       onMessage(null);
 
       const formData = new FormData();
       formData.append("name", name);
       formData.append("stock", stock);
       formData.append("unit", unit);
-      formData.append("priceFarmer", priceFarmer);
+      formData.append("priceFarmer", finalPrice);
       if (costFarmer) {
         formData.append("costFarmer", costFarmer);
       }
@@ -161,6 +168,22 @@ export default function QuickAddHarvestForm({
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const evaluation = evaluateListingProfitability({
+      unitCost: Number(costFarmer) || 0,
+      sellingPrice: Number(priceFarmer) || 0,
+      estimatedOpsPct: 10,
+      targetNetMarginPct: 25,
+      unitLabel: unit,
+    });
+    if (evaluation.needsAdjustment) {
+      setProfitGuardAlert(evaluation);
+      return;
+    }
+    await executeSubmit();
   };
 
   return (
@@ -478,6 +501,24 @@ export default function QuickAddHarvestForm({
             </div>
           )}
         </div>
+
+        {profitGuardAlert && (
+          <ProfitGuardAlert
+            evaluation={profitGuardAlert}
+            loading={loading}
+            onUseRecommendedAndSubmit={() => {
+              const rec = profitGuardAlert.recommendedPrice;
+              setPriceFarmer(rec.toString());
+              executeSubmit(rec);
+            }}
+            onApplyRecommendedOnly={() => {
+              setPriceFarmer(profitGuardAlert.recommendedPrice.toString());
+              setProfitGuardAlert(null);
+            }}
+            onKeepCurrentAndSubmit={() => executeSubmit()}
+            onDismiss={() => setProfitGuardAlert(null)}
+          />
+        )}
 
         <button
           type="submit"
