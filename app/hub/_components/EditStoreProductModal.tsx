@@ -24,8 +24,23 @@ function EditStoreProductForm({
   onClose,
   onToast,
 }: EditStoreProductFormProps) {
+  const lockedOriginPrice = product.originPriceFarmer ?? product.priceFarmer;
+  const lockedNormalPrice =
+    product.isClearance && product.normalPriceBeforeClearance
+      ? product.normalPriceBeforeClearance
+      : (product.priceHub ?? lockedOriginPrice);
+
   const [editImage, setEditImage] = useState<File | null>(null);
   const [editPreview, setEditPreview] = useState<string | null>(null);
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [isClearance, setIsClearance] = useState<boolean>(Boolean(product.isClearance));
+  const [clearanceNote, setClearanceNote] = useState<string>(product.clearanceNote || "");
+  const [priceJustification, setPriceJustification] = useState<string>(
+    product.priceJustification || ""
+  );
+  const [priceHubInput, setPriceHubInput] = useState<string>(
+    String(product.priceHub || lockedOriginPrice)
+  );
   const [compressing, setCompressing] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -54,6 +69,15 @@ function EditStoreProductForm({
       onToast(null);
 
       const formData = new FormData(e.currentTarget);
+      formData.set("isClearance", isClearance ? "true" : "false");
+      if (isClearance) {
+        formData.set("clearanceNote", clearanceNote);
+      } else {
+        formData.set("priceJustification", priceJustification);
+        if (proofFile) {
+          formData.set("priceProof", proofFile);
+        }
+      }
       if (editImage) {
         formData.set("image", editImage);
       }
@@ -94,6 +118,21 @@ function EditStoreProductForm({
       <form method="POST" onSubmit={handleUpdateStore} className="space-y-3 text-xs">
         <input type="hidden" name="productId" value={product.id} />
 
+        {/* Penguncian Harga Asal (Immutable Origin Price - Read-Only) */}
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-2.5 flex items-center justify-between gap-2">
+          <div>
+            <span className="block text-[10px] font-bold uppercase tracking-wide text-emerald-800">
+              🔒 Harga Beli Asal Petani (Terkunci / Read-Only)
+            </span>
+            <span className="text-[11px] text-emerald-700">
+              Ditarik otomatis dari transaksi petani — tidak dapat diubah manual
+            </span>
+          </div>
+          <span className="text-sm font-extrabold text-[#143628] shrink-0">
+            Rp {lockedOriginPrice.toLocaleString("id-ID")}
+          </span>
+        </div>
+
         <div>
           <label className="block font-medium text-gray-700 mb-1">
             Harga Jual Toko (Rp / {product.unit})
@@ -101,15 +140,71 @@ function EditStoreProductForm({
           <input
             type="number"
             name="priceHub"
-            defaultValue={product.priceHub || product.priceFarmer}
-            min={product.priceFarmer}
+            value={priceHubInput}
+            onChange={(e) => setPriceHubInput(e.target.value)}
+            min={isClearance ? 1 : lockedOriginPrice}
             required
             className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-[#143628]"
           />
-          <span className="text-[10px] text-gray-400 mt-0.5 block">
-            Harga beli modal petani: Rp {product.priceFarmer.toLocaleString("id-ID")}
-          </span>
+          {isClearance && Number(priceHubInput) < lockedOriginPrice && (
+            <span className="text-[10px] text-amber-700 font-semibold mt-0.5 block">
+              Mode Cut-Loss aktif: menjual Rp {(lockedOriginPrice - Number(priceHubInput)).toLocaleString("id-ID")}/{product.unit} di bawah modal asal untuk selamatkan arus kas & cegah food waste.
+            </span>
+          )}
         </div>
+
+        {/* Mode Diskon Tutup / Cuci Gudang */}
+        <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-2.5 space-y-2">
+          <label className="flex items-start gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={isClearance}
+              onChange={(e) => setIsClearance(e.target.checked)}
+              className="mt-0.5 accent-[#143628]"
+            />
+            <div>
+              <span className="block font-bold text-amber-900">
+                Aktifkan Mode Diskon Tutup / Cuci Gudang
+              </span>
+              <span className="block text-[10px] text-amber-800">
+                Diizinkan jual di bawah modal/batas BPS tanpa antrean admin. Harga harus di bawah harga normal terkunci (Rp {lockedNormalPrice.toLocaleString("id-ID")}).
+              </span>
+            </div>
+          </label>
+          {isClearance && (
+            <input
+              type="text"
+              value={clearanceNote}
+              onChange={(e) => setClearanceNote(e.target.value)}
+              placeholder="cth: Menjelang tutup toko, stok sisa hari ini masih segar"
+              className="w-full border border-amber-300 bg-white rounded-md p-2 text-xs outline-none focus:border-[#143628]"
+            />
+          )}
+        </div>
+
+        {!isClearance && (
+          <div className="rounded-lg border border-gray-200 bg-gray-50 p-2.5 space-y-1.5">
+            <label className="block text-[11px] font-semibold text-gray-700">
+              Justifikasi Harga{" "}
+              <span className="font-normal text-gray-500">
+                (Wajib min. 10 karakter jika di atas batas toleransi BPS/Bapanas)
+              </span>
+            </label>
+            <input
+              type="text"
+              value={priceJustification}
+              onChange={(e) => setPriceJustification(e.target.value)}
+              placeholder="cth: Biaya angkut & penyusutan sortir meningkat"
+              className="w-full border border-gray-300 bg-white rounded-md p-1.5 text-xs outline-none focus:border-[#143628]"
+            />
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+              className="w-full text-[10px] text-gray-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-gray-200 file:text-gray-700 cursor-pointer"
+            />
+          </div>
+        )}
 
         <div>
           <label className="block font-medium text-gray-700 mb-1">

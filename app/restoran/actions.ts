@@ -192,6 +192,7 @@ export async function placeOrderAction(payload: PlaceOrderPayload): Promise<Plac
             quantity: quantity,
             pricePerUnit: price,
             subtotal: subtotal,
+            isClearance: Boolean(product.isClearance),
           });
         }
 

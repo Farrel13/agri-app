@@ -62,6 +62,8 @@ export default function RestaurantMenuModal({
   const [menuStock, setMenuStock] = useState("10");
   const [initialSoldCount, setInitialSoldCount] = useState("0");
   const [menuNotes, setMenuNotes] = useState("");
+  const [isClearance, setIsClearance] = useState(false);
+  const [clearanceNote, setClearanceNote] = useState("");
   const [selectedIngredients, setSelectedIngredients] = useState<
     Array<{ ingredientId: string; quantityUsed: string }>
   >([]);
@@ -99,6 +101,8 @@ export default function RestaurantMenuModal({
         setMenuStock(String(editingMenu.stock));
         setInitialSoldCount(String(editingMenu.soldCount));
         setMenuNotes(editingMenu.notes || "");
+        setIsClearance(Boolean(editingMenu.isClearance));
+        setClearanceNote(editingMenu.clearanceNote || "");
         setSelectedIngredients([]);
         setMainIngredientCost(det.mainIngredientCost ? String(det.mainIngredientCost) : "");
         setSpiceCost(det.spiceCost ? String(det.spiceCost) : "");
@@ -133,6 +137,8 @@ export default function RestaurantMenuModal({
         setTargetMarginPercent("30");
         setSellingPrice("");
         setMenuNotes("");
+        setIsClearance(false);
+        setClearanceNote("");
         setSelectedIngredients([
           { ingredientId: preselectedIngredient.id, quantityUsed: defaultQty },
         ]);
@@ -156,6 +162,8 @@ export default function RestaurantMenuModal({
         setMenuStock("10");
         setInitialSoldCount("0");
         setMenuNotes("");
+        setIsClearance(false);
+        setClearanceNote("");
         setSelectedIngredients([]);
         setMainIngredientCost("");
         setSpiceCost("");
@@ -413,6 +421,8 @@ export default function RestaurantMenuModal({
           sellingPrice: finalSellingPrice,
           stock: Math.max(0, Math.floor(Number(menuStock) || 0)),
           notes: menuNotes,
+          isClearance,
+          clearanceNote: isClearance ? clearanceNote : undefined,
         })
       : await createRestaurantMenuAction({
           name: menuName,
@@ -471,17 +481,19 @@ export default function RestaurantMenuModal({
       }
     }
 
-    const evaluation = evaluateListingProfitability({
-      unitCost: modalPreview.costPerPortion,
-      sellingPrice: Number(sellingPrice) || 0,
-      estimatedOpsPct: 15,
-      targetNetMarginPct: 30,
-      roundStep: 500,
-      unitLabel: yieldUnit,
-    });
-    if (evaluation.needsAdjustment) {
-      setProfitGuardAlert(evaluation);
-      return;
+    if (!isClearance) {
+      const evaluation = evaluateListingProfitability({
+        unitCost: modalPreview.costPerPortion,
+        sellingPrice: Number(sellingPrice) || 0,
+        estimatedOpsPct: 15,
+        targetNetMarginPct: 30,
+        roundStep: 500,
+        unitLabel: yieldUnit,
+      });
+      if (evaluation.needsAdjustment) {
+        setProfitGuardAlert(evaluation);
+        return;
+      }
     }
 
     await executeSubmitMenu();
@@ -1251,6 +1263,41 @@ export default function RestaurantMenuModal({
               </div>
             </div>
           </div>
+
+          {editingMenu && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 space-y-2">
+              <label className="flex items-start gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isClearance}
+                  onChange={(e) => setIsClearance(e.target.checked)}
+                  className="mt-0.5 accent-[#143628]"
+                />
+                <div>
+                  <span className="block text-xs font-bold text-amber-900">
+                    🏷️ Mode Diskon Tutup Restoran / Cuci Gudang (Anti Food Waste)
+                  </span>
+                  <span className="block text-[11px] text-amber-800">
+                    Jual porsi sisa menjelang tutup di harga hemat (boleh di bawah margin normal untuk tutup biaya bahan). Harga wajib lebih rendah dari harga normal terkunci (Rp{" "}
+                    {(
+                      (editingMenu.isClearance && editingMenu.normalPriceBeforeClearance) ||
+                      editingMenu.sellingPrice
+                    ).toLocaleString("id-ID")}
+                    ).
+                  </span>
+                </div>
+              </label>
+              {isClearance && (
+                <input
+                  type="text"
+                  value={clearanceNote}
+                  onChange={(e) => setClearanceNote(e.target.value)}
+                  placeholder="cth: Promo tutup restoran mulai jam 20.00 • Stok porsi sisa hari ini"
+                  className="w-full border border-amber-300 bg-white rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+                />
+              )}
+            </div>
+          )}
 
           <div>
             <label

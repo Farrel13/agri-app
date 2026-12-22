@@ -6,6 +6,11 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { revalidatePath } from "next/cache";
 import { parseUploadedImageDataUri } from "@/lib/file-validator";
 import { checkServerActionRateLimit } from "@/lib/rate-limit";
+import {
+  evaluatePriceDeviation,
+  findServerBenchmarkForProduct,
+  recordPriceAuditLog,
+} from "@/lib/price-mitigation";
 import { Prisma } from "@prisma/client";
 
 export interface TambahPanenInput {
@@ -16,6 +21,8 @@ export interface TambahPanenInput {
   costFarmer?: number; // Estimasi modal tani per unit (Opsi A)
   costDetails?: Prisma.InputJsonValue; // Rincian kalkulasi kebutuhan tanaman
   imageUrl?: string | null;
+  priceJustification?: string | null;
+  priceProofUrl?: string | null;
 }
 
 // 1. Fungsi simpan produk panen baru
@@ -32,11 +39,22 @@ export async function tambahPanen(data: TambahPanenInput) {
       return { success: false, message: rateCheck.message };
     }
 
-    const { name, stock, unit, priceFarmer, costFarmer, costDetails, imageUrl } = data;
+    const {
+      name,
+      stock,
+      unit,
+      priceFarmer,
+      costFarmer,
+      costDetails,
+      imageUrl,
+      priceJustification,
+      priceProofUrl,
+    } = data;
 
     const cleanName = (name || "").trim().slice(0, 100);
     const cleanUnit = ["kg", "ton", "ikat", "karung"].includes(unit) ? unit : "kg";
     const parsedCostFarmer = Math.max(0, Math.floor(Number(costFarmer || 0)));
+    const parsedPriceFarmer = Math.floor(Number(priceFarmer));
 
     if (
       !cleanName ||
@@ -44,32 +62,86 @@ export async function tambahPanen(data: TambahPanenInput) {
       isNaN(priceFarmer) ||
       stock <= 0 ||
       stock > 100_000_000 ||
-      priceFarmer <= 0 ||
-      priceFarmer > 1_000_000_000 ||
+      parsedPriceFarmer <= 0 ||
+      parsedPriceFarmer > 1_000_000_000 ||
       parsedCostFarmer > 1_000_000_000
     ) {
       return { success: false, message: "Mohon isi semua data panen dengan benar (nilai dalam batas wajar)." };
     }
 
+    // Evaluasi Batas Toleransi Deviasi (Asymmetric Tolerance Band vs Acuan BPS/Bapanas)
+    const benchmark = await findServerBenchmarkForProduct(prisma, cleanName);
+    const cleanJustification = (priceJustification || "").trim().slice(0, 500) || null;
+    const deviationCheck = evaluatePriceDeviation({
+      price: parsedPriceFarmer,
+      benchmarkPrice: benchmark?.priceFarmer ?? null,
+      benchmarkSource: benchmark?.source ?? null,
+      category: benchmark?.category ?? null,
+      isClearance: false,
+      justification: cleanJustification,
+    });
+
+    if (!deviationCheck.allowed) {
+      return {
+        success: false,
+        message: deviationCheck.errorMessage || "Harga melebihi batas toleransi wajar.",
+        requiresJustification: deviationCheck.requiresJustification,
+        deviationPercent: deviationCheck.deviationPercent,
+      };
+    }
+
     // Masa aktif panen petani bertahan berdasarkan ketersediaan stok hasil panen (tidak otomatis dihapus per 24 jam)
-    await prisma.product.create({
-      data: {
-        name: cleanName,
-        stock: Math.floor(Number(stock)),
-        unit: cleanUnit,
-        priceFarmer: Math.floor(Number(priceFarmer)),
-        costFarmer: parsedCostFarmer,
-        costDetails: costDetails ?? Prisma.JsonNull,
-        userId: session.user.id,
-        isVerified: false,
-        imageUrl: imageUrl || null,
-        imageExpiresAt: null, // Panen petani tidak dihapus harian
-      },
+    await prisma.$transaction(async (tx) => {
+      const created = await tx.product.create({
+        data: {
+          name: cleanName,
+          stock: Math.floor(Number(stock)),
+          unit: cleanUnit,
+          priceFarmer: parsedPriceFarmer,
+          originPriceFarmer: parsedPriceFarmer,
+          costFarmer: parsedCostFarmer,
+          costDetails: costDetails ?? Prisma.JsonNull,
+          userId: session.user.id,
+          isVerified: false,
+          imageUrl: imageUrl || null,
+          imageExpiresAt: null, // Panen petani tidak dihapus harian
+          priceReviewStatus: deviationCheck.reviewStatus,
+          priceDeviationPercent: deviationCheck.deviationPercent,
+          priceJustification: cleanJustification,
+          priceProofUrl: priceProofUrl || null,
+        },
+      });
+
+      await recordPriceAuditLog(tx, {
+        entityType: "PRODUCT_FARMER",
+        entityName: cleanName,
+        action: "INITIAL_PRICE",
+        oldPrice: null,
+        newPrice: parsedPriceFarmer,
+        originPrice: parsedPriceFarmer,
+        benchmarkPrice: benchmark?.priceFarmer ?? null,
+        benchmarkSource: benchmark?.source ?? null,
+        deviationPercent: deviationCheck.deviationPercent,
+        isClearance: false,
+        reviewStatus: deviationCheck.reviewStatus,
+        reason: cleanJustification || "Penetapan harga panen awal",
+        proofUrl: priceProofUrl || null,
+        actorId: session.user.id,
+        actorRole: "PETANI",
+        productId: created.id,
+      });
     });
 
     revalidatePath("/petani");
     revalidatePath("/hub");
-    return { success: true, message: "Hasil panen berhasil didaftarkan!" };
+    revalidatePath("/admin");
+    return {
+      success: true,
+      message:
+        deviationCheck.reviewStatus === "PENDING_REVIEW"
+          ? `Hasil panen didaftarkan! ${deviationCheck.warningMessage || "Harga masuk antrean verifikasi admin."}`
+          : "Hasil panen berhasil didaftarkan!",
+    };
   } catch (error) {
     console.error("Gagal menambah produk:", error);
     return { success: false, message: "Terjadi kesalahan pada server." };
@@ -105,10 +177,17 @@ export async function addProductAction(formData: FormData) {
     }
   }
   const file = formData.get("image") as File | null;
+  const priceJustification = (formData.get("priceJustification") as string | null)?.trim() || null;
+  const proofFile = formData.get("priceProof") as File | null;
 
   const uploadedImage = await parseUploadedImageDataUri(file, 1.5 * 1024 * 1024);
   if (!uploadedImage.ok) {
     return { success: false, message: uploadedImage.error };
+  }
+
+  const uploadedProof = await parseUploadedImageDataUri(proofFile, 1.5 * 1024 * 1024);
+  if (!uploadedProof.ok) {
+    return { success: false, message: uploadedProof.error };
   }
 
   return tambahPanen({
@@ -119,6 +198,8 @@ export async function addProductAction(formData: FormData) {
     costFarmer,
     costDetails,
     imageUrl: uploadedImage.dataUri,
+    priceJustification,
+    priceProofUrl: uploadedProof.dataUri,
   });
 }
 
@@ -139,8 +220,12 @@ export async function updateProductFarmerAction(formData: FormData) {
     const name = (formData.get("name") as string)?.trim();
     const stock = Number(formData.get("stock"));
     const unit = formData.get("unit") as string;
-    const priceFarmer = Number(formData.get("priceFarmer"));
+    const priceFarmer = Math.floor(Number(formData.get("priceFarmer")));
     const file = formData.get("image") as File | null;
+    const isClearance = formData.get("isClearance") === "true" || formData.get("isClearance") === "on";
+    const clearanceNote = (formData.get("clearanceNote") as string | null)?.trim().slice(0, 200) || null;
+    const priceJustification = (formData.get("priceJustification") as string | null)?.trim().slice(0, 500) || null;
+    const proofFile = formData.get("priceProof") as File | null;
 
     if (
       !productId ||
@@ -161,6 +246,31 @@ export async function updateProductFarmerAction(formData: FormData) {
 
     if (!existing || existing.userId !== session.user.id) {
       return { success: false, message: "Produk panen tidak ditemukan atau bukan milik Anda." };
+    }
+
+    // Kunci harga normal sebelumnya saat Mode Diskon Tutup diaktifkan (anti diskon palsu)
+    const lockedNormalPrice = isClearance
+      ? existing.isClearance && existing.normalPriceBeforeClearance
+        ? existing.normalPriceBeforeClearance
+        : existing.priceFarmer
+      : null;
+
+    const benchmark = await findServerBenchmarkForProduct(prisma, name);
+    const deviationCheck = evaluatePriceDeviation({
+      price: priceFarmer,
+      benchmarkPrice: benchmark?.priceFarmer ?? null,
+      benchmarkSource: benchmark?.source ?? null,
+      category: benchmark?.category ?? null,
+      isClearance,
+      normalPriceBeforeClearance: lockedNormalPrice,
+      justification: priceJustification ?? existing.priceJustification,
+    });
+
+    if (!deviationCheck.allowed) {
+      return {
+        success: false,
+        message: deviationCheck.errorMessage || "Harga tidak memenuhi batas toleransi wajar.",
+      };
     }
 
     const rawCostFarmer = formData.get("costFarmer");
@@ -185,26 +295,86 @@ export async function updateProductFarmerAction(formData: FormData) {
     }
     const newImageUrl = uploadedImage.dataUri ?? undefined;
 
-    await prisma.product.update({
-      where: { id: productId },
-      data: {
-        name,
-        stock: Math.floor(stock),
-        unit: ["kg", "ton", "ikat", "karung"].includes(unit) ? unit : existing.unit,
-        priceFarmer: Math.floor(priceFarmer),
-        costFarmer: Math.floor(costFarmer),
-        ...(costDetails !== undefined && {
-          costDetails: costDetails ?? Prisma.JsonNull,
-        }),
-        ...(newImageUrl && {
-          imageUrl: newImageUrl,
-        }),
-      },
+    const uploadedProof = await parseUploadedImageDataUri(proofFile, 1.5 * 1024 * 1024);
+    if (!uploadedProof.ok) {
+      return { success: false, message: uploadedProof.error };
+    }
+    const newProofUrl = uploadedProof.dataUri ?? undefined;
+
+    const priceChanged = existing.priceFarmer !== priceFarmer;
+    const clearanceChanged = existing.isClearance !== isClearance;
+
+    await prisma.$transaction(async (tx) => {
+      await tx.product.update({
+        where: { id: productId },
+        data: {
+          name,
+          stock: Math.floor(stock),
+          unit: ["kg", "ton", "ikat", "karung"].includes(unit) ? unit : existing.unit,
+          priceFarmer,
+          originPriceFarmer: existing.isVerified ? existing.originPriceFarmer : priceFarmer,
+          costFarmer: Math.floor(costFarmer),
+          priceReviewStatus: deviationCheck.reviewStatus,
+          priceDeviationPercent: deviationCheck.deviationPercent,
+          priceJustification: isClearance ? null : (priceJustification ?? existing.priceJustification),
+          ...(newProofUrl && { priceProofUrl: newProofUrl }),
+          isClearance,
+          clearanceNote: isClearance ? (clearanceNote || "Diskon tutup panen / habiskan stok") : null,
+          normalPriceBeforeClearance: lockedNormalPrice,
+          clearanceActivatedAt: isClearance
+            ? existing.clearanceActivatedAt ?? new Date()
+            : null,
+          ...(costDetails !== undefined && {
+            costDetails: costDetails ?? Prisma.JsonNull,
+          }),
+          ...(newImageUrl && {
+            imageUrl: newImageUrl,
+          }),
+        },
+      });
+
+      if (priceChanged || clearanceChanged) {
+        const auditAction =
+          clearanceChanged && isClearance
+            ? "CLEARANCE_ENABLED"
+            : clearanceChanged && !isClearance
+            ? "CLEARANCE_DISABLED"
+            : "PRICE_UPDATE";
+
+        await recordPriceAuditLog(tx, {
+          entityType: "PRODUCT_FARMER",
+          entityName: name,
+          action: auditAction,
+          oldPrice: existing.priceFarmer,
+          newPrice: priceFarmer,
+          originPrice: existing.originPriceFarmer ?? priceFarmer,
+          benchmarkPrice: benchmark?.priceFarmer ?? null,
+          benchmarkSource: benchmark?.source ?? null,
+          deviationPercent: deviationCheck.deviationPercent,
+          isClearance,
+          reviewStatus: deviationCheck.reviewStatus,
+          reason: isClearance
+            ? clearanceNote || "Aktivasi Mode Diskon Tutup / Cuci Gudang Petani"
+            : priceJustification || "Perubahan harga jual panen oleh Petani",
+          proofUrl: newProofUrl ?? existing.priceProofUrl ?? null,
+          actorId: session.user.id,
+          actorRole: "PETANI",
+          productId: existing.id,
+        });
+      }
     });
 
     revalidatePath("/petani");
     revalidatePath("/hub");
-    return { success: true, message: "Data panen berhasil diperbarui!" };
+    revalidatePath("/admin");
+    return {
+      success: true,
+      message: isClearance
+        ? `Mode Diskon Tutup aktif untuk "${name}"! Stok siap cepat terjual.`
+        : deviationCheck.reviewStatus === "PENDING_REVIEW"
+        ? `Data panen diperbarui! ${deviationCheck.warningMessage || "Harga masuk antrean verifikasi admin."}`
+        : "Data panen berhasil diperbarui!",
+    };
   } catch (error) {
     console.error("Gagal mengupdate panen:", error);
     return { success: false, message: "Terjadi kesalahan saat memperbarui data." };

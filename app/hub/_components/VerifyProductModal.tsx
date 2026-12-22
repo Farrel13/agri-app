@@ -8,6 +8,7 @@ import {
   evaluateListingProfitability,
   type ProfitGuardResult,
 } from "@/lib/profit-guard";
+import { evaluatePriceDeviation } from "@/lib/price-mitigation";
 import { verifyProductAction } from "../actions";
 import type { BenchmarkItem, HubProduct, ToastMessage } from "../_types";
 import { findMatchingBenchmark } from "../_utils";
@@ -35,10 +36,20 @@ function VerifyProductForm({
   const [verifyQty, setVerifyQty] = useState(product.stock.toString());
   const [verifyPriceHub, setVerifyPriceHub] = useState(product.priceFarmer.toString());
   const [verifyDesc, setVerifyDesc] = useState("");
+  const [priceJustification, setPriceJustification] = useState("");
+  const [proofFile, setProofFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [profitGuardAlert, setProfitGuardAlert] = useState<ProfitGuardResult | null>(null);
 
   const bench = findMatchingBenchmark(product.name, benchmarkPrices);
+  const deviationPreview = evaluatePriceDeviation({
+    price: Number(verifyPriceHub) || 0,
+    benchmarkPrice: bench?.priceConsumer ?? null,
+    benchmarkSource: bench?.source ?? null,
+    category: bench?.category ?? null,
+    isClearance: false,
+    justification: priceJustification,
+  });
 
   const executeVerify = async (overridePriceHub?: number) => {
     const finalPriceHub =
@@ -53,6 +64,12 @@ function VerifyProductForm({
       formData.set("quantity", verifyQty);
       formData.set("priceHub", finalPriceHub);
       formData.set("description", verifyDesc);
+      if (priceJustification.trim()) {
+        formData.set("priceJustification", priceJustification.trim());
+      }
+      if (proofFile) {
+        formData.set("priceProof", proofFile);
+      }
 
       const res = await verifyProductAction(formData);
 
@@ -194,9 +211,15 @@ function VerifyProductForm({
           />
         </div>
 
-        {/* Simulasi Margin */}
+        {/* Simulasi Margin & Status Toleransi */}
         {Number(verifyQty) > 0 && Number(verifyPriceHub) >= product.priceFarmer && (
           <div className="bg-lime-50/70 border border-lime-200 rounded-xl p-3 space-y-1">
+            <div className="flex justify-between text-gray-600">
+              <span>Harga Asal Petani (Akan Dikunci Read-Only):</span>
+              <span className="font-semibold text-gray-900">
+                Rp {product.priceFarmer.toLocaleString("id-ID")} / {product.unit}
+              </span>
+            </div>
             <div className="flex justify-between text-gray-600">
               <span>Total Bayar ke Petani:</span>
               <span className="font-semibold text-gray-900">
@@ -208,6 +231,38 @@ function VerifyProductForm({
               <span>
                 +Rp {(Number(verifyQty) * (Number(verifyPriceHub) - product.priceFarmer)).toLocaleString("id-ID")}
               </span>
+            </div>
+          </div>
+        )}
+
+        {/* Peringatan Batas Toleransi Deviasi (Asymmetric Tolerance Band) */}
+        {deviationPreview.requiresJustification && (
+          <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2">
+            <p className="text-[11px] font-bold text-amber-900">
+              ⚠️ Deviasi +{deviationPreview.deviationPercent}% di atas HET {bench?.source} (Batas wajar +{deviationPreview.band.upperPct}%)
+            </p>
+            <p className="text-[11px] text-amber-800">
+              Komoditas tetap bisa tayang agar tidak rusak/layu, namun wajib mengisi justifikasi (min. 10 karakter) untuk verifikasi admin.
+            </p>
+            <input
+              type="text"
+              required
+              minLength={10}
+              value={priceJustification}
+              onChange={(e) => setPriceJustification(e.target.value)}
+              placeholder="cth: Biaya sortir, pengemasan dingin, dan ongkir antar daerah naik"
+              className="w-full border border-amber-300 bg-white rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-[#143628]"
+            />
+            <div>
+              <label className="block text-[11px] text-amber-900 mb-1">
+                Unggah Bukti Nota / Ongkir (Opsional)
+              </label>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => setProofFile(e.target.files?.[0] || null)}
+                className="w-full text-[11px] text-gray-600 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-amber-200/70 file:text-amber-900 cursor-pointer"
+              />
             </div>
           </div>
         )}

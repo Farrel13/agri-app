@@ -30,8 +30,15 @@ export interface HubProduct {
   stock: number;
   unit: string;
   priceFarmer: number;
+  originPriceFarmer?: number | null;
   priceHub: number | null;
   isVerified: boolean;
+  priceReviewStatus?: "NORMAL" | "PENDING_REVIEW" | "APPROVED" | "REJECTED";
+  priceDeviationPercent?: number | null;
+  priceJustification?: string | null;
+  isClearance?: boolean;
+  clearanceNote?: string | null;
+  normalPriceBeforeClearance?: number | null;
   imageUrl?: string | null;
   imageExpiresAt?: Date | string | null;
   createdAt: Date | string;

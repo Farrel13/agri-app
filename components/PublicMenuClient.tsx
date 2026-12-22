@@ -794,14 +794,29 @@ export default function PublicMenuClient({
                           </div>
                         )}
 
-                        <div className="pt-1 flex items-baseline gap-1">
+                        <div className="pt-1 flex items-baseline flex-wrap gap-1.5">
                           <span className="text-lg font-extrabold text-emerald-700">
                             Rp {menu.sellingPrice.toLocaleString("id-ID")}
                           </span>
                           <span className="text-xs font-medium text-slate-600">
                             / {unitLabel}
                           </span>
+                          {menu.isClearance &&
+                            menu.normalPriceBeforeClearance &&
+                            menu.normalPriceBeforeClearance > menu.sellingPrice && (
+                              <span className="text-xs text-slate-400 line-through">
+                                Rp {menu.normalPriceBeforeClearance.toLocaleString("id-ID")}
+                              </span>
+                            )}
                         </div>
+                        {menu.isClearance && (
+                          <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200 text-[10px] font-bold">
+                            <span>🏷️ Diskon Tutup</span>
+                            {menu.clearanceNote && (
+                              <span className="font-normal">• {menu.clearanceNote}</span>
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       <div className="space-y-2">

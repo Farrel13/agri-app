@@ -9,6 +9,7 @@ import { logServerEvent } from "@/lib/system-logger";
 import { sanitizePlainText } from "@/lib/security-validators";
 import { notifyMenuOutOfStock } from "@/lib/menu-order-security";
 import { lockAndGetRestaurantBalance } from "@/lib/restaurant-balance";
+import { recordPriceAuditLog } from "@/lib/price-mitigation";
 import type {
   MenuExpenseDetails,
   MenuIngredientInput,
@@ -33,6 +34,9 @@ export interface RestaurantMenuInput {
   initialSoldCount?: number;
   notes?: string;
   usedIngredients?: MenuIngredientInput[];
+  isClearance?: boolean;
+  clearanceNote?: string;
+  priceChangeReason?: string;
 }
 
 function sanitizeExpenseDetails(
@@ -258,6 +262,21 @@ export async function createRestaurantMenuAction(input: RestaurantMenuInput) {
         });
       }
 
+      await recordPriceAuditLog(tx, {
+        entityType: "RESTAURANT_MENU",
+        entityName: name,
+        action: "INITIAL_PRICE",
+        oldPrice: null,
+        newPrice: sellingPrice,
+        originPrice: portionProduced > 0 ? Math.round(finalExpenseAmount / portionProduced) : finalExpenseAmount,
+        isClearance: false,
+        reviewStatus: "NORMAL",
+        reason: "Penetapan harga menu awal restoran",
+        actorId: session.user.id,
+        actorRole: "RESTAURANT",
+        menuId: menu.id,
+      });
+
       return menu;
     });
 
@@ -348,6 +367,9 @@ export async function updateRestaurantMenuAction(
         ? Math.min(Math.max(0, Math.floor(Number(input.stock))), 100_000)
         : existing.stock;
     const notes = sanitizePlainText(input.notes, 250) || null;
+    const isClearance = Boolean(input.isClearance);
+    const clearanceNote = sanitizePlainText(input.clearanceNote, 200) || null;
+    const priceChangeReason = sanitizePlainText(input.priceChangeReason, 300) || null;
 
     if (!name) {
       return { success: false, message: "Nama menu wajib diisi." };
@@ -365,7 +387,23 @@ export async function updateRestaurantMenuAction(
       };
     }
 
+    // Kunci harga normal sebelumnya saat Mode Diskon Tutup Restoran diaktifkan (anti diskon palsu)
+    const lockedNormalPrice = isClearance
+      ? existing.isClearance && existing.normalPriceBeforeClearance
+        ? existing.normalPriceBeforeClearance
+        : existing.sellingPrice
+      : null;
+
+    if (isClearance && lockedNormalPrice !== null && sellingPrice >= lockedNormalPrice) {
+      return {
+        success: false,
+        message: `Mode Diskon Tutup mensyaratkan harga jual lebih rendah dari harga normal sebelumnya (Rp ${lockedNormalPrice.toLocaleString("id-ID")}).`,
+      };
+    }
+
     const expenseDetailsJson = sanitizeExpenseDetails(input.expenseDetails);
+    const priceChanged = existing.sellingPrice !== sellingPrice;
+    const clearanceChanged = existing.isClearance !== isClearance;
 
     await prisma.$transaction(async (tx) => {
       await tx.restaurantMenu.update({
@@ -381,8 +419,40 @@ export async function updateRestaurantMenuAction(
           sellingPrice,
           stock,
           notes,
+          isClearance,
+          clearanceNote: isClearance ? (clearanceNote || "Diskon menjelang tutup restoran") : null,
+          normalPriceBeforeClearance: lockedNormalPrice,
+          clearanceActivatedAt: isClearance
+            ? existing.clearanceActivatedAt ?? new Date()
+            : null,
         },
       });
+
+      if (priceChanged || clearanceChanged) {
+        const auditAction =
+          clearanceChanged && isClearance
+            ? "CLEARANCE_ENABLED"
+            : clearanceChanged && !isClearance
+            ? "CLEARANCE_DISABLED"
+            : "PRICE_UPDATE";
+
+        await recordPriceAuditLog(tx, {
+          entityType: "RESTAURANT_MENU",
+          entityName: name,
+          action: auditAction,
+          oldPrice: existing.sellingPrice,
+          newPrice: sellingPrice,
+          originPrice: portionProduced > 0 ? Math.round(expenseAmount / portionProduced) : expenseAmount,
+          isClearance,
+          reviewStatus: "NORMAL",
+          reason: isClearance
+            ? clearanceNote || "Aktivasi Mode Diskon Tutup Restoran (habiskan stok / tutup biaya)"
+            : priceChangeReason || "Perubahan harga jual menu restoran",
+          actorId: session.user.id,
+          actorRole: "RESTAURANT",
+          menuId: existing.id,
+        });
+      }
 
       if (stock <= 0 && existing.stock > 0) {
         await notifyMenuOutOfStock(tx, {
@@ -395,10 +465,13 @@ export async function updateRestaurantMenuAction(
     });
 
     revalidateRestaurantPaths(session.user.username);
+    revalidatePath("/admin");
 
     return {
       success: true,
-      message: `Menu "${name}" berhasil diperbarui!`,
+      message: isClearance
+        ? `Mode Diskon Tutup aktif untuk menu "${name}" (Rp ${sellingPrice.toLocaleString("id-ID")}/${yieldUnit})!`
+        : `Menu "${name}" berhasil diperbarui!`,
     };
   } catch (error) {
     console.error("Gagal mengupdate menu restoran:", error);

@@ -19,6 +19,9 @@ export interface PublicRestaurantMenuItem {
   stock: number;
   soldCount: number;
   notes: string | null;
+  isClearance?: boolean;
+  clearanceNote?: string | null;
+  normalPriceBeforeClearance?: number | null;
   createdAt: string;
 }
 
@@ -42,6 +45,9 @@ export interface RestaurantMenuItem {
   stock: number;
   soldCount: number;
   notes: string | null;
+  isClearance?: boolean;
+  clearanceNote?: string | null;
+  normalPriceBeforeClearance?: number | null;
   createdAt: string;
   updatedAt: string;
 }

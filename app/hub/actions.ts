@@ -7,6 +7,12 @@ import { revalidatePath } from "next/cache";
 import { parseUploadedImageDataUri } from "@/lib/file-validator";
 import { checkServerActionRateLimit } from "@/lib/rate-limit";
 import { logServerEvent } from "@/lib/system-logger";
+import {
+  computeWeightedOriginPrice,
+  evaluatePriceDeviation,
+  findServerBenchmarkForProduct,
+  recordPriceAuditLog,
+} from "@/lib/price-mitigation";
 
 // Verifikasi / Pembelian hasil panen petani oleh toko Hub (Mendukung Pembelian Parsial & Anti Race Condition)
 export async function verifyProductAction(formData: FormData) {
@@ -22,13 +28,21 @@ export async function verifyProductAction(formData: FormData) {
     }
 
     const productId = formData.get("productId") as string;
-    const priceHub = Number(formData.get("priceHub"));
+    const priceHub = Math.floor(Number(formData.get("priceHub")));
     const rawQuantity = formData.get("quantity");
     const description = (formData.get("description") as string)?.trim().slice(0, 500) || null;
+    const priceJustification = (formData.get("priceJustification") as string | null)?.trim().slice(0, 500) || null;
+    const proofFile = formData.get("priceProof") as File | null;
 
     if (!productId || isNaN(priceHub) || priceHub <= 0 || priceHub > 1_000_000_000) {
       return { success: false, message: "Harga jual toko harus diisi dengan benar (maks Rp 1 Miliar)." };
     }
+
+    const uploadedProof = await parseUploadedImageDataUri(proofFile, 1.5 * 1024 * 1024);
+    if (!uploadedProof.ok) {
+      return { success: false, message: uploadedProof.error };
+    }
+    const proofUrl = uploadedProof.dataUri ?? null;
 
     const buyQuantity = rawQuantity !== null && rawQuantity !== undefined && rawQuantity !== ""
       ? Math.floor(Number(rawQuantity))
@@ -55,11 +69,26 @@ export async function verifyProductAction(formData: FormData) {
         throw new Error("ALREADY_VERIFIED:Produk ini sudah diverifikasi oleh toko Hub lain.");
       }
 
-      // Validasi harga jual Hub tidak boleh di bawah harga modal petani
+      // Validasi harga jual Hub tidak boleh di bawah harga modal petani (saat pembelian awal)
       if (priceHub < source.priceFarmer) {
         throw new Error(
           `PRICE_TOO_LOW:Harga jual toko tidak boleh lebih rendah dari modal beli petani (Rp ${source.priceFarmer.toLocaleString("id-ID")}).`
         );
+      }
+
+      // Evaluasi Asymmetric Tolerance Band terhadap HET Konsumen BPS/Bapanas
+      const benchmark = await findServerBenchmarkForProduct(tx, source.name);
+      const deviationCheck = evaluatePriceDeviation({
+        price: priceHub,
+        benchmarkPrice: benchmark?.priceConsumer ?? null,
+        benchmarkSource: benchmark?.source ?? null,
+        category: benchmark?.category ?? null,
+        isClearance: false,
+        justification: priceJustification,
+      });
+
+      if (!deviationCheck.allowed) {
+        throw new Error(`TOLERANCE_BREACH:${deviationCheck.errorMessage}`);
       }
 
       if (source.stock <= 0) {
@@ -111,26 +140,52 @@ export async function verifyProductAction(formData: FormData) {
         },
       });
 
+      let targetHubProductId: string;
+      let lockedOriginPrice: number;
+      let previousHubPrice: number | null = null;
+
       if (existingHubProduct) {
-        // Jika sudah ada produk di etalase toko, tambahkan kuantitas stoknya
-        await tx.product.update({
+        // Penguncian Harga Asal (Immutable Origin Price) menggunakan rata-rata tertimbang saat restock
+        const currentOrigin = existingHubProduct.originPriceFarmer ?? existingHubProduct.priceFarmer;
+        lockedOriginPrice = computeWeightedOriginPrice(
+          existingHubProduct.stock,
+          currentOrigin,
+          buyQuantity,
+          source.priceFarmer
+        );
+        previousHubPrice = existingHubProduct.priceHub;
+
+        const updatedHub = await tx.product.update({
           where: { id: existingHubProduct.id },
           data: {
             stock: { increment: buyQuantity },
+            priceFarmer: lockedOriginPrice,
+            originPriceFarmer: lockedOriginPrice,
             priceHub: priceHub,
             description: description || existingHubProduct.description,
             imageExpiresAt: hubExpiresAt,
+            priceReviewStatus: deviationCheck.reviewStatus,
+            priceDeviationPercent: deviationCheck.deviationPercent,
+            priceJustification: priceJustification ?? existingHubProduct.priceJustification,
+            ...(proofUrl && { priceProofUrl: proofUrl }),
+            isClearance: false,
+            clearanceNote: null,
+            normalPriceBeforeClearance: null,
+            clearanceActivatedAt: null,
           },
         });
+        targetHubProductId = updatedHub.id;
       } else {
-        // Jika belum ada, buat produk etalase baru khusus untuk toko Hub ini
-        await tx.product.create({
+        // Penguncian Harga Asal (Immutable Origin Price) langsung dari transaksi pembelian petani
+        lockedOriginPrice = source.priceFarmer;
+        const createdHub = await tx.product.create({
           data: {
             name: source.name,
             description: description,
             stock: buyQuantity,
             unit: source.unit,
-            priceFarmer: source.priceFarmer,
+            priceFarmer: lockedOriginPrice,
+            originPriceFarmer: lockedOriginPrice,
             costFarmer: source.costFarmer || 0,
             priceHub: priceHub,
             isVerified: true,
@@ -138,9 +193,34 @@ export async function verifyProductAction(formData: FormData) {
             verifiedById: session.user.id,
             imageUrl: source.imageUrl,
             imageExpiresAt: hubExpiresAt,
+            priceReviewStatus: deviationCheck.reviewStatus,
+            priceDeviationPercent: deviationCheck.deviationPercent,
+            priceJustification: priceJustification,
+            priceProofUrl: proofUrl,
           },
         });
+        targetHubProductId = createdHub.id;
       }
+
+      // Catat Jejak Audit Harga Permanen (Append-Only)
+      await recordPriceAuditLog(tx, {
+        entityType: "PRODUCT_HUB",
+        entityName: source.name,
+        action: "HUB_VERIFY_PRICE",
+        oldPrice: previousHubPrice,
+        newPrice: priceHub,
+        originPrice: lockedOriginPrice,
+        benchmarkPrice: benchmark?.priceConsumer ?? null,
+        benchmarkSource: benchmark?.source ?? null,
+        deviationPercent: deviationCheck.deviationPercent,
+        isClearance: false,
+        reviewStatus: deviationCheck.reviewStatus,
+        reason: priceJustification || `Penetapan harga etalase Hub (modal asal terkunci Rp ${lockedOriginPrice.toLocaleString("id-ID")})`,
+        proofUrl,
+        actorId: session.user.id,
+        actorRole: "HUB",
+        productId: targetHubProductId,
+      });
 
       // 4. Kirim notifikasi sistem ke Petani
       await tx.notification.create({
@@ -158,6 +238,8 @@ export async function verifyProductAction(formData: FormData) {
         quantity: buyQuantity,
         unit: source.unit,
         farmerName: source.user?.name || "Petani",
+        reviewStatus: deviationCheck.reviewStatus,
+        warningMessage: deviationCheck.warningMessage,
       };
     });
 
@@ -173,9 +255,13 @@ export async function verifyProductAction(formData: FormData) {
     revalidatePath("/hub");
     revalidatePath("/restoran");
     revalidatePath("/petani");
+    revalidatePath("/admin");
     return {
       success: true,
-      message: `Berhasil membeli ${result.quantity} ${result.unit} "${result.productName}" dan memajangnya di etalase tokomu!`,
+      message:
+        result.reviewStatus === "PENDING_REVIEW"
+          ? `Berhasil membeli ${result.quantity} ${result.unit} "${result.productName}"! ${result.warningMessage || "Harga masuk antrean verifikasi admin."}`
+          : `Berhasil membeli ${result.quantity} ${result.unit} "${result.productName}" dan memajangnya di etalase tokomu!`,
     };
   } catch (error: unknown) {
     const rawMessage = (error as { message?: string })?.message || "";
@@ -202,10 +288,14 @@ export async function updateStoreProductAction(formData: FormData) {
     }
 
     const productId = formData.get("productId") as string;
-    const priceHub = Number(formData.get("priceHub"));
-    const stock = Number(formData.get("stock"));
+    const priceHub = Math.floor(Number(formData.get("priceHub")));
+    const stock = Math.floor(Number(formData.get("stock")));
     const description = (formData.get("description") as string)?.trim() || null;
     const file = formData.get("image") as File | null;
+    const isClearance = formData.get("isClearance") === "true" || formData.get("isClearance") === "on";
+    const clearanceNote = (formData.get("clearanceNote") as string | null)?.trim().slice(0, 200) || null;
+    const priceJustification = (formData.get("priceJustification") as string | null)?.trim().slice(0, 500) || null;
+    const proofFile = formData.get("priceProof") as File | null;
 
     if (
       !productId ||
@@ -228,10 +318,40 @@ export async function updateStoreProductAction(formData: FormData) {
       return { success: false, message: "Anda tidak berhak mengubah produk ini." };
     }
 
-    if (priceHub < existing.priceFarmer) {
+    // Penguncian Harga Asal (Immutable Origin Price): selalu baca dari database, tidak pernah bisa diubah pedagang
+    const lockedOriginPrice = existing.originPriceFarmer ?? existing.priceFarmer;
+
+    // Jika BUKAN Mode Diskon Tutup, harga jual Hub tetap dijaga minimal >= harga beli asal petani.
+    // Jika Mode Diskon Tutup (Clearance) aktif, Hub diizinkan jual di bawah modal (cut-loss) untuk menyelamatkan cashflow & cegah food waste!
+    if (!isClearance && priceHub < lockedOriginPrice) {
       return {
         success: false,
-        message: `Harga jual toko tidak boleh lebih rendah dari modal beli petani (Rp ${existing.priceFarmer.toLocaleString("id-ID")}).`,
+        message: `Harga jual toko tidak boleh lebih rendah dari harga beli asal petani terkunci (Rp ${lockedOriginPrice.toLocaleString("id-ID")}). Jika ingin obral tutup toko / cut-loss, aktifkan "Mode Diskon Tutup".`,
+      };
+    }
+
+    // Kunci harga normal sebelumnya sebelum diskon (anti diskon palsu)
+    const lockedNormalPrice = isClearance
+      ? existing.isClearance && existing.normalPriceBeforeClearance
+        ? existing.normalPriceBeforeClearance
+        : (existing.priceHub ?? lockedOriginPrice)
+      : null;
+
+    const benchmark = await findServerBenchmarkForProduct(prisma, existing.name);
+    const deviationCheck = evaluatePriceDeviation({
+      price: priceHub,
+      benchmarkPrice: benchmark?.priceConsumer ?? null,
+      benchmarkSource: benchmark?.source ?? null,
+      category: benchmark?.category ?? null,
+      isClearance,
+      normalPriceBeforeClearance: lockedNormalPrice,
+      justification: priceJustification ?? existing.priceJustification,
+    });
+
+    if (!deviationCheck.allowed) {
+      return {
+        success: false,
+        message: deviationCheck.errorMessage || "Harga melebihi batas toleransi wajar.",
       };
     }
 
@@ -240,24 +360,85 @@ export async function updateStoreProductAction(formData: FormData) {
       return { success: false, message: uploadedImage.error };
     }
     const newImageUrl = uploadedImage.dataUri ?? undefined;
-    const storeExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-    await prisma.product.update({
-      where: { id: productId },
-      data: {
-        priceHub,
-        stock,
-        description,
-        imageExpiresAt: storeExpiresAt,
-        ...(newImageUrl && {
-          imageUrl: newImageUrl,
-        }),
-      },
+    const uploadedProof = await parseUploadedImageDataUri(proofFile, 1.5 * 1024 * 1024);
+    if (!uploadedProof.ok) {
+      return { success: false, message: uploadedProof.error };
+    }
+    const newProofUrl = uploadedProof.dataUri ?? undefined;
+
+    const storeExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const priceChanged = existing.priceHub !== priceHub;
+    const clearanceChanged = existing.isClearance !== isClearance;
+
+    await prisma.$transaction(async (tx) => {
+      await tx.product.update({
+        where: { id: productId },
+        data: {
+          priceHub,
+          stock,
+          description,
+          imageExpiresAt: storeExpiresAt,
+          // Pastikan originPriceFarmer terisi jika data lama belum memilikinya
+          originPriceFarmer: lockedOriginPrice,
+          priceReviewStatus: deviationCheck.reviewStatus,
+          priceDeviationPercent: deviationCheck.deviationPercent,
+          priceJustification: isClearance ? null : (priceJustification ?? existing.priceJustification),
+          ...(newProofUrl && { priceProofUrl: newProofUrl }),
+          isClearance,
+          clearanceNote: isClearance ? (clearanceNote || "Cuci gudang menjelang tutup toko") : null,
+          normalPriceBeforeClearance: lockedNormalPrice,
+          clearanceActivatedAt: isClearance
+            ? existing.clearanceActivatedAt ?? new Date()
+            : null,
+          ...(newImageUrl && {
+            imageUrl: newImageUrl,
+          }),
+        },
+      });
+
+      if (priceChanged || clearanceChanged) {
+        const auditAction =
+          clearanceChanged && isClearance
+            ? "CLEARANCE_ENABLED"
+            : clearanceChanged && !isClearance
+            ? "CLEARANCE_DISABLED"
+            : "PRICE_UPDATE";
+
+        await recordPriceAuditLog(tx, {
+          entityType: "PRODUCT_HUB",
+          entityName: existing.name,
+          action: auditAction,
+          oldPrice: existing.priceHub,
+          newPrice: priceHub,
+          originPrice: lockedOriginPrice,
+          benchmarkPrice: benchmark?.priceConsumer ?? null,
+          benchmarkSource: benchmark?.source ?? null,
+          deviationPercent: deviationCheck.deviationPercent,
+          isClearance,
+          reviewStatus: deviationCheck.reviewStatus,
+          reason: isClearance
+            ? clearanceNote || "Aktivasi Mode Diskon Tutup / Cuci Gudang Hub"
+            : priceJustification || "Perubahan harga etalase oleh Hub",
+          proofUrl: newProofUrl ?? existing.priceProofUrl ?? null,
+          actorId: session.user.id,
+          actorRole: "HUB",
+          productId: existing.id,
+        });
+      }
     });
 
     revalidatePath("/hub");
     revalidatePath("/restoran");
-    return { success: true, message: "Perubahan etalase toko berhasil disimpan!" };
+    revalidatePath("/admin");
+    return {
+      success: true,
+      message: isClearance
+        ? `Mode Diskon Tutup aktif untuk "${existing.name}" (Rp ${priceHub.toLocaleString("id-ID")}/${existing.unit})!`
+        : deviationCheck.reviewStatus === "PENDING_REVIEW"
+        ? `Perubahan etalase disimpan! ${deviationCheck.warningMessage || "Harga masuk antrean verifikasi admin."}`
+        : "Perubahan etalase toko berhasil disimpan!",
+    };
   } catch (error) {
     console.error("Error update produk toko:", error);
     return { success: false, message: "Gagal memperbarui produk." };

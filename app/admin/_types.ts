@@ -1,6 +1,6 @@
 import { LogSeverity, Role } from "@prisma/client";
 
-export type AdminTab = "USERS" | "ORDERS" | "BENCHMARK" | "WAF" | "SERVER";
+export type AdminTab = "USERS" | "ORDERS" | "BENCHMARK" | "PRICE_AUDIT" | "WAF" | "SERVER";
 
 export interface ToastMessage {
   text: string;
@@ -117,6 +117,47 @@ export interface AdminStatsSummary {
   totalGMV: number;
 }
 
+export interface SerializedPriceAuditLog {
+  id: string;
+  entityType: string;
+  entityName: string;
+  action: string;
+  oldPrice: number | null;
+  newPrice: number;
+  originPrice: number | null;
+  benchmarkPrice: number | null;
+  benchmarkSource: string | null;
+  deviationPercent: number | null;
+  isClearance: boolean;
+  reviewStatus: "NORMAL" | "PENDING_REVIEW" | "APPROVED" | "REJECTED";
+  reason: string | null;
+  proofUrl: string | null;
+  actorRole: Role;
+  actor: { id: string; name: string; username: string; role: Role };
+  productId: string | null;
+  menuId: string | null;
+  createdAt: string;
+}
+
+export interface FlaggedProductItem {
+  id: string;
+  name: string;
+  unit: string;
+  stock: number;
+  isVerified: boolean;
+  priceFarmer: number;
+  originPriceFarmer: number | null;
+  priceHub: number | null;
+  priceReviewStatus: "NORMAL" | "PENDING_REVIEW" | "APPROVED" | "REJECTED";
+  priceDeviationPercent: number | null;
+  priceJustification: string | null;
+  priceProofUrl: string | null;
+  isClearance: boolean;
+  sellerName: string;
+  sellerRole: "PETANI" | "HUB";
+  updatedAt: string;
+}
+
 export interface AdminClientProps {
   users: UserItem[];
   orders: OrderItem[];
@@ -126,4 +167,6 @@ export interface AdminClientProps {
   initialMetrics: ServerMetricsData;
   initialBenchmarkPrices?: SerializedBenchmarkPrice[];
   initialBlockedIps?: SerializedBlockedIp[];
+  initialPriceAuditLogs?: SerializedPriceAuditLog[];
+  initialFlaggedProducts?: FlaggedProductItem[];
 }

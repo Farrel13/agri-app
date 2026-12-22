@@ -2,8 +2,9 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
-import { Role, LogType, LogSeverity, Prisma } from "@prisma/client";
+import { Role, LogType, LogSeverity, Prisma, PriceReviewStatus } from "@prisma/client";
 import { getVerifiedAdminSession } from "@/lib/auth-guard";
+import { recordPriceAuditLog } from "@/lib/price-mitigation";
 import {
   logServerEvent,
   logWafEvent,
@@ -560,5 +561,166 @@ export async function seedStandardBenchmarkPricesAction() {
   } catch (error: unknown) {
     console.error("Gagal memuat preset acuan:", error);
     return { success: false, message: "Terjadi kesalahan saat memuat acuan standar." };
+  }
+}
+
+// ==========================================
+// AUDIT HARGA & VERIFIKASI DEVIASI (IMMUTABLE)
+// ==========================================
+
+export async function getPriceAuditLogsAction(params?: {
+  entityType?: string;
+  reviewStatus?: string;
+  clearanceOnly?: boolean;
+  search?: string;
+  limit?: number;
+}) {
+  try {
+    await verifyAdminSession();
+
+    const where: Prisma.PriceAuditLogWhereInput = {};
+    if (params?.entityType && params.entityType !== "ALL") {
+      where.entityType = params.entityType;
+    }
+    if (params?.reviewStatus && params.reviewStatus !== "ALL") {
+      where.reviewStatus = params.reviewStatus as PriceReviewStatus;
+    }
+    if (params?.clearanceOnly) {
+      where.isClearance = true;
+    }
+    if (params?.search?.trim()) {
+      const q = params.search.trim();
+      where.OR = [
+        { entityName: { contains: q, mode: "insensitive" } },
+        { reason: { contains: q, mode: "insensitive" } },
+        { actor: { name: { contains: q, mode: "insensitive" } } },
+        { actor: { username: { contains: q, mode: "insensitive" } } },
+      ];
+    }
+
+    const limit = Math.min(Math.max(10, params?.limit ?? 60), 200);
+    const logs = await prisma.priceAuditLog.findMany({
+      where,
+      include: {
+        actor: { select: { id: true, name: true, username: true, role: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: limit,
+    });
+
+    return {
+      success: true,
+      logs: logs.map((l) => ({
+        ...l,
+        createdAt: l.createdAt.toISOString(),
+      })),
+    };
+  } catch (error) {
+    console.error("Gagal mengambil log audit harga:", error);
+    return { success: false, message: "Gagal mengambil data audit harga.", logs: [] };
+  }
+}
+
+export async function reviewFlaggedProductPriceAction(
+  productId: string,
+  decision: "APPROVED" | "REJECTED",
+  adminNote?: string
+) {
+  try {
+    const session = await verifyAdminSession();
+    const cleanNote = (adminNote || "").trim().slice(0, 300) || null;
+
+    const product = await prisma.product.findUnique({
+      where: { id: productId },
+      include: {
+        user: { select: { id: true, name: true } },
+        verifiedBy: { select: { id: true, name: true } },
+      },
+    });
+
+    if (!product) {
+      return { success: false, message: "Produk tidak ditemukan." };
+    }
+
+    const activePrice = product.isVerified
+      ? (product.priceHub ?? product.priceFarmer)
+      : product.priceFarmer;
+    const ownerUserId = product.isVerified && product.verifiedById
+      ? product.verifiedById
+      : product.userId;
+
+    await prisma.$transaction(async (tx) => {
+      await tx.product.update({
+        where: { id: productId },
+        data: {
+          priceReviewStatus: decision,
+        },
+      });
+
+      await recordPriceAuditLog(tx, {
+        entityType: product.isVerified ? "PRODUCT_HUB" : "PRODUCT_FARMER",
+        entityName: product.name,
+        action:
+          decision === "APPROVED"
+            ? "ADMIN_REVIEW_APPROVED"
+            : "ADMIN_REVIEW_REJECTED",
+        oldPrice: activePrice,
+        newPrice: activePrice,
+        originPrice: product.originPriceFarmer ?? product.priceFarmer,
+        deviationPercent: product.priceDeviationPercent,
+        isClearance: product.isClearance,
+        reviewStatus: decision,
+        reason:
+          cleanNote ||
+          (decision === "APPROVED"
+            ? "Justifikasi harga disetujui oleh Admin"
+            : "Justifikasi harga ditolak Admin — mohon sesuaikan harga ke rentang wajar"),
+        proofUrl: product.priceProofUrl,
+        actorId: session.user.id,
+        actorRole: "ADMIN",
+        productId: product.id,
+      });
+
+      await tx.notification.create({
+        data: {
+          userId: ownerUserId,
+          title:
+            decision === "APPROVED"
+              ? `Justifikasi Harga "${product.name}" Disetujui`
+              : `Justifikasi Harga "${product.name}" Ditolak Admin`,
+          message:
+            decision === "APPROVED"
+              ? `Admin menyetujui deviasi harga Rp ${activePrice.toLocaleString("id-ID")}/${product.unit}.${cleanNote ? ` Catatan: ${cleanNote}` : ""}`
+              : `Deviasi harga Rp ${activePrice.toLocaleString("id-ID")}/${product.unit} ditolak Admin. Harap sesuaikan harga ke rentang acuan BPS/Bapanas.${cleanNote ? ` Catatan: ${cleanNote}` : ""}`,
+          type: "SISTEM",
+          linkUrl: product.isVerified ? "/hub" : "/petani",
+        },
+      });
+    });
+
+    await logServerEvent({
+      severity: decision === "REJECTED" ? "WARN" : "INFO",
+      action: `ADMIN_PRICE_REVIEW_${decision}`,
+      message: `Admin '${session.user.username}' ${decision === "APPROVED" ? "menyetujui" : "menolak"} deviasi harga produk '${product.name}' (Rp ${activePrice.toLocaleString("id-ID")})`,
+      endpoint: "ServerAction:reviewFlaggedProductPriceAction",
+      userId: session.user.id,
+      metadata: { productId, decision, adminNote: cleanNote },
+    });
+
+    revalidatePath("/admin");
+    revalidatePath("/hub");
+    revalidatePath("/petani");
+    revalidatePath("/restoran");
+
+    return {
+      success: true,
+      message:
+        decision === "APPROVED"
+          ? `Harga produk "${product.name}" telah disetujui!`
+          : `Harga produk "${product.name}" ditandai ditolak & notifikasi dikirim ke penjual.`,
+    };
+  } catch (error) {
+    console.error("Gagal memverifikasi deviasi harga:", error);
+    return { success: false, message: "Terjadi kesalahan saat memverifikasi harga." };
   }
 }

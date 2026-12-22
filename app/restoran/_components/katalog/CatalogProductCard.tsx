@@ -48,12 +48,25 @@ export default function CatalogProductCard({
           </div>
         )}
 
-        {/* Badge foto segar (overlay kiri atas) */}
-        {imgValid && (
-          <span className="absolute top-2.5 left-2.5 bg-black/60 backdrop-blur-xs text-white text-[10px] px-2 py-0.5 rounded-full font-medium z-10">
-            Foto Segar
-          </span>
-        )}
+        {/* Badge foto segar / Cuci Gudang (overlay kiri atas) */}
+        <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 z-10">
+          {p.isClearance ? (
+            <span className="bg-amber-500 text-white text-[10px] px-2.5 py-0.5 rounded-full font-bold shadow-xs">
+              🏷️ Cuci Gudang • Diskon Tutup
+            </span>
+          ) : (
+            imgValid && (
+              <span className="bg-black/60 backdrop-blur-xs text-white text-[10px] px-2 py-0.5 rounded-full font-medium">
+                Foto Segar
+              </span>
+            )
+          )}
+          {p.priceReviewStatus === "PENDING_REVIEW" && (
+            <span className="bg-rose-600/90 text-white text-[10px] px-2 py-0.5 rounded-full font-semibold">
+              ⚠️ Harga Sedang Diverifikasi Admin
+            </span>
+          )}
+        </div>
 
         {/* Badge lokasi Hub (overlay kanan atas - klik menuju etalase toko Hub) */}
         {p.verifiedBy?.id ? (
@@ -108,13 +121,54 @@ export default function CatalogProductCard({
             )}
           </div>
 
-          {/* Baris Harga Tebal & Hijau Tua */}
-          <div className="mt-2.5 flex items-baseline gap-1">
+          {/* Baris Harga Tebal & Hijau Tua (+ Harga Coret jika Cuci Gudang) */}
+          <div className="mt-2.5 flex items-baseline flex-wrap gap-1.5">
             <span className="text-lg font-extrabold text-[#143628]">
               Rp {(p.priceHub || 0).toLocaleString("id-ID")}
             </span>
             <span className="text-xs font-medium text-gray-500">/ {p.unit}</span>
+            {p.isClearance &&
+              p.normalPriceBeforeClearance &&
+              p.normalPriceBeforeClearance > (p.priceHub || 0) && (
+                <span className="text-xs text-gray-400 line-through">
+                  Rp {p.normalPriceBeforeClearance.toLocaleString("id-ID")}
+                </span>
+              )}
           </div>
+
+          {/* Keterangan Cuci Gudang */}
+          {p.isClearance && p.clearanceNote && (
+            <p className="mt-1 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-0.5 font-medium">
+              🏷️ {p.clearanceNote}
+            </p>
+          )}
+
+          {/* Transparansi Harga Asal Petani (Immutable Origin Price) */}
+          {(() => {
+            const originPrice = p.originPriceFarmer ?? p.priceFarmer;
+            const sellPrice = p.priceHub ?? 0;
+            if (!originPrice || !sellPrice) return null;
+            const margin = sellPrice - originPrice;
+            return (
+              <div className="mt-1.5 px-2 py-1 rounded bg-slate-50 border border-slate-200 text-[10px] text-slate-600 flex items-center justify-between gap-2">
+                <span>
+                  🔒 Modal Petani:{" "}
+                  <strong className="text-slate-800">
+                    Rp {originPrice.toLocaleString("id-ID")}
+                  </strong>
+                </span>
+                <span
+                  className={`font-semibold ${
+                    margin < 0 ? "text-amber-700" : "text-[#143628]"
+                  }`}
+                >
+                  {margin < 0
+                    ? `Cut-Loss Rp ${Math.abs(margin).toLocaleString("id-ID")}`
+                    : `Margin +Rp ${margin.toLocaleString("id-ID")}`}
+                </span>
+              </div>
+            );
+          })()}
 
           {/* Badge Standar Acuan Pemerintah BPS / Bapanas */}
           {bench && (

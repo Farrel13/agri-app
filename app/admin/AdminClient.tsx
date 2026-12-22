@@ -19,6 +19,7 @@ import AdminStatsOverview from "./_components/AdminStatsOverview";
 import UsersTab from "./_components/UsersTab";
 import OrdersTab from "./_components/OrdersTab";
 import BenchmarkTab from "./_components/benchmark/BenchmarkTab";
+import PriceAuditTab from "./_components/PriceAuditTab";
 import WafTab from "./_components/waf/WafTab";
 import LogPayloadDialog from "./_components/waf/LogPayloadDialog";
 import ServerTab from "./_components/server/ServerTab";
@@ -40,6 +41,8 @@ export default function AdminClient({
   initialMetrics,
   initialBenchmarkPrices = [],
   initialBlockedIps = [],
+  initialPriceAuditLogs = [],
+  initialFlaggedProducts = [],
 }: AdminClientProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>("USERS");
   const [msg, setMsg] = useState<ToastMessage | null>(null);
@@ -320,6 +323,22 @@ export default function AdminClient({
         </button>
         <button
           type="button"
+          onClick={() => runViewTransition(() => setActiveTab("PRICE_AUDIT"))}
+          className={`py-2.5 px-4 font-medium text-xs border-b-2 transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+            activeTab === "PRICE_AUDIT"
+              ? "border-[#143628] text-[#143628] font-bold"
+              : "border-transparent text-gray-500 hover:text-gray-700"
+          }`}
+        >
+          <span>Audit &amp; Mitigasi Harga</span>
+          {initialFlaggedProducts.length > 0 && (
+            <span className="px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+              {initialFlaggedProducts.length}
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
           onClick={() => {
             runViewTransition(() => setActiveTab("WAF"));
             fetchWafLogs();
@@ -369,6 +388,14 @@ export default function AdminClient({
         <BenchmarkTab
           benchmarkList={benchmarkList}
           onBenchmarkListChange={setBenchmarkList}
+          onNotify={setMsg}
+        />
+      )}
+
+      {activeTab === "PRICE_AUDIT" && (
+        <PriceAuditTab
+          initialAuditLogs={initialPriceAuditLogs}
+          initialFlaggedProducts={initialFlaggedProducts}
           onNotify={setMsg}
         />
       )}

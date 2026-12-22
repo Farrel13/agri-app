@@ -66,6 +66,23 @@ enum LogSeverity {
   CRITICAL
 }
 
+enum PriceReviewStatus {
+  NORMAL
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum PriceAuditAction {
+  INITIAL_PRICE
+  PRICE_UPDATE
+  HUB_VERIFY_PRICE
+  CLEARANCE_ENABLED
+  CLEARANCE_DISABLED
+  ADMIN_REVIEW_APPROVED
+  ADMIN_REVIEW_REJECTED
+}
+
 // ==========================================
 // 1. MODEL USER
 // ==========================================
@@ -118,6 +135,9 @@ model User {
 
   // Relasi: Daftar IP yang diblokir oleh admin pada WAF
   blockedIps       BlockedIp[]       @relation("AdminBlockedIps")
+
+  // Relasi: Jejak audit perubahan harga (immutable)
+  priceAuditLogs   PriceAuditLog[]   @relation("PriceAuditActor")
 }
 
 // ==========================================
@@ -133,9 +153,22 @@ model Product {
   costFarmer     Int?      @default(0) // Estimasi biaya modal bibit/tani per unit dari Petani (Opsi A)
   costDetails    Json?     // Rincian kalkulasi kebutuhan tanaman: { seedCost, fertilizerCost, pesticideCost, laborCost, otherCost, totalCropCost }
   priceHub       Int?      // Harga jual dari Hub ke Restoran
+  originPriceFarmer Int?   // Harga beli asal dari Petani yang terkunci (read-only / weighted average saat restock Hub)
   isVerified     Boolean   @default(false)
   imageUrl       String?
   imageExpiresAt DateTime? // Foto panen 24 jam (hanya untuk etalase hub)
+
+  // Mitigasi Manipulasi Harga: Tolerance Band & Verifikasi
+  priceReviewStatus     PriceReviewStatus @default(NORMAL)
+  priceDeviationPercent Float?            // Deviasi (%) terhadap harga acuan BPS/Bapanas
+  priceJustification    String?           // Catatan justifikasi wajib saat melebihi batas atas toleransi
+  priceProofUrl         String?           // Bukti nota/ongkir (opsional, data URI / URL)
+
+  // Mode Cuci Gudang / Diskon Tutup (Clearance Mode - Anti Food Waste)
+  isClearance                Boolean   @default(false)
+  clearanceNote              String?   // Misal: "Menjelang tutup toko • Stok sisa hari ini"
+  normalPriceBeforeClearance Int?      // Harga normal terkunci sebelum diskon (anti diskon palsu)
+  clearanceActivatedAt       DateTime?
 
   // Relasi Petani (Penanam)
   userId         String
@@ -160,10 +193,15 @@ model Product {
   // Relasi ke Stok Bahan Pokok Restoran yang dibeli
   restaurantIngredients RestaurantIngredient[]
 
+  // Relasi ke Jejak Audit Harga Permanen
+  priceAuditLogs PriceAuditLog[]
+
   @@index([userId])
   @@index([verifiedById])
   @@index([isVerified, stock])
   @@index([isVerified, imageExpiresAt])
+  @@index([priceReviewStatus])
+  @@index([isClearance])
 }
 
 // ==========================================
@@ -225,6 +263,7 @@ model OrderItem {
   quantity       Int
   pricePerUnit   Int      // Snapshot harga satuan saat pesanan dibuat (priceHub)
   subtotal       Int      // quantity * pricePerUnit
+  isClearance    Boolean  @default(false) // Menandai transaksi cuci gudang agar dikecualikan dari rata-rata harga pasar
 
   // Relasi ke Order Induk
   orderId        String
@@ -422,6 +461,12 @@ model RestaurantMenu {
   soldCount       Int             @default(0) // Total porsi terjual
   notes           String?
 
+  // Mode Cuci Gudang / Diskon Tutup Restoran (Anti Food Waste)
+  isClearance                Boolean   @default(false)
+  clearanceNote              String?
+  normalPriceBeforeClearance Int?
+  clearanceActivatedAt       DateTime?
+
   userId          String
   user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -429,6 +474,7 @@ model RestaurantMenu {
   selfConsumptions RestaurantSelfConsumption[]
   ingredients      RestaurantMenuIngredient[]
   orderItems       MenuOrderItem[]
+  priceAuditLogs   PriceAuditLog[]
 
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
@@ -603,4 +649,44 @@ model BlockedIp {
   @@index([isActive])
   @@index([expiresAt])
   @@map("blocked_ips")
+}
+
+// ==========================================
+// 15. MODEL PRICE AUDIT LOG (Jejak Audit Harga Permanen / Append-Only)
+// ==========================================
+model PriceAuditLog {
+  id               String            @id @default(cuid())
+  entityType       String            // "PRODUCT_FARMER" | "PRODUCT_HUB" | "RESTAURANT_MENU"
+  entityName       String            // Snapshot nama komoditas / menu saat perubahan
+  action           PriceAuditAction  @default(PRICE_UPDATE)
+  oldPrice         Int?              // Harga sebelum perubahan (null jika harga awal)
+  newPrice         Int               // Harga baru yang ditetapkan
+  originPrice      Int?              // Snapshot harga asal terkunci (untuk Hub)
+  benchmarkPrice   Int?              // Snapshot harga acuan BPS/Bapanas saat perubahan terjadi
+  benchmarkSource  String?           // Misal: "BPS", "BAPANAS", "KEMENDAG"
+  deviationPercent Float?            // Deviasi (%) terhadap benchmark
+  isClearance      Boolean           @default(false)
+  reviewStatus     PriceReviewStatus @default(NORMAL)
+  reason           String?           // Alasan perubahan / catatan justifikasi / catatan admin
+  proofUrl         String?           // Bukti nota/ongkir (opsional)
+
+  actorId          String
+  actor            User              @relation("PriceAuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+  actorRole        Role
+
+  productId        String?
+  product          Product?          @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  menuId           String?
+  menu             RestaurantMenu?   @relation(fields: [menuId], references: [id], onDelete: SetNull)
+
+  createdAt        DateTime          @default(now())
+
+  @@index([entityType, createdAt])
+  @@index([productId, createdAt])
+  @@index([menuId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([reviewStatus])
+  @@index([isClearance])
+  @@map("price_audit_logs")
 }
