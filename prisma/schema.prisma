@@ -94,6 +94,11 @@ model User {
   role      Role     @default(PETANI)
   username  String   @unique
 
+  // Penindakan manipulasi harga / pelanggaran oleh Admin
+  isBlocked     Boolean   @default(false)
+  blockedReason String?
+  blockedAt     DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -466,6 +471,12 @@ model RestaurantMenu {
   clearanceNote              String?
   normalPriceBeforeClearance Int?
   clearanceActivatedAt       DateTime?
+
+  // Mitigasi Manipulasi Harga HPP (>25% wajib bukti kuat & notif Admin)
+  priceReviewStatus     PriceReviewStatus @default(NORMAL)
+  priceDeviationPercent Float?
+  priceJustification    String?
+  priceProofUrl         String?
 
   userId          String
   user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)

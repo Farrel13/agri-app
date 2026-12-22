@@ -4,7 +4,6 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { Role, LogType, LogSeverity, Prisma, PriceReviewStatus } from "@prisma/client";
 import { getVerifiedAdminSession } from "@/lib/auth-guard";
-import { recordPriceAuditLog } from "@/lib/price-mitigation";
 import {
   logServerEvent,
   logWafEvent,
@@ -571,6 +570,7 @@ export async function seedStandardBenchmarkPricesAction() {
 export async function getPriceAuditLogsAction(params?: {
   entityType?: string;
   reviewStatus?: string;
+  flaggedOnly?: boolean;
   clearanceOnly?: boolean;
   search?: string;
   limit?: number;
@@ -582,7 +582,9 @@ export async function getPriceAuditLogsAction(params?: {
     if (params?.entityType && params.entityType !== "ALL") {
       where.entityType = params.entityType;
     }
-    if (params?.reviewStatus && params.reviewStatus !== "ALL") {
+    if (params?.flaggedOnly) {
+      where.reviewStatus = "PENDING_REVIEW";
+    } else if (params?.reviewStatus && params.reviewStatus !== "ALL") {
       where.reviewStatus = params.reviewStatus as PriceReviewStatus;
     }
     if (params?.clearanceOnly) {
@@ -602,7 +604,16 @@ export async function getPriceAuditLogsAction(params?: {
     const logs = await prisma.priceAuditLog.findMany({
       where,
       include: {
-        actor: { select: { id: true, name: true, username: true, role: true } },
+        actor: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
+            role: true,
+            isBlocked: true,
+            blockedReason: true,
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
       take: limit,
@@ -621,106 +632,116 @@ export async function getPriceAuditLogsAction(params?: {
   }
 }
 
-export async function reviewFlaggedProductPriceAction(
-  productId: string,
-  decision: "APPROVED" | "REJECTED",
-  adminNote?: string
+export async function toggleBlockUserForManipulationAction(
+  userId: string,
+  block: boolean,
+  reason?: string
 ) {
   try {
     const session = await verifyAdminSession();
-    const cleanNote = (adminNote || "").trim().slice(0, 300) || null;
 
-    const product = await prisma.product.findUnique({
-      where: { id: productId },
-      include: {
-        user: { select: { id: true, name: true } },
-        verifiedBy: { select: { id: true, name: true } },
-      },
-    });
-
-    if (!product) {
-      return { success: false, message: "Produk tidak ditemukan." };
+    if (userId === session.user.id) {
+      return { success: false, message: "Tidak dapat memblokir akun Admin sendiri." };
     }
 
-    const activePrice = product.isVerified
-      ? (product.priceHub ?? product.priceFarmer)
-      : product.priceFarmer;
-    const ownerUserId = product.isVerified && product.verifiedById
-      ? product.verifiedById
-      : product.userId;
+    const targetUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true, username: true, role: true, isBlocked: true },
+    });
+
+    if (!targetUser) {
+      return { success: false, message: "Akun pengguna tidak ditemukan." };
+    }
+
+    if (targetUser.role === "ADMIN") {
+      return { success: false, message: "Akun dengan role ADMIN tidak dapat diblokir." };
+    }
+
+    const cleanReason =
+      (reason || "").trim().slice(0, 300) ||
+      "Terindikasi manipulasi harga berdasarkan Jejak Audit Harga";
+
+    let takedownCount = 0;
 
     await prisma.$transaction(async (tx) => {
-      await tx.product.update({
-        where: { id: productId },
+      await tx.user.update({
+        where: { id: userId },
         data: {
-          priceReviewStatus: decision,
+          isBlocked: block,
+          blockedReason: block ? cleanReason : null,
+          blockedAt: block ? new Date() : null,
         },
       });
 
-      await recordPriceAuditLog(tx, {
-        entityType: product.isVerified ? "PRODUCT_HUB" : "PRODUCT_FARMER",
-        entityName: product.name,
-        action:
-          decision === "APPROVED"
-            ? "ADMIN_REVIEW_APPROVED"
-            : "ADMIN_REVIEW_REJECTED",
-        oldPrice: activePrice,
-        newPrice: activePrice,
-        originPrice: product.originPriceFarmer ?? product.priceFarmer,
-        deviationPercent: product.priceDeviationPercent,
-        isClearance: product.isClearance,
-        reviewStatus: decision,
-        reason:
-          cleanNote ||
-          (decision === "APPROVED"
-            ? "Justifikasi harga disetujui oleh Admin"
-            : "Justifikasi harga ditolak Admin — mohon sesuaikan harga ke rentang wajar"),
-        proofUrl: product.priceProofUrl,
-        actorId: session.user.id,
-        actorRole: "ADMIN",
-        productId: product.id,
-      });
+      // Jika diblokir: langsung takedown / tutup seluruh etalase toko & produknya
+      if (block) {
+        if (targetUser.role === "PETANI") {
+          const res = await tx.product.updateMany({
+            where: { userId: targetUser.id, isVerified: false },
+            data: { stock: 0, imageExpiresAt: null, isClearance: false },
+          });
+          takedownCount = res.count;
+        } else if (targetUser.role === "HUB") {
+          const res = await tx.product.updateMany({
+            where: { verifiedById: targetUser.id, isVerified: true },
+            data: { isVerified: false, stock: 0, imageExpiresAt: null, isClearance: false },
+          });
+          takedownCount = res.count;
+        } else if (targetUser.role === "RESTAURANT") {
+          const res = await tx.restaurantMenu.updateMany({
+            where: { userId: targetUser.id },
+            data: { stock: 0, isClearance: false },
+          });
+          takedownCount = res.count;
+        }
+      }
 
       await tx.notification.create({
         data: {
-          userId: ownerUserId,
-          title:
-            decision === "APPROVED"
-              ? `Justifikasi Harga "${product.name}" Disetujui`
-              : `Justifikasi Harga "${product.name}" Ditolak Admin`,
-          message:
-            decision === "APPROVED"
-              ? `Admin menyetujui deviasi harga Rp ${activePrice.toLocaleString("id-ID")}/${product.unit}.${cleanNote ? ` Catatan: ${cleanNote}` : ""}`
-              : `Deviasi harga Rp ${activePrice.toLocaleString("id-ID")}/${product.unit} ditolak Admin. Harap sesuaikan harga ke rentang acuan BPS/Bapanas.${cleanNote ? ` Catatan: ${cleanNote}` : ""}`,
+          userId: targetUser.id,
+          title: block
+            ? "Akun & Toko Anda Diblokir oleh Admin"
+            : "Blokir Akun Anda Telah Dicabut",
+          message: block
+            ? `Admin memblokir akun dan menutup toko/etalase Anda (${takedownCount} item dinonaktifkan) karena pelanggaran/manipulasi harga. Alasan: ${cleanReason}`
+            : "Admin telah mencabut pemblokiran akun Anda. Harap selalu menjaga kewajaran harga sesuai HPP pokok & acuan pasar.",
           type: "SISTEM",
-          linkUrl: product.isVerified ? "/hub" : "/petani",
         },
       });
     });
 
     await logServerEvent({
-      severity: decision === "REJECTED" ? "WARN" : "INFO",
-      action: `ADMIN_PRICE_REVIEW_${decision}`,
-      message: `Admin '${session.user.username}' ${decision === "APPROVED" ? "menyetujui" : "menolak"} deviasi harga produk '${product.name}' (Rp ${activePrice.toLocaleString("id-ID")})`,
-      endpoint: "ServerAction:reviewFlaggedProductPriceAction",
+      severity: block ? "CRITICAL" : "INFO",
+      action: block ? "ADMIN_BLOCK_PRICE_MANIPULATOR" : "ADMIN_UNBLOCK_USER",
+      message: block
+        ? `Admin '${session.user.username}' memblokir akun & toko '${targetUser.username}' (${targetUser.role}, ${takedownCount} etalase ditutup) karena manipulasi harga: ${cleanReason}`
+        : `Admin '${session.user.username}' mencabut blokir akun '${targetUser.username}' (${targetUser.role})`,
+      endpoint: "ServerAction:toggleBlockUserForManipulationAction",
       userId: session.user.id,
-      metadata: { productId, decision, adminNote: cleanNote },
+      metadata: {
+        targetUserId: targetUser.id,
+        targetUsername: targetUser.username,
+        targetRole: targetUser.role,
+        block,
+        takedownCount,
+        reason: block ? cleanReason : null,
+      },
     });
 
     revalidatePath("/admin");
-    revalidatePath("/hub");
     revalidatePath("/petani");
+    revalidatePath("/hub");
     revalidatePath("/restoran");
+    revalidatePath("/menu");
 
     return {
       success: true,
-      message:
-        decision === "APPROVED"
-          ? `Harga produk "${product.name}" telah disetujui!`
-          : `Harga produk "${product.name}" ditandai ditolak & notifikasi dikirim ke penjual.`,
+      message: block
+        ? `Akun & toko "${targetUser.name}" (@${targetUser.username}) berhasil diblokir (${takedownCount} produk/menu ditutup)!`
+        : `Blokir akun "${targetUser.name}" (@${targetUser.username}) berhasil dicabut!`,
     };
   } catch (error) {
-    console.error("Gagal memverifikasi deviasi harga:", error);
-    return { success: false, message: "Terjadi kesalahan saat memverifikasi harga." };
+    console.error("Gagal memproses pemblokiran akun:", error);
+    return { success: false, message: "Terjadi kesalahan saat memproses status blokir akun." };
   }
 }

@@ -140,7 +140,7 @@ export function evaluatePriceDeviation(input: PriceDeviationInput): PriceDeviati
       deviationPercent,
       band,
       requiresJustification: true,
-      warningMessage: `Harga +${deviationPercent}% di atas acuan ${benchmarkSource}. Produk tetap tayang dengan tanda "Sedang Diverifikasi Admin" agar komoditas tidak tertahan.`,
+      warningMessage: `Harga +${deviationPercent}% di atas acuan ${benchmarkSource} langsung aktif (tanpa antrean persetujuan Admin) dan tercatat di Jejak Audit. Jika terindikasi manipulasi, Admin berhak memblokir akun.`,
       errorMessage: null,
     };
   }
@@ -269,6 +269,165 @@ export interface RecordPriceAuditInput {
   actorRole: Role;
   productId?: string | null;
   menuId?: string | null;
+}
+
+/**
+ * Ambang batas kenaikan harga jual terhadap HPP pokok (25%).
+ * Jika melebihi >25% (di luar Mode Diskon Tutup), wajib melampirkan bukti kuat (catatan + foto/nota)
+ * dan sistem otomatis mengirim notifikasi alert ke Dashboard Admin untuk potensi pemblokiran akun & toko.
+ */
+export const HPP_STRONG_PROOF_THRESHOLD_PCT = 25;
+
+export interface HppMarkupGuardInput {
+  sellingPrice: number;
+  hppPokok: number | null | undefined;
+  isClearance?: boolean;
+  justification?: string | null;
+  proofUrl?: string | null;
+  roleLabel?: string;
+}
+
+export interface HppMarkupGuardResult {
+  allowed: boolean;
+  exceeds25Pct: boolean;
+  hppMarkupPct: number | null;
+  triggersAdminAlert: boolean;
+  requiresStrongProof: boolean;
+  errorMessage: string | null;
+}
+
+/**
+ * Evaluasi batas jual maksimal +25% dari HPP pokok untuk setiap role (Petani, Hub, Restoran).
+ * Menutup celah manipulasi margin dari sisi HPP pokok.
+ */
+export function evaluateHppMarkupGuard(input: HppMarkupGuardInput): HppMarkupGuardResult {
+  const {
+    sellingPrice,
+    hppPokok,
+    isClearance = false,
+    justification = "",
+    proofUrl = null,
+    roleLabel = "Penjual",
+  } = input;
+
+  if (!hppPokok || hppPokok <= 0 || sellingPrice <= 0) {
+    return {
+      allowed: true,
+      exceeds25Pct: false,
+      hppMarkupPct: null,
+      triggersAdminAlert: false,
+      requiresStrongProof: false,
+      errorMessage: null,
+    };
+  }
+
+  const hppMarkupPct =
+    Math.round(((sellingPrice - hppPokok) / hppPokok) * 1000) / 10;
+
+  if (isClearance || hppMarkupPct <= HPP_STRONG_PROOF_THRESHOLD_PCT) {
+    return {
+      allowed: true,
+      exceeds25Pct: false,
+      hppMarkupPct,
+      triggersAdminAlert: false,
+      requiresStrongProof: false,
+      errorMessage: null,
+    };
+  }
+
+  // Melebihi +25% dari HPP Pokok -> WAJIB bukti kuat (justifikasi min 15 karakter + unggah foto/nota bukti)
+  const cleanJustification = (justification || "").trim();
+  const hasProof = Boolean(proofUrl && proofUrl.trim().length > 0);
+
+  if (cleanJustification.length < 15 || !hasProof) {
+    const missingParts: string[] = [];
+    if (cleanJustification.length < 15) {
+      missingParts.push("catatan justifikasi detail (min. 15 karakter)");
+    }
+    if (!hasProof) {
+      missingParts.push("foto/nota bukti kuat (nota pupuk/ongkir/kemasan/bahan)");
+    }
+    return {
+      allowed: false,
+      exceeds25Pct: true,
+      hppMarkupPct,
+      triggersAdminAlert: true,
+      requiresStrongProof: true,
+      errorMessage: `Harga jual ${roleLabel} melebihi batas +25% dari HPP pokok (HPP Rp ${hppPokok.toLocaleString("id-ID")}, margin +${hppMarkupPct}%). Wajib melampirkan ${missingParts.join(" dan ")}. Notifikasi pengawasan juga akan otomatis dikirim ke Dashboard Admin.`,
+    };
+  }
+
+  return {
+    allowed: true,
+    exceeds25Pct: true,
+    hppMarkupPct,
+    triggersAdminAlert: true,
+    requiresStrongProof: true,
+    errorMessage: null,
+  };
+}
+
+export interface NotifyAdminPriceAlertInput {
+  actorName: string;
+  actorUsername: string;
+  actorRole: Role;
+  entityName: string;
+  hppPokok: number | null;
+  sellingPrice: number;
+  deviationPercent: number;
+  reason?: string | null;
+}
+
+/**
+ * Mengirim notifikasi alert real-time ke seluruh akun ADMIN saat terdeteksi
+ * harga jual melebihi batas +25% dari HPP pokok / acuan pasar agar Admin bisa langsung menindak.
+ */
+export async function notifyAdminsPriceAlert(
+  db: DbClient,
+  input: NotifyAdminPriceAlertInput
+) {
+  const admins = await db.user.findMany({
+    where: { role: "ADMIN" },
+    select: { id: true },
+  });
+
+  if (admins.length === 0) return;
+
+  const hppText =
+    input.hppPokok && input.hppPokok > 0
+      ? `HPP Rp ${input.hppPokok.toLocaleString("id-ID")} → `
+      : "";
+
+  await db.notification.createMany({
+    data: admins.map((admin) => ({
+      userId: admin.id,
+      title: `🚨 Alert Harga >25%: ${input.entityName} (${input.actorRole})`,
+      message: `${input.actorName} (@${input.actorUsername}) menetapkan harga ${hppText}Rp ${input.sellingPrice.toLocaleString("id-ID")} (+${input.deviationPercent}% di atas batas 25%). Cek bukti nota di Audit Harga; klik Blokir Akun & Toko jika terindikasi manipulasi.${input.reason ? ` Alasan: "${input.reason.slice(0, 120)}"` : ""}`,
+      type: "SISTEM",
+      linkUrl: "/admin?tab=PRICE_AUDIT",
+    })),
+  });
+}
+
+/**
+ * Memastikan akun pengguna tidak sedang diblokir oleh Admin (misal akibat manipulasi harga).
+ * Mencegah aksi lanjutan meskipun pengguna masih memiliki sesi JWT aktif.
+ */
+export async function checkUserBlockedStatus(
+  db: DbClient,
+  userId: string
+): Promise<{ blocked: boolean; message: string | null }> {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { isBlocked: true, blockedReason: true },
+  });
+  if (user?.isBlocked) {
+    return {
+      blocked: true,
+      message: `Akun Anda sedang diblokir oleh Admin${user.blockedReason ? ` (${user.blockedReason})` : " karena indikasi manipulasi harga"}. Anda tidak dapat mengubah atau menambah data harga.`,
+    };
+  }
+  return { blocked: false, message: null };
 }
 
 /**

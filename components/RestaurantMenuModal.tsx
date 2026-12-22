@@ -9,6 +9,8 @@ import {
   evaluateListingProfitability,
   type ProfitGuardResult,
 } from "@/lib/profit-guard";
+import { evaluateHppMarkupGuard } from "@/lib/price-mitigation";
+import { compressImage } from "@/lib/compressImage";
 import {
   createRestaurantMenuAction,
   updateRestaurantMenuAction,
@@ -64,6 +66,9 @@ export default function RestaurantMenuModal({
   const [menuNotes, setMenuNotes] = useState("");
   const [isClearance, setIsClearance] = useState(false);
   const [clearanceNote, setClearanceNote] = useState("");
+  const [priceJustification, setPriceJustification] = useState("");
+  const [priceProofUrl, setPriceProofUrl] = useState<string | null>(null);
+  const [proofUploading, setProofUploading] = useState(false);
   const [selectedIngredients, setSelectedIngredients] = useState<
     Array<{ ingredientId: string; quantityUsed: string }>
   >([]);
@@ -103,6 +108,8 @@ export default function RestaurantMenuModal({
         setMenuNotes(editingMenu.notes || "");
         setIsClearance(Boolean(editingMenu.isClearance));
         setClearanceNote(editingMenu.clearanceNote || "");
+        setPriceJustification("");
+        setPriceProofUrl(null);
         setSelectedIngredients([]);
         setMainIngredientCost(det.mainIngredientCost ? String(det.mainIngredientCost) : "");
         setSpiceCost(det.spiceCost ? String(det.spiceCost) : "");
@@ -139,6 +146,8 @@ export default function RestaurantMenuModal({
         setMenuNotes("");
         setIsClearance(false);
         setClearanceNote("");
+        setPriceJustification("");
+        setPriceProofUrl(null);
         setSelectedIngredients([
           { ingredientId: preselectedIngredient.id, quantityUsed: defaultQty },
         ]);
@@ -164,6 +173,8 @@ export default function RestaurantMenuModal({
         setMenuNotes("");
         setIsClearance(false);
         setClearanceNote("");
+        setPriceJustification("");
+        setPriceProofUrl(null);
         setSelectedIngredients([]);
         setMainIngredientCost("");
         setSpiceCost("");
@@ -253,6 +264,40 @@ export default function RestaurantMenuModal({
     targetMarginPercent,
     editingMenu,
   ]);
+
+  const hppGuardPreview = useMemo(() => {
+    return evaluateHppMarkupGuard({
+      sellingPrice: Number(sellingPrice) || 0,
+      hppPokok: modalPreview.costPerPortion > 0 ? modalPreview.costPerPortion : null,
+      isClearance,
+      justification: priceJustification,
+      proofUrl: priceProofUrl,
+      roleLabel: "Restoran",
+    });
+  }, [sellingPrice, modalPreview.costPerPortion, isClearance, priceJustification, priceProofUrl]);
+
+  const handleProofFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) {
+      setPriceProofUrl(null);
+      return;
+    }
+    try {
+      setProofUploading(true);
+      const compressed = await compressImage(file, 800, 800, 0.7);
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          setPriceProofUrl(reader.result);
+        }
+        setProofUploading(false);
+      };
+      reader.onerror = () => setProofUploading(false);
+      reader.readAsDataURL(compressed);
+    } catch {
+      setProofUploading(false);
+    }
+  };
 
   const notify = (msg: { type: "success" | "error"; text: string }) => {
     if (msg.type === "error") {
@@ -423,6 +468,8 @@ export default function RestaurantMenuModal({
           notes: menuNotes,
           isClearance,
           clearanceNote: isClearance ? clearanceNote : undefined,
+          priceJustification: !isClearance ? priceJustification : undefined,
+          priceProofUrl: !isClearance ? priceProofUrl : undefined,
         })
       : await createRestaurantMenuAction({
           name: menuName,
@@ -437,6 +484,8 @@ export default function RestaurantMenuModal({
           initialSoldCount: Number(initialSoldCount) || 0,
           notes: menuNotes,
           usedIngredients,
+          priceJustification,
+          priceProofUrl,
         });
 
     setSubmitting(false);
@@ -1296,6 +1345,46 @@ export default function RestaurantMenuModal({
                   className="w-full border border-amber-300 bg-white rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
                 />
               )}
+            </div>
+          )}
+
+          {!isClearance && hppGuardPreview.exceeds25Pct && (
+            <div className="rounded-lg border border-rose-300 bg-rose-50/80 p-3 space-y-2 text-xs">
+              <p className="font-bold text-rose-900">
+                🚨 Margin Jual +{hppGuardPreview.hppMarkupPct}% Melebihi Batas +25% dari HPP Pokok
+              </p>
+              <p className="text-[11px] text-rose-800">
+                Wajib melampirkan <strong>bukti kuat</strong> (catatan detail min. 15 karakter + unggah foto/nota biaya). Notifikasi pengawasan akan dikirim otomatis ke Dashboard Admin; manipulasi harga dapat dikenakan pemblokiran akun &amp; toko.
+              </p>
+              <input
+                type="text"
+                required
+                minLength={15}
+                value={priceJustification}
+                onChange={(e) => setPriceJustification(e.target.value)}
+                placeholder="cth: Biaya gas, kemasan khusus, dan bahan bumbu premium naik signifikan"
+                className="w-full border border-rose-300 bg-white rounded-lg p-2 text-xs outline-none focus:border-rose-600"
+              />
+              <div>
+                <label className="block text-[11px] font-semibold text-rose-900 mb-1">
+                  Unggah Foto / Nota Bukti Kuat (Wajib)
+                </label>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleProofFileChange}
+                  disabled={proofUploading}
+                  className="w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-rose-200/80 file:text-rose-900 cursor-pointer"
+                />
+                {proofUploading && (
+                  <span className="text-[10px] text-rose-700 mt-1 block">Mengompres bukti nota...</span>
+                )}
+                {priceProofUrl && !proofUploading && (
+                  <span className="text-[10px] text-emerald-700 font-semibold mt-1 block">
+                    ✓ Bukti nota berhasil dilampirkan
+                  </span>
+                )}
+              </div>
             </div>
           )}
 

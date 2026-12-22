@@ -7,7 +7,13 @@ import { prisma } from "@/lib/prisma";
 import AdminClient from "./AdminClient";
 import { getServerSystemMetrics } from "@/lib/system-logger";
 
-export default async function AdminDashboardPage() {
+export default async function AdminDashboardPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ tab?: string }>;
+}) {
+  const resolvedSearchParams = searchParams ? await searchParams : {};
+  const requestedTab = resolvedSearchParams?.tab;
   const session = await getServerSession(authOptions);
 
   if (!session) {
@@ -57,7 +63,7 @@ export default async function AdminDashboardPage() {
 
   // Ambil log WAF, log Server awal, metrik, data harga acuan pemerintah, daftar hitam IP WAF, dan audit harga
   const now = new Date();
-  const [wafLogs, serverLogs, metrics, benchmarkPrices, blockedIps, priceAuditLogs, flaggedProducts] = await Promise.all([
+  const [wafLogs, serverLogs, metrics, benchmarkPrices, blockedIps, priceAuditLogs] = await Promise.all([
     prisma.systemLog.findMany({
       where: { type: "WAF" },
       orderBy: { createdAt: "desc" },
@@ -89,16 +95,16 @@ export default async function AdminDashboardPage() {
       orderBy: { createdAt: "desc" },
       take: 60,
       include: {
-        actor: { select: { id: true, name: true, username: true, role: true } },
-      },
-    }),
-    prisma.product.findMany({
-      where: { priceReviewStatus: "PENDING_REVIEW" },
-      orderBy: { updatedAt: "desc" },
-      take: 50,
-      include: {
-        user: { select: { name: true } },
-        verifiedBy: { select: { name: true } },
+        actor: {
+          select: {
+            id: true,
+            name: true,
+            username: true,
+            role: true,
+            isBlocked: true,
+            blockedReason: true,
+          },
+        },
       },
     }),
   ]);
@@ -148,25 +154,6 @@ export default async function AdminDashboardPage() {
     createdAt: l.createdAt.toISOString(),
   }));
 
-  const serializedFlaggedProducts = flaggedProducts.map((p) => ({
-    id: p.id,
-    name: p.name,
-    unit: p.unit,
-    stock: p.stock,
-    isVerified: p.isVerified,
-    priceFarmer: p.priceFarmer,
-    originPriceFarmer: p.originPriceFarmer,
-    priceHub: p.priceHub,
-    priceReviewStatus: p.priceReviewStatus,
-    priceDeviationPercent: p.priceDeviationPercent,
-    priceJustification: p.priceJustification,
-    priceProofUrl: p.priceProofUrl,
-    isClearance: p.isClearance,
-    sellerName: p.isVerified ? (p.verifiedBy?.name || "Toko Hub") : (p.user?.name || "Petani"),
-    sellerRole: (p.isVerified ? "HUB" : "PETANI") as "PETANI" | "HUB",
-    updatedAt: p.updatedAt.toISOString(),
-  }));
-
   return (
     <AdminClient
       users={users}
@@ -178,7 +165,7 @@ export default async function AdminDashboardPage() {
       initialBenchmarkPrices={serializedBenchmarkPrices}
       initialBlockedIps={serializedBlockedIps}
       initialPriceAuditLogs={serializedPriceAuditLogs}
-      initialFlaggedProducts={serializedFlaggedProducts}
+      initialTab={requestedTab === "PRICE_AUDIT" ? "PRICE_AUDIT" : undefined}
     />
   );
 }

@@ -94,6 +94,22 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
 
+        if (user.isBlocked) {
+          logSecurityEvent({
+            level: "SECURITY_ALERT",
+            action: "AUTH_BLOCKED_USER_LOGIN_ATTEMPT",
+            userId: user.id,
+            details: {
+              username: user.username,
+              role: user.role,
+              blockedReason: user.blockedReason,
+            },
+          });
+          throw new Error(
+            `Akun Anda diblokir oleh Admin${user.blockedReason ? `: ${user.blockedReason}` : " karena terindikasi manipulasi harga."}`
+          );
+        }
+
         logSecurityEvent({
           level: "INFO",
           action: "AUTH_LOGIN_SUCCESS",

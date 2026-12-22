@@ -355,6 +355,7 @@ export async function getPublicRestaurantMenuByUsername(username: string): Promi
     where: {
       username: cleanUsername,
       role: "RESTAURANT",
+      isBlocked: false,
     },
     select: {
       id: true,

@@ -8,9 +8,12 @@ import { parseUploadedImageDataUri } from "@/lib/file-validator";
 import { checkServerActionRateLimit } from "@/lib/rate-limit";
 import { logServerEvent } from "@/lib/system-logger";
 import {
+  checkUserBlockedStatus,
   computeWeightedOriginPrice,
+  evaluateHppMarkupGuard,
   evaluatePriceDeviation,
   findServerBenchmarkForProduct,
+  notifyAdminsPriceAlert,
   recordPriceAuditLog,
 } from "@/lib/price-mitigation";
 
@@ -20,6 +23,11 @@ export async function verifyProductAction(formData: FormData) {
     const session = await getServerSession(authOptions);
     if (!session || session.user.role !== "HUB") {
       return { success: false, message: "Akses tidak diizinkan." };
+    }
+
+    const blockCheck = await checkUserBlockedStatus(prisma, session.user.id);
+    if (blockCheck.blocked) {
+      return { success: false, message: blockCheck.message || "Akun Anda diblokir oleh Admin." };
     }
 
     const rateCheck = await checkServerActionRateLimit("verify_product", session.user.id, 20, 60 * 1000);
@@ -90,6 +98,29 @@ export async function verifyProductAction(formData: FormData) {
       if (!deviationCheck.allowed) {
         throw new Error(`TOLERANCE_BREACH:${deviationCheck.errorMessage}`);
       }
+
+      // Evaluasi Celah HPP Pokok Hub (>25% di atas harga beli petani WAJIB bukti kuat + alert Admin)
+      const hppCheck = evaluateHppMarkupGuard({
+        sellingPrice: priceHub,
+        hppPokok: source.priceFarmer,
+        isClearance: false,
+        justification: priceJustification,
+        proofUrl,
+        roleLabel: "Toko Hub",
+      });
+
+      if (!hppCheck.allowed) {
+        throw new Error(`HPP_PROOF_REQUIRED:${hppCheck.errorMessage}`);
+      }
+
+      const triggersAdminAlert =
+        hppCheck.triggersAdminAlert ||
+        (deviationCheck.deviationPercent !== null && deviationCheck.deviationPercent > 25);
+      const finalReviewStatus = triggersAdminAlert ? "PENDING_REVIEW" : deviationCheck.reviewStatus;
+      const finalDeviationPct =
+        hppCheck.exceeds25Pct && hppCheck.hppMarkupPct !== null
+          ? hppCheck.hppMarkupPct
+          : deviationCheck.deviationPercent;
 
       if (source.stock <= 0) {
         throw new Error("OUT_OF_STOCK:Stok hasil panen ini sudah habis.");
@@ -164,8 +195,8 @@ export async function verifyProductAction(formData: FormData) {
             priceHub: priceHub,
             description: description || existingHubProduct.description,
             imageExpiresAt: hubExpiresAt,
-            priceReviewStatus: deviationCheck.reviewStatus,
-            priceDeviationPercent: deviationCheck.deviationPercent,
+            priceReviewStatus: finalReviewStatus,
+            priceDeviationPercent: finalDeviationPct,
             priceJustification: priceJustification ?? existingHubProduct.priceJustification,
             ...(proofUrl && { priceProofUrl: proofUrl }),
             isClearance: false,
@@ -193,8 +224,8 @@ export async function verifyProductAction(formData: FormData) {
             verifiedById: session.user.id,
             imageUrl: source.imageUrl,
             imageExpiresAt: hubExpiresAt,
-            priceReviewStatus: deviationCheck.reviewStatus,
-            priceDeviationPercent: deviationCheck.deviationPercent,
+            priceReviewStatus: finalReviewStatus,
+            priceDeviationPercent: finalDeviationPct,
             priceJustification: priceJustification,
             priceProofUrl: proofUrl,
           },
@@ -212,15 +243,28 @@ export async function verifyProductAction(formData: FormData) {
         originPrice: lockedOriginPrice,
         benchmarkPrice: benchmark?.priceConsumer ?? null,
         benchmarkSource: benchmark?.source ?? null,
-        deviationPercent: deviationCheck.deviationPercent,
+        deviationPercent: finalDeviationPct,
         isClearance: false,
-        reviewStatus: deviationCheck.reviewStatus,
+        reviewStatus: finalReviewStatus,
         reason: priceJustification || `Penetapan harga etalase Hub (modal asal terkunci Rp ${lockedOriginPrice.toLocaleString("id-ID")})`,
         proofUrl,
         actorId: session.user.id,
         actorRole: "HUB",
         productId: targetHubProductId,
       });
+
+      if (triggersAdminAlert) {
+        await notifyAdminsPriceAlert(tx, {
+          actorName: session.user.name || "Toko Hub",
+          actorUsername: session.user.username || session.user.id,
+          actorRole: "HUB",
+          entityName: source.name,
+          hppPokok: lockedOriginPrice,
+          sellingPrice: priceHub,
+          deviationPercent: finalDeviationPct ?? 25,
+          reason: priceJustification,
+        });
+      }
 
       // 4. Kirim notifikasi sistem ke Petani
       await tx.notification.create({
@@ -280,6 +324,11 @@ export async function updateStoreProductAction(formData: FormData) {
     const session = await getServerSession(authOptions);
     if (!session || session.user.role !== "HUB") {
       return { success: false, message: "Akses tidak diizinkan." };
+    }
+
+    const blockCheck = await checkUserBlockedStatus(prisma, session.user.id);
+    if (blockCheck.blocked) {
+      return { success: false, message: blockCheck.message || "Akun Anda diblokir oleh Admin." };
     }
 
     const rateCheck = await checkServerActionRateLimit("update_store_product", session.user.id, 15, 60 * 1000);
@@ -366,6 +415,37 @@ export async function updateStoreProductAction(formData: FormData) {
       return { success: false, message: uploadedProof.error };
     }
     const newProofUrl = uploadedProof.dataUri ?? undefined;
+    const effectiveProofUrl = newProofUrl ?? existing.priceProofUrl ?? null;
+    const effectiveJustification = isClearance
+      ? null
+      : (priceJustification ?? existing.priceJustification);
+
+    // Evaluasi Celah HPP Pokok Hub (>25% di atas modal asal petani WAJIB bukti kuat + alert Admin)
+    const hppCheck = evaluateHppMarkupGuard({
+      sellingPrice: priceHub,
+      hppPokok: lockedOriginPrice,
+      isClearance,
+      justification: effectiveJustification,
+      proofUrl: effectiveProofUrl,
+      roleLabel: "Toko Hub",
+    });
+
+    if (!hppCheck.allowed) {
+      return {
+        success: false,
+        message: hppCheck.errorMessage || "Wajib melampirkan bukti kuat untuk margin >25% dari HPP pokok.",
+      };
+    }
+
+    const triggersAdminAlert =
+      !isClearance &&
+      (hppCheck.triggersAdminAlert ||
+        (deviationCheck.deviationPercent !== null && deviationCheck.deviationPercent > 25));
+    const finalReviewStatus = triggersAdminAlert ? "PENDING_REVIEW" : deviationCheck.reviewStatus;
+    const finalDeviationPct =
+      hppCheck.exceeds25Pct && hppCheck.hppMarkupPct !== null
+        ? hppCheck.hppMarkupPct
+        : deviationCheck.deviationPercent;
 
     const storeExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
     const priceChanged = existing.priceHub !== priceHub;
@@ -381,9 +461,9 @@ export async function updateStoreProductAction(formData: FormData) {
           imageExpiresAt: storeExpiresAt,
           // Pastikan originPriceFarmer terisi jika data lama belum memilikinya
           originPriceFarmer: lockedOriginPrice,
-          priceReviewStatus: deviationCheck.reviewStatus,
-          priceDeviationPercent: deviationCheck.deviationPercent,
-          priceJustification: isClearance ? null : (priceJustification ?? existing.priceJustification),
+          priceReviewStatus: finalReviewStatus,
+          priceDeviationPercent: finalDeviationPct,
+          priceJustification: effectiveJustification,
           ...(newProofUrl && { priceProofUrl: newProofUrl }),
           isClearance,
           clearanceNote: isClearance ? (clearanceNote || "Cuci gudang menjelang tutup toko") : null,
@@ -414,17 +494,30 @@ export async function updateStoreProductAction(formData: FormData) {
           originPrice: lockedOriginPrice,
           benchmarkPrice: benchmark?.priceConsumer ?? null,
           benchmarkSource: benchmark?.source ?? null,
-          deviationPercent: deviationCheck.deviationPercent,
+          deviationPercent: finalDeviationPct,
           isClearance,
-          reviewStatus: deviationCheck.reviewStatus,
+          reviewStatus: finalReviewStatus,
           reason: isClearance
             ? clearanceNote || "Aktivasi Mode Diskon Tutup / Cuci Gudang Hub"
-            : priceJustification || "Perubahan harga etalase oleh Hub",
-          proofUrl: newProofUrl ?? existing.priceProofUrl ?? null,
+            : effectiveJustification || "Perubahan harga etalase oleh Hub",
+          proofUrl: effectiveProofUrl,
           actorId: session.user.id,
           actorRole: "HUB",
           productId: existing.id,
         });
+
+        if (triggersAdminAlert) {
+          await notifyAdminsPriceAlert(tx, {
+            actorName: session.user.name || "Toko Hub",
+            actorUsername: session.user.username || session.user.id,
+            actorRole: "HUB",
+            entityName: existing.name,
+            hppPokok: lockedOriginPrice,
+            sellingPrice: priceHub,
+            deviationPercent: finalDeviationPct ?? 25,
+            reason: effectiveJustification,
+          });
+        }
       }
     });
 
@@ -435,8 +528,8 @@ export async function updateStoreProductAction(formData: FormData) {
       success: true,
       message: isClearance
         ? `Mode Diskon Tutup aktif untuk "${existing.name}" (Rp ${priceHub.toLocaleString("id-ID")}/${existing.unit})!`
-        : deviationCheck.reviewStatus === "PENDING_REVIEW"
-        ? `Perubahan etalase disimpan! ${deviationCheck.warningMessage || "Harga masuk antrean verifikasi admin."}`
+        : triggersAdminAlert
+        ? `Perubahan etalase disimpan dengan bukti kuat! Alert deviasi >25% otomatis dikirim ke Dashboard Admin.`
         : "Perubahan etalase toko berhasil disimpan!",
     };
   } catch (error) {
@@ -451,6 +544,11 @@ export async function removeStoreProductAction(productId: string) {
     const session = await getServerSession(authOptions);
     if (!session || session.user.role !== "HUB") {
       return { success: false, message: "Akses tidak diizinkan." };
+    }
+
+    const blockCheck = await checkUserBlockedStatus(prisma, session.user.id);
+    if (blockCheck.blocked) {
+      return { success: false, message: blockCheck.message || "Akun Anda diblokir oleh Admin." };
     }
 
     const rateCheck = await checkServerActionRateLimit("remove_store_product", session.user.id, 15, 60 * 1000);

@@ -3,17 +3,12 @@
 import { useState } from "react";
 import {
   getPriceAuditLogsAction,
-  reviewFlaggedProductPriceAction,
+  toggleBlockUserForManipulationAction,
 } from "../actions";
-import type {
-  FlaggedProductItem,
-  SerializedPriceAuditLog,
-  ToastMessage,
-} from "../_types";
+import type { SerializedPriceAuditLog, ToastMessage } from "../_types";
 
 interface PriceAuditTabProps {
   initialAuditLogs: SerializedPriceAuditLog[];
-  initialFlaggedProducts: FlaggedProductItem[];
   onNotify: (msg: ToastMessage) => void;
 }
 
@@ -21,10 +16,10 @@ const ACTION_LABELS: Record<string, string> = {
   INITIAL_PRICE: "Harga Awal",
   PRICE_UPDATE: "Ubah Harga",
   HUB_VERIFY_PRICE: "Verifikasi Hub",
-  CLEARANCE_ENABLED: "Aktifkan Diskon Tutup",
-  CLEARANCE_DISABLED: "Matikan Diskon Tutup",
-  ADMIN_REVIEW_APPROVED: "Disetujui Admin",
-  ADMIN_REVIEW_REJECTED: "Ditolak Admin",
+  CLEARANCE_ENABLED: "Diskon Tutup Aktif",
+  CLEARANCE_DISABLED: "Diskon Tutup Nonaktif",
+  ADMIN_REVIEW_APPROVED: "Catatan Admin",
+  ADMIN_REVIEW_REJECTED: "Peringatan Admin",
 };
 
 const ENTITY_LABELS: Record<string, string> = {
@@ -35,26 +30,40 @@ const ENTITY_LABELS: Record<string, string> = {
 
 export default function PriceAuditTab({
   initialAuditLogs,
-  initialFlaggedProducts,
   onNotify,
 }: PriceAuditTabProps) {
   const [logs, setLogs] = useState<SerializedPriceAuditLog[]>(initialAuditLogs);
-  const [flagged, setFlagged] = useState<FlaggedProductItem[]>(initialFlaggedProducts);
   const [entityFilter, setEntityFilter] = useState<string>("ALL");
+  const [flaggedOnly, setFlaggedOnly] = useState<boolean>(false);
   const [clearanceOnly, setClearanceOnly] = useState<boolean>(false);
   const [search, setSearch] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
-  const [reviewingId, setReviewingId] = useState<string | null>(null);
-  const [adminNotes, setAdminNotes] = useState<Record<string, string>>({});
+
+  const [blockTarget, setBlockTarget] = useState<{
+    userId: string;
+    name: string;
+    username: string;
+    role: string;
+    entityName: string;
+  } | null>(null);
+  const [blockReason, setBlockReason] = useState<string>("");
+  const [actingUserId, setActingUserId] = useState<string | null>(null);
+
+  const flaggedCount = logs.filter((l) => l.reviewStatus === "PENDING_REVIEW").length;
+  const blockedActorsCount = new Set(
+    logs.filter((l) => l.actor.isBlocked).map((l) => l.actor.id)
+  ).size;
 
   const handleRefreshLogs = async (
     nextEntity = entityFilter,
+    nextFlagged = flaggedOnly,
     nextClearance = clearanceOnly,
     nextSearch = search
   ) => {
     setLoading(true);
     const res = await getPriceAuditLogsAction({
       entityType: nextEntity,
+      flaggedOnly: nextFlagged,
       clearanceOnly: nextClearance,
       search: nextSearch || undefined,
       limit: 80,
@@ -65,152 +74,148 @@ export default function PriceAuditTab({
     }
   };
 
-  const handleReviewDecision = async (
-    productId: string,
-    decision: "APPROVED" | "REJECTED"
-  ) => {
-    setReviewingId(productId);
-    const res = await reviewFlaggedProductPriceAction(
-      productId,
-      decision,
-      adminNotes[productId] || undefined
+  const handleConfirmBlock = async () => {
+    if (!blockTarget) return;
+    setActingUserId(blockTarget.userId);
+    const res = await toggleBlockUserForManipulationAction(
+      blockTarget.userId,
+      true,
+      blockReason || `Indikasi manipulasi harga pada "${blockTarget.entityName}"`
     );
-    setReviewingId(null);
-
+    setActingUserId(null);
     onNotify({ text: res.message, success: res.success });
     if (res.success) {
-      setFlagged((prev) => prev.filter((item) => item.id !== productId));
-      handleRefreshLogs();
+      setLogs((prev) =>
+        prev.map((log) =>
+          log.actor.id === blockTarget.userId
+            ? {
+                ...log,
+                actor: {
+                  ...log.actor,
+                  isBlocked: true,
+                  blockedReason:
+                    blockReason ||
+                    `Indikasi manipulasi harga pada "${blockTarget.entityName}"`,
+                },
+              }
+            : log
+        )
+      );
+      setBlockTarget(null);
+      setBlockReason("");
+    }
+  };
+
+  const handleUnblock = async (userId: string) => {
+    setActingUserId(userId);
+    const res = await toggleBlockUserForManipulationAction(userId, false);
+    setActingUserId(null);
+    onNotify({ text: res.message, success: res.success });
+    if (res.success) {
+      setLogs((prev) =>
+        prev.map((log) =>
+          log.actor.id === userId
+            ? {
+                ...log,
+                actor: { ...log.actor, isBlocked: false, blockedReason: null },
+              }
+            : log
+        )
+      );
     }
   };
 
   return (
-    <div className="space-y-6">
-      {/* Bagian 1: Antrean Verifikasi Deviasi Harga (Tolerance Band Soft-Block) */}
-      <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
-          <div>
-            <h2 className="text-sm font-bold text-gray-900">
-              Antrean Verifikasi Deviasi Harga (Melebihi Batas Toleransi BPS/Bapanas)
-            </h2>
-            <p className="text-xs text-gray-500 mt-0.5">
-              Produk tetap tayang agar komoditas segar tidak rusak, namun menunggu persetujuan justifikasi &amp; bukti nota dari Admin.
-            </p>
-          </div>
-          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
-            {flagged.length} Menunggu Review
+    <div className="space-y-4">
+      {/* Ringkasan Ringkas Post-Audit */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div className="bg-white rounded-xl border border-gray-200 p-3.5">
+          <span className="text-gray-500 font-medium">Total Log Audit Ditampilkan</span>
+          <p className="text-xl font-extrabold text-gray-900 mt-0.5">{logs.length}</p>
+          <span className="text-[11px] text-gray-500">
+            Perubahan harga langsung aktif oleh masing-masing role (tanpa antrean persetujuan)
           </span>
         </div>
-
-        {flagged.length === 0 ? (
-          <div className="text-center py-6 text-xs text-gray-500 bg-gray-50 rounded-lg border border-dashed border-gray-200">
-            Tidak ada produk dengan deviasi harga yang menunggu verifikasi saat ini.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {flagged.map((item) => {
-              const activePrice = item.isVerified
-                ? (item.priceHub ?? item.priceFarmer)
-                : item.priceFarmer;
-              return (
-                <div
-                  key={item.id}
-                  className="rounded-xl border border-amber-200 bg-amber-50/40 p-3.5 space-y-2.5 text-xs"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="inline-block px-2 py-0.5 rounded bg-gray-900 text-white text-[10px] font-bold mb-1">
-                        {item.sellerRole === "HUB" ? "ETALASE HUB" : "PANEN PETANI"}
-                      </span>
-                      <h3 className="font-bold text-gray-900 text-sm">{item.name}</h3>
-                      <p className="text-[11px] text-gray-600">
-                        Penjual: <strong>{item.sellerName}</strong> • Stok: {item.stock} {item.unit}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-extrabold text-rose-700">
-                        Rp {activePrice.toLocaleString("id-ID")}/{item.unit}
-                      </p>
-                      {item.priceDeviationPercent !== null && (
-                        <span className="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">
-                          Deviasi +{item.priceDeviationPercent}%
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {item.isVerified && (
-                    <div className="text-[11px] bg-white rounded-md px-2.5 py-1.5 border border-gray-200 flex justify-between">
-                      <span className="text-gray-500">🔒 Modal Asal Petani Terkunci:</span>
-                      <strong className="text-gray-900">
-                        Rp {(item.originPriceFarmer ?? item.priceFarmer).toLocaleString("id-ID")}
-                      </strong>
-                    </div>
-                  )}
-
-                  <div className="bg-white rounded-md p-2.5 border border-amber-200">
-                    <span className="block text-[10px] font-bold text-amber-900 uppercase">
-                      Catatan Justifikasi Penjual:
-                    </span>
-                    <p className="text-gray-800 mt-0.5">
-                      {item.priceJustification || "Tidak ada catatan."}
-                    </p>
-                    {item.priceProofUrl && (
-                      <a
-                        href={item.priceProofUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-block mt-1.5 text-[11px] font-semibold text-blue-700 hover:underline"
-                      >
-                        📎 Lihat Bukti Nota / Ongkir
-                      </a>
-                    )}
-                  </div>
-
-                  <input
-                    type="text"
-                    value={adminNotes[item.id] || ""}
-                    onChange={(e) =>
-                      setAdminNotes((prev) => ({ ...prev, [item.id]: e.target.value }))
-                    }
-                    placeholder="Catatan review admin (opsional)..."
-                    className="w-full border border-gray-300 bg-white rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-[#143628]"
-                  />
-
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      disabled={reviewingId === item.id}
-                      onClick={() => handleReviewDecision(item.id, "APPROVED")}
-                      className="flex-1 py-1.5 rounded-lg bg-[#143628] hover:bg-[#0e271d] text-white font-semibold cursor-pointer disabled:opacity-50"
-                    >
-                      ✓ Setujui Harga
-                    </button>
-                    <button
-                      type="button"
-                      disabled={reviewingId === item.id}
-                      onClick={() => handleReviewDecision(item.id, "REJECTED")}
-                      className="flex-1 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer disabled:opacity-50"
-                    >
-                      ✕ Tolak &amp; Peringatkan
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <div className="bg-amber-50/70 rounded-xl border border-amber-200 p-3.5">
+          <span className="text-amber-900 font-semibold">Deviasi di Atas Batas Acuan</span>
+          <p className="text-xl font-extrabold text-amber-800 mt-0.5">{flaggedCount}</p>
+          <span className="text-[11px] text-amber-800/80">
+            Wajib justifikasi &amp; otomatis ditandai untuk pengawasan pasca-tayang
+          </span>
+        </div>
+        <div className="bg-rose-50/70 rounded-xl border border-rose-200 p-3.5">
+          <span className="text-rose-900 font-semibold">Akun Diblokir (Manipulasi)</span>
+          <p className="text-xl font-extrabold text-rose-700 mt-0.5">{blockedActorsCount}</p>
+          <span className="text-[11px] text-rose-800/80">
+            Admin berhak memblokir langsung akun yang terbukti memanipulasi harga
+          </span>
+        </div>
       </div>
 
-      {/* Bagian 2: Jejak Audit Harga Permanen (Immutable / Append-Only) */}
+      {/* Panel Konfirmasi Blokir Akun */}
+      {blockTarget && (
+        <div className="bg-rose-50 border border-rose-300 rounded-xl p-4 space-y-2.5 text-xs">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h3 className="font-bold text-rose-900 text-sm">
+                🚫 Blokir Akun &amp; Tutup Toko Pelaku Manipulasi Harga
+              </h3>
+              <p className="text-rose-800 mt-0.5">
+                Target: <strong>{blockTarget.name}</strong> (@{blockTarget.username} •{" "}
+                {blockTarget.role}) terkait komoditas/menu{" "}
+                <strong>&quot;{blockTarget.entityName}&quot;</strong>. Seluruh produk/menu di etalase toko pelaku akan langsung ditutup otomatis.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setBlockTarget(null);
+                setBlockReason("");
+              }}
+              className="text-rose-700 hover:text-rose-900 font-bold cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
+          <input
+            type="text"
+            value={blockReason}
+            onChange={(e) => setBlockReason(e.target.value)}
+            placeholder="Alasan pemblokiran (cth: Mark-up harga tidak wajar berulang tanpa bukti nota valid)"
+            className="w-full border border-rose-300 bg-white rounded-lg px-3 py-2 text-xs outline-none focus:border-rose-600"
+          />
+          <div className="flex gap-2 justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                setBlockTarget(null);
+                setBlockReason("");
+              }}
+              className="px-3 py-1.5 rounded-lg bg-white border border-gray-300 text-gray-700 font-semibold cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              disabled={actingUserId === blockTarget.userId}
+              onClick={handleConfirmBlock}
+              className="px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer disabled:opacity-50"
+            >
+              {actingUserId === blockTarget.userId ? "Memblokir..." : "Konfirmasi Blokir Akun & Toko"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Tabel Jejak Audit Harga Permanen (Append-Only) */}
       <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-3">
           <div>
             <h2 className="text-sm font-bold text-gray-900">
-              🔒 Jejak Audit Perubahan Harga Permanen (Append-Only)
+              🔒 Jejak Audit Harga Permanen &amp; Penindakan Manipulasi
             </h2>
             <p className="text-xs text-gray-500 mt-0.5">
-              Setiap perubahan harga oleh Petani, Hub, dan Restoran tercatat permanen beserta snapshot acuan BPS &amp; alasan. Tidak dapat dihapus pengguna.
+              Setiap role bebas mengubah harga secara mandiri. Log ini bersifat permanen (tidak dapat dihapus pengguna) agar Admin dapat langsung memblokir pelaku manipulasi.
             </p>
           </div>
 
@@ -219,7 +224,7 @@ export default function PriceAuditTab({
               value={entityFilter}
               onChange={(e) => {
                 setEntityFilter(e.target.value);
-                handleRefreshLogs(e.target.value, clearanceOnly, search);
+                handleRefreshLogs(e.target.value, flaggedOnly, clearanceOnly, search);
               }}
               className="border border-gray-300 rounded-lg px-2.5 py-1.5 bg-white outline-none focus:border-[#143628]"
             >
@@ -229,17 +234,30 @@ export default function PriceAuditTab({
               <option value="RESTAURANT_MENU">Menu Restoran</option>
             </select>
 
-            <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-gray-300 rounded-lg bg-amber-50/50 cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-rose-200 rounded-lg bg-rose-50/60 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={flaggedOnly}
+                onChange={(e) => {
+                  setFlaggedOnly(e.target.checked);
+                  handleRefreshLogs(entityFilter, e.target.checked, clearanceOnly, search);
+                }}
+                className="accent-rose-600"
+              />
+              <span className="font-medium text-rose-900">Deviasi Tinggi</span>
+            </label>
+
+            <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-amber-200 rounded-lg bg-amber-50/60 cursor-pointer">
               <input
                 type="checkbox"
                 checked={clearanceOnly}
                 onChange={(e) => {
                   setClearanceOnly(e.target.checked);
-                  handleRefreshLogs(entityFilter, e.target.checked, search);
+                  handleRefreshLogs(entityFilter, flaggedOnly, e.target.checked, search);
                 }}
                 className="accent-[#143628]"
               />
-              <span className="font-medium text-amber-900">Hanya Diskon Tutup</span>
+              <span className="font-medium text-amber-900">Diskon Tutup</span>
             </label>
 
             <input
@@ -250,7 +268,7 @@ export default function PriceAuditTab({
                 if (e.key === "Enter") handleRefreshLogs();
               }}
               placeholder="Cari produk/pelaku..."
-              className="border border-gray-300 rounded-lg px-2.5 py-1.5 outline-none focus:border-[#143628] w-44"
+              className="border border-gray-300 rounded-lg px-2.5 py-1.5 outline-none focus:border-[#143628] w-40"
             />
             <button
               type="button"
@@ -273,19 +291,25 @@ export default function PriceAuditTab({
                 <th className="py-2 px-3">Aksi</th>
                 <th className="py-2 px-3">Perubahan Harga</th>
                 <th className="py-2 px-3">Acuan &amp; Deviasi</th>
-                <th className="py-2 pl-3">Alasan / Justifikasi</th>
+                <th className="py-2 px-3">Alasan / Bukti</th>
+                <th className="py-2 pl-3 text-right">Penindakan</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {logs.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-gray-400">
+                  <td colSpan={8} className="py-8 text-center text-gray-400">
                     Belum ada catatan jejak audit harga.
                   </td>
                 </tr>
               ) : (
                 logs.map((log) => (
-                  <tr key={log.id} className="hover:bg-gray-50/70">
+                  <tr
+                    key={log.id}
+                    className={`hover:bg-gray-50/70 ${
+                      log.actor.isBlocked ? "bg-rose-50/30" : ""
+                    }`}
+                  >
                     <td className="py-2.5 pr-3 whitespace-nowrap text-gray-500">
                       {new Date(log.createdAt).toLocaleString("id-ID", {
                         day: "2-digit",
@@ -295,7 +319,14 @@ export default function PriceAuditTab({
                       })}
                     </td>
                     <td className="py-2.5 px-3">
-                      <div className="font-semibold text-gray-900">{log.actor.name}</div>
+                      <div className="font-semibold text-gray-900 flex items-center gap-1.5">
+                        <span>{log.actor.name}</span>
+                        {log.actor.isBlocked && (
+                          <span className="px-1.5 py-0.2 rounded bg-rose-600 text-white text-[9px] font-bold">
+                            DIBLOKIR
+                          </span>
+                        )}
+                      </div>
                       <div className="text-[10px] text-gray-500">
                         @{log.actor.username} • {log.actorRole}
                       </div>
@@ -313,8 +344,6 @@ export default function PriceAuditTab({
                             ? "bg-amber-100 text-amber-900"
                             : log.reviewStatus === "PENDING_REVIEW"
                             ? "bg-rose-100 text-rose-800"
-                            : log.reviewStatus === "APPROVED"
-                            ? "bg-emerald-100 text-emerald-800"
                             : "bg-slate-100 text-slate-700"
                         }`}
                       >
@@ -344,7 +373,7 @@ export default function PriceAuditTab({
                           {log.deviationPercent !== null && (
                             <span
                               className={`text-[10px] font-bold ${
-                                log.deviationPercent > 20
+                                log.reviewStatus === "PENDING_REVIEW"
                                   ? "text-rose-600"
                                   : log.deviationPercent < 0
                                   ? "text-amber-700"
@@ -360,8 +389,48 @@ export default function PriceAuditTab({
                         <span className="text-gray-400">—</span>
                       )}
                     </td>
-                    <td className="py-2.5 pl-3 max-w-xs">
+                    <td className="py-2.5 px-3 max-w-xs">
                       <p className="text-gray-700 line-clamp-2">{log.reason || "—"}</p>
+                      {log.proofUrl && (
+                        <a
+                          href={log.proofUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-block mt-0.5 text-[10px] font-semibold text-blue-700 hover:underline"
+                        >
+                          📎 Lihat Bukti Nota
+                        </a>
+                      )}
+                    </td>
+                    <td className="py-2.5 pl-3 text-right whitespace-nowrap">
+                      {log.actorRole !== "ADMIN" &&
+                        (log.actor.isBlocked ? (
+                          <button
+                            type="button"
+                            disabled={actingUserId === log.actor.id}
+                            onClick={() => handleUnblock(log.actor.id)}
+                            className="px-2.5 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-[11px] cursor-pointer disabled:opacity-50"
+                          >
+                            Cabut Blokir
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={actingUserId === log.actor.id}
+                            onClick={() =>
+                              setBlockTarget({
+                                userId: log.actor.id,
+                                name: log.actor.name,
+                                username: log.actor.username,
+                                role: log.actorRole,
+                                entityName: log.entityName,
+                              })
+                            }
+                            className="px-2.5 py-1 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-[11px] cursor-pointer disabled:opacity-50"
+                          >
+                            🚫 Blokir Akun &amp; Toko
+                          </button>
+                        ))}
                     </td>
                   </tr>
                 ))

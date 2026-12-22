@@ -18,11 +18,12 @@ export default async function DashboardRestoran() {
     redirect("/");
   }
 
-  // Ambil produk yang sudah diverifikasi oleh Hub dan stoknya masih > 0
+  // Ambil produk yang sudah diverifikasi oleh Hub (yang tidak diblokir) dan stoknya masih > 0
   const rawCatalog = await prisma.product.findMany({
     where: {
       isVerified: true,
       stock: { gt: 0 },
+      verifiedBy: { isBlocked: false },
     },
     include: {
       user: {

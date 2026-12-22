@@ -8,7 +8,7 @@ import {
   evaluateListingProfitability,
   type ProfitGuardResult,
 } from "@/lib/profit-guard";
-import { evaluatePriceDeviation } from "@/lib/price-mitigation";
+import { evaluateHppMarkupGuard, evaluatePriceDeviation } from "@/lib/price-mitigation";
 import { verifyProductAction } from "../actions";
 import type { BenchmarkItem, HubProduct, ToastMessage } from "../_types";
 import { findMatchingBenchmark } from "../_utils";
@@ -49,6 +49,14 @@ function VerifyProductForm({
     category: bench?.category ?? null,
     isClearance: false,
     justification: priceJustification,
+  });
+  const hppPreview = evaluateHppMarkupGuard({
+    sellingPrice: Number(verifyPriceHub) || 0,
+    hppPokok: product.priceFarmer,
+    isClearance: false,
+    justification: priceJustification,
+    proofUrl: proofFile ? "attached" : null,
+    roleLabel: "Toko Hub",
   });
 
   const executeVerify = async (overridePriceHub?: number) => {
@@ -235,33 +243,41 @@ function VerifyProductForm({
           </div>
         )}
 
-        {/* Peringatan Batas Toleransi Deviasi (Asymmetric Tolerance Band) */}
-        {deviationPreview.requiresJustification && (
-          <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2">
-            <p className="text-[11px] font-bold text-amber-900">
-              ⚠️ Deviasi +{deviationPreview.deviationPercent}% di atas HET {bench?.source} (Batas wajar +{deviationPreview.band.upperPct}%)
+        {/* Peringatan Batas Toleransi Deviasi & HPP Pokok (>25% WAJIB Bukti Kuat + Notif Admin) */}
+        {(deviationPreview.requiresJustification || hppPreview.exceeds25Pct) && (
+          <div className="rounded-xl border border-rose-300 bg-rose-50 p-3 space-y-2">
+            <p className="text-[11px] font-bold text-rose-900">
+              🚨{" "}
+              {hppPreview.exceeds25Pct
+                ? `Margin +${hppPreview.hppMarkupPct}% melebihi batas +25% dari HPP Modal Petani`
+                : `Deviasi +${deviationPreview.deviationPercent}% di atas HET ${bench?.source}`}
             </p>
-            <p className="text-[11px] text-amber-800">
-              Komoditas tetap bisa tayang agar tidak rusak/layu, namun wajib mengisi justifikasi (min. 10 karakter) untuk verifikasi admin.
+            <p className="text-[11px] text-rose-800">
+              Harga langsung aktif secara mandiri, namun{" "}
+              {hppPreview.exceeds25Pct
+                ? "WAJIB mengisi justifikasi (min. 15 karakter) dan mengunggah foto/nota bukti kuat."
+                : "wajib mengisi justifikasi (min. 10 karakter)."}{" "}
+              Notifikasi pengawasan otomatis dikirim ke Dashboard Admin; manipulasi harga dapat dikenakan pemblokiran akun &amp; toko.
             </p>
             <input
               type="text"
               required
-              minLength={10}
+              minLength={hppPreview.exceeds25Pct ? 15 : 10}
               value={priceJustification}
               onChange={(e) => setPriceJustification(e.target.value)}
               placeholder="cth: Biaya sortir, pengemasan dingin, dan ongkir antar daerah naik"
-              className="w-full border border-amber-300 bg-white rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-[#143628]"
+              className="w-full border border-rose-300 bg-white rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-rose-600"
             />
             <div>
-              <label className="block text-[11px] text-amber-900 mb-1">
-                Unggah Bukti Nota / Ongkir (Opsional)
+              <label className="block text-[11px] font-semibold text-rose-900 mb-1">
+                Unggah Bukti Nota / Ongkir ({hppPreview.exceeds25Pct ? "Wajib" : "Opsional"})
               </label>
               <input
                 type="file"
+                required={hppPreview.exceeds25Pct}
                 accept="image/jpeg,image/png,image/webp"
                 onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-                className="w-full text-[11px] text-gray-600 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-amber-200/70 file:text-amber-900 cursor-pointer"
+                className="w-full text-[11px] text-gray-600 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-rose-200/80 file:text-rose-900 cursor-pointer"
               />
             </div>
           </div>

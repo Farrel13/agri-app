@@ -133,29 +133,17 @@ export interface SerializedPriceAuditLog {
   reason: string | null;
   proofUrl: string | null;
   actorRole: Role;
-  actor: { id: string; name: string; username: string; role: Role };
+  actor: {
+    id: string;
+    name: string;
+    username: string;
+    role: Role;
+    isBlocked: boolean;
+    blockedReason: string | null;
+  };
   productId: string | null;
   menuId: string | null;
   createdAt: string;
-}
-
-export interface FlaggedProductItem {
-  id: string;
-  name: string;
-  unit: string;
-  stock: number;
-  isVerified: boolean;
-  priceFarmer: number;
-  originPriceFarmer: number | null;
-  priceHub: number | null;
-  priceReviewStatus: "NORMAL" | "PENDING_REVIEW" | "APPROVED" | "REJECTED";
-  priceDeviationPercent: number | null;
-  priceJustification: string | null;
-  priceProofUrl: string | null;
-  isClearance: boolean;
-  sellerName: string;
-  sellerRole: "PETANI" | "HUB";
-  updatedAt: string;
 }
 
 export interface AdminClientProps {
@@ -168,5 +156,5 @@ export interface AdminClientProps {
   initialBenchmarkPrices?: SerializedBenchmarkPrice[];
   initialBlockedIps?: SerializedBlockedIp[];
   initialPriceAuditLogs?: SerializedPriceAuditLog[];
-  initialFlaggedProducts?: FlaggedProductItem[];
+  initialTab?: AdminTab;
 }

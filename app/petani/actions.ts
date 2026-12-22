@@ -7,8 +7,11 @@ import { revalidatePath } from "next/cache";
 import { parseUploadedImageDataUri } from "@/lib/file-validator";
 import { checkServerActionRateLimit } from "@/lib/rate-limit";
 import {
+  checkUserBlockedStatus,
+  evaluateHppMarkupGuard,
   evaluatePriceDeviation,
   findServerBenchmarkForProduct,
+  notifyAdminsPriceAlert,
   recordPriceAuditLog,
 } from "@/lib/price-mitigation";
 import { Prisma } from "@prisma/client";
@@ -32,6 +35,11 @@ export async function tambahPanen(data: TambahPanenInput) {
 
     if (!session || session.user.role !== "PETANI") {
       return { success: false, message: "Akses tidak diizinkan." };
+    }
+
+    const blockCheck = await checkUserBlockedStatus(prisma, session.user.id);
+    if (blockCheck.blocked) {
+      return { success: false, message: blockCheck.message || "Akun Anda diblokir oleh Admin." };
     }
 
     const rateCheck = await checkServerActionRateLimit("tambah_panen", session.user.id, 5, 60 * 1000);
@@ -90,6 +98,34 @@ export async function tambahPanen(data: TambahPanenInput) {
       };
     }
 
+    // Evaluasi Celah HPP Pokok (>25% di atas modal tani WAJIB bukti kuat + notifikasi alert ke Admin)
+    const hppCheck = evaluateHppMarkupGuard({
+      sellingPrice: parsedPriceFarmer,
+      hppPokok: parsedCostFarmer > 0 ? parsedCostFarmer : null,
+      isClearance: false,
+      justification: cleanJustification,
+      proofUrl: priceProofUrl || null,
+      roleLabel: "Petani",
+    });
+
+    if (!hppCheck.allowed) {
+      return {
+        success: false,
+        message: hppCheck.errorMessage || "Wajib melampirkan bukti kuat untuk margin di atas 25% dari HPP pokok.",
+        requiresJustification: true,
+        deviationPercent: hppCheck.hppMarkupPct,
+      };
+    }
+
+    const triggersAdminAlert =
+      hppCheck.triggersAdminAlert ||
+      (deviationCheck.deviationPercent !== null && deviationCheck.deviationPercent > 25);
+    const finalReviewStatus = triggersAdminAlert ? "PENDING_REVIEW" : deviationCheck.reviewStatus;
+    const finalDeviationPct =
+      hppCheck.exceeds25Pct && hppCheck.hppMarkupPct !== null
+        ? hppCheck.hppMarkupPct
+        : deviationCheck.deviationPercent;
+
     // Masa aktif panen petani bertahan berdasarkan ketersediaan stok hasil panen (tidak otomatis dihapus per 24 jam)
     await prisma.$transaction(async (tx) => {
       const created = await tx.product.create({
@@ -105,8 +141,8 @@ export async function tambahPanen(data: TambahPanenInput) {
           isVerified: false,
           imageUrl: imageUrl || null,
           imageExpiresAt: null, // Panen petani tidak dihapus harian
-          priceReviewStatus: deviationCheck.reviewStatus,
-          priceDeviationPercent: deviationCheck.deviationPercent,
+          priceReviewStatus: finalReviewStatus,
+          priceDeviationPercent: finalDeviationPct,
           priceJustification: cleanJustification,
           priceProofUrl: priceProofUrl || null,
         },
@@ -118,18 +154,31 @@ export async function tambahPanen(data: TambahPanenInput) {
         action: "INITIAL_PRICE",
         oldPrice: null,
         newPrice: parsedPriceFarmer,
-        originPrice: parsedPriceFarmer,
+        originPrice: parsedCostFarmer > 0 ? parsedCostFarmer : parsedPriceFarmer,
         benchmarkPrice: benchmark?.priceFarmer ?? null,
         benchmarkSource: benchmark?.source ?? null,
-        deviationPercent: deviationCheck.deviationPercent,
+        deviationPercent: finalDeviationPct,
         isClearance: false,
-        reviewStatus: deviationCheck.reviewStatus,
+        reviewStatus: finalReviewStatus,
         reason: cleanJustification || "Penetapan harga panen awal",
         proofUrl: priceProofUrl || null,
         actorId: session.user.id,
         actorRole: "PETANI",
         productId: created.id,
       });
+
+      if (triggersAdminAlert) {
+        await notifyAdminsPriceAlert(tx, {
+          actorName: session.user.name || "Petani",
+          actorUsername: session.user.username || session.user.id,
+          actorRole: "PETANI",
+          entityName: cleanName,
+          hppPokok: parsedCostFarmer > 0 ? parsedCostFarmer : null,
+          sellingPrice: parsedPriceFarmer,
+          deviationPercent: finalDeviationPct ?? 25,
+          reason: cleanJustification,
+        });
+      }
     });
 
     revalidatePath("/petani");
@@ -137,10 +186,9 @@ export async function tambahPanen(data: TambahPanenInput) {
     revalidatePath("/admin");
     return {
       success: true,
-      message:
-        deviationCheck.reviewStatus === "PENDING_REVIEW"
-          ? `Hasil panen didaftarkan! ${deviationCheck.warningMessage || "Harga masuk antrean verifikasi admin."}`
-          : "Hasil panen berhasil didaftarkan!",
+      message: triggersAdminAlert
+        ? "Hasil panen didaftarkan dengan bukti kuat! Notifikasi pengawasan deviasi >25% telah dikirim ke Dashboard Admin."
+        : "Hasil panen berhasil didaftarkan!",
     };
   } catch (error) {
     console.error("Gagal menambah produk:", error);
@@ -209,6 +257,11 @@ export async function updateProductFarmerAction(formData: FormData) {
     const session = await getServerSession(authOptions);
     if (!session || session.user.role !== "PETANI") {
       return { success: false, message: "Akses tidak diizinkan." };
+    }
+
+    const blockCheck = await checkUserBlockedStatus(prisma, session.user.id);
+    if (blockCheck.blocked) {
+      return { success: false, message: blockCheck.message || "Akun Anda diblokir oleh Admin." };
     }
 
     const rateCheck = await checkServerActionRateLimit("update_product", session.user.id, 10, 60 * 1000);
@@ -300,6 +353,37 @@ export async function updateProductFarmerAction(formData: FormData) {
       return { success: false, message: uploadedProof.error };
     }
     const newProofUrl = uploadedProof.dataUri ?? undefined;
+    const effectiveProofUrl = newProofUrl ?? existing.priceProofUrl ?? null;
+    const effectiveJustification = isClearance
+      ? null
+      : (priceJustification ?? existing.priceJustification);
+
+    // Evaluasi Celah HPP Pokok Petani (>25% di atas modal tani WAJIB bukti kuat + notif Admin)
+    const hppCheck = evaluateHppMarkupGuard({
+      sellingPrice: priceFarmer,
+      hppPokok: costFarmer > 0 ? costFarmer : null,
+      isClearance,
+      justification: effectiveJustification,
+      proofUrl: effectiveProofUrl,
+      roleLabel: "Petani",
+    });
+
+    if (!hppCheck.allowed) {
+      return {
+        success: false,
+        message: hppCheck.errorMessage || "Wajib melampirkan bukti kuat untuk margin >25% dari HPP pokok.",
+      };
+    }
+
+    const triggersAdminAlert =
+      !isClearance &&
+      (hppCheck.triggersAdminAlert ||
+        (deviationCheck.deviationPercent !== null && deviationCheck.deviationPercent > 25));
+    const finalReviewStatus = triggersAdminAlert ? "PENDING_REVIEW" : deviationCheck.reviewStatus;
+    const finalDeviationPct =
+      hppCheck.exceeds25Pct && hppCheck.hppMarkupPct !== null
+        ? hppCheck.hppMarkupPct
+        : deviationCheck.deviationPercent;
 
     const priceChanged = existing.priceFarmer !== priceFarmer;
     const clearanceChanged = existing.isClearance !== isClearance;
@@ -314,9 +398,9 @@ export async function updateProductFarmerAction(formData: FormData) {
           priceFarmer,
           originPriceFarmer: existing.isVerified ? existing.originPriceFarmer : priceFarmer,
           costFarmer: Math.floor(costFarmer),
-          priceReviewStatus: deviationCheck.reviewStatus,
-          priceDeviationPercent: deviationCheck.deviationPercent,
-          priceJustification: isClearance ? null : (priceJustification ?? existing.priceJustification),
+          priceReviewStatus: finalReviewStatus,
+          priceDeviationPercent: finalDeviationPct,
+          priceJustification: effectiveJustification,
           ...(newProofUrl && { priceProofUrl: newProofUrl }),
           isClearance,
           clearanceNote: isClearance ? (clearanceNote || "Diskon tutup panen / habiskan stok") : null,
@@ -347,20 +431,33 @@ export async function updateProductFarmerAction(formData: FormData) {
           action: auditAction,
           oldPrice: existing.priceFarmer,
           newPrice: priceFarmer,
-          originPrice: existing.originPriceFarmer ?? priceFarmer,
+          originPrice: costFarmer > 0 ? costFarmer : (existing.originPriceFarmer ?? priceFarmer),
           benchmarkPrice: benchmark?.priceFarmer ?? null,
           benchmarkSource: benchmark?.source ?? null,
-          deviationPercent: deviationCheck.deviationPercent,
+          deviationPercent: finalDeviationPct,
           isClearance,
-          reviewStatus: deviationCheck.reviewStatus,
+          reviewStatus: finalReviewStatus,
           reason: isClearance
             ? clearanceNote || "Aktivasi Mode Diskon Tutup / Cuci Gudang Petani"
-            : priceJustification || "Perubahan harga jual panen oleh Petani",
-          proofUrl: newProofUrl ?? existing.priceProofUrl ?? null,
+            : effectiveJustification || "Perubahan harga jual panen oleh Petani",
+          proofUrl: effectiveProofUrl,
           actorId: session.user.id,
           actorRole: "PETANI",
           productId: existing.id,
         });
+
+        if (triggersAdminAlert) {
+          await notifyAdminsPriceAlert(tx, {
+            actorName: session.user.name || "Petani",
+            actorUsername: session.user.username || session.user.id,
+            actorRole: "PETANI",
+            entityName: name,
+            hppPokok: costFarmer > 0 ? costFarmer : null,
+            sellingPrice: priceFarmer,
+            deviationPercent: finalDeviationPct ?? 25,
+            reason: effectiveJustification,
+          });
+        }
       }
     });
 
@@ -371,8 +468,8 @@ export async function updateProductFarmerAction(formData: FormData) {
       success: true,
       message: isClearance
         ? `Mode Diskon Tutup aktif untuk "${name}"! Stok siap cepat terjual.`
-        : deviationCheck.reviewStatus === "PENDING_REVIEW"
-        ? `Data panen diperbarui! ${deviationCheck.warningMessage || "Harga masuk antrean verifikasi admin."}`
+        : triggersAdminAlert
+        ? `Data panen diperbarui dengan bukti kuat! Alert deviasi >25% otomatis dikirim ke Dashboard Admin.`
         : "Data panen berhasil diperbarui!",
     };
   } catch (error) {
@@ -387,6 +484,11 @@ export async function deleteProductFarmerAction(productId: string) {
     const session = await getServerSession(authOptions);
     if (!session || session.user.role !== "PETANI") {
       return { success: false, message: "Akses tidak diizinkan." };
+    }
+
+    const blockCheck = await checkUserBlockedStatus(prisma, session.user.id);
+    if (blockCheck.blocked) {
+      return { success: false, message: blockCheck.message || "Akun Anda diblokir oleh Admin." };
     }
 
     const rateCheck = await checkServerActionRateLimit("delete_product", session.user.id, 10, 60 * 1000);
@@ -443,6 +545,11 @@ export async function markHarvestFinishedAction(productId: string) {
     const session = await getServerSession(authOptions);
     if (!session || session.user.role !== "PETANI") {
       return { success: false, message: "Akses tidak diizinkan." };
+    }
+
+    const blockCheck = await checkUserBlockedStatus(prisma, session.user.id);
+    if (blockCheck.blocked) {
+      return { success: false, message: blockCheck.message || "Akun Anda diblokir oleh Admin." };
     }
 
     const rateCheck = await checkServerActionRateLimit("finish_harvest", session.user.id, 15, 60 * 1000);

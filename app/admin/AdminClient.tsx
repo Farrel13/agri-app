@@ -42,9 +42,9 @@ export default function AdminClient({
   initialBenchmarkPrices = [],
   initialBlockedIps = [],
   initialPriceAuditLogs = [],
-  initialFlaggedProducts = [],
+  initialTab,
 }: AdminClientProps) {
-  const [activeTab, setActiveTab] = useState<AdminTab>("USERS");
+  const [activeTab, setActiveTab] = useState<AdminTab>(initialTab || "USERS");
   const [msg, setMsg] = useState<ToastMessage | null>(null);
 
   // State lintas-tab (untuk badge jumlah pada tab & modal bersama)
@@ -331,9 +331,9 @@ export default function AdminClient({
           }`}
         >
           <span>Audit &amp; Mitigasi Harga</span>
-          {initialFlaggedProducts.length > 0 && (
-            <span className="px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
-              {initialFlaggedProducts.length}
+          {initialPriceAuditLogs.some((l) => l.reviewStatus === "PENDING_REVIEW") && (
+            <span className="px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">
+              {initialPriceAuditLogs.filter((l) => l.reviewStatus === "PENDING_REVIEW").length}
             </span>
           )}
         </button>
@@ -395,7 +395,6 @@ export default function AdminClient({
       {activeTab === "PRICE_AUDIT" && (
         <PriceAuditTab
           initialAuditLogs={initialPriceAuditLogs}
-          initialFlaggedProducts={initialFlaggedProducts}
           onNotify={setMsg}
         />
       )}

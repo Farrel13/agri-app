@@ -9,7 +9,12 @@ import { logServerEvent } from "@/lib/system-logger";
 import { sanitizePlainText } from "@/lib/security-validators";
 import { notifyMenuOutOfStock } from "@/lib/menu-order-security";
 import { lockAndGetRestaurantBalance } from "@/lib/restaurant-balance";
-import { recordPriceAuditLog } from "@/lib/price-mitigation";
+import {
+  checkUserBlockedStatus,
+  evaluateHppMarkupGuard,
+  notifyAdminsPriceAlert,
+  recordPriceAuditLog,
+} from "@/lib/price-mitigation";
 import type {
   MenuExpenseDetails,
   MenuIngredientInput,
@@ -37,6 +42,8 @@ export interface RestaurantMenuInput {
   isClearance?: boolean;
   clearanceNote?: string;
   priceChangeReason?: string;
+  priceJustification?: string;
+  priceProofUrl?: string | null;
 }
 
 function sanitizeExpenseDetails(
@@ -72,6 +79,11 @@ export async function createRestaurantMenuAction(input: RestaurantMenuInput) {
     const session = await getServerSession(authOptions);
     if (!session || session.user.role !== "RESTAURANT") {
       return { success: false, message: "Akses tidak diizinkan." };
+    }
+
+    const blockCheck = await checkUserBlockedStatus(prisma, session.user.id);
+    if (blockCheck.blocked) {
+      return { success: false, message: blockCheck.message || "Akun Anda diblokir oleh Admin." };
     }
 
     const rateCheck = await checkServerActionRateLimit(
@@ -206,6 +218,28 @@ export async function createRestaurantMenuAction(input: RestaurantMenuInput) {
       }
 
       const finalExpenseAmount = Math.max(expenseAmount, ingredientCostSum);
+      const hppPerPortion =
+        portionProduced > 0 ? Math.round(finalExpenseAmount / portionProduced) : finalExpenseAmount;
+      const cleanJustification = sanitizePlainText(input.priceJustification, 500) || null;
+      const cleanProofUrl =
+        typeof input.priceProofUrl === "string" && input.priceProofUrl.startsWith("data:image/")
+          ? input.priceProofUrl.slice(0, 2_200_000)
+          : null;
+
+      const hppCheck = evaluateHppMarkupGuard({
+        sellingPrice,
+        hppPokok: hppPerPortion,
+        isClearance: false,
+        justification: cleanJustification,
+        proofUrl: cleanProofUrl,
+        roleLabel: "Restoran",
+      });
+
+      if (!hppCheck.allowed) {
+        throw new Error(`HPP_PROOF_REQUIRED:${hppCheck.errorMessage}`);
+      }
+
+      const finalReviewStatus = hppCheck.triggersAdminAlert ? "PENDING_REVIEW" : "NORMAL";
 
       const menu = await tx.restaurantMenu.create({
         data: {
@@ -220,6 +254,10 @@ export async function createRestaurantMenuAction(input: RestaurantMenuInput) {
           stock,
           soldCount: initialSoldCount,
           notes,
+          priceReviewStatus: finalReviewStatus,
+          priceDeviationPercent: hppCheck.hppMarkupPct,
+          priceJustification: cleanJustification,
+          priceProofUrl: cleanProofUrl,
           userId: session.user.id,
         },
       });
@@ -268,14 +306,29 @@ export async function createRestaurantMenuAction(input: RestaurantMenuInput) {
         action: "INITIAL_PRICE",
         oldPrice: null,
         newPrice: sellingPrice,
-        originPrice: portionProduced > 0 ? Math.round(finalExpenseAmount / portionProduced) : finalExpenseAmount,
+        originPrice: hppPerPortion,
+        deviationPercent: hppCheck.hppMarkupPct,
         isClearance: false,
-        reviewStatus: "NORMAL",
-        reason: "Penetapan harga menu awal restoran",
+        reviewStatus: finalReviewStatus,
+        reason: cleanJustification || "Penetapan harga menu awal restoran",
+        proofUrl: cleanProofUrl,
         actorId: session.user.id,
         actorRole: "RESTAURANT",
         menuId: menu.id,
       });
+
+      if (hppCheck.triggersAdminAlert) {
+        await notifyAdminsPriceAlert(tx, {
+          actorName: session.user.name || "Restoran",
+          actorUsername: session.user.username || session.user.id,
+          actorRole: "RESTAURANT",
+          entityName: name,
+          hppPokok: hppPerPortion,
+          sellingPrice,
+          deviationPercent: hppCheck.hppMarkupPct ?? 25,
+          reason: cleanJustification,
+        });
+      }
 
       return menu;
     });
@@ -303,6 +356,9 @@ export async function createRestaurantMenuAction(input: RestaurantMenuInput) {
     };
   } catch (error) {
     if (error instanceof Error) {
+      if (error.message.startsWith("HPP_PROOF_REQUIRED:")) {
+        return { success: false, message: error.message.slice("HPP_PROOF_REQUIRED:".length) };
+      }
       if (error.message === "INGREDIENT_NOT_FOUND") {
         return { success: false, message: "Sebagian bahan pokok tidak ditemukan di stok Anda." };
       }
@@ -330,6 +386,11 @@ export async function updateRestaurantMenuAction(
     const session = await getServerSession(authOptions);
     if (!session || session.user.role !== "RESTAURANT") {
       return { success: false, message: "Akses tidak diizinkan." };
+    }
+
+    const blockCheck = await checkUserBlockedStatus(prisma, session.user.id);
+    if (blockCheck.blocked) {
+      return { success: false, message: blockCheck.message || "Akun Anda diblokir oleh Admin." };
     }
 
     const rateCheck = await checkServerActionRateLimit(
@@ -402,6 +463,35 @@ export async function updateRestaurantMenuAction(
     }
 
     const expenseDetailsJson = sanitizeExpenseDetails(input.expenseDetails);
+    const hppPerPortion =
+      portionProduced > 0 ? Math.round(expenseAmount / portionProduced) : expenseAmount;
+    const cleanJustification =
+      sanitizePlainText(input.priceJustification, 500) ||
+      existing.priceJustification ||
+      null;
+    const incomingProofUrl =
+      typeof input.priceProofUrl === "string" && input.priceProofUrl.startsWith("data:image/")
+        ? input.priceProofUrl.slice(0, 2_200_000)
+        : null;
+    const effectiveProofUrl = incomingProofUrl ?? existing.priceProofUrl ?? null;
+
+    const hppCheck = evaluateHppMarkupGuard({
+      sellingPrice,
+      hppPokok: hppPerPortion,
+      isClearance,
+      justification: isClearance ? null : cleanJustification,
+      proofUrl: effectiveProofUrl,
+      roleLabel: "Restoran",
+    });
+
+    if (!hppCheck.allowed) {
+      return {
+        success: false,
+        message: hppCheck.errorMessage || "Wajib melampirkan bukti kuat untuk margin >25% dari HPP pokok.",
+      };
+    }
+
+    const finalReviewStatus = hppCheck.triggersAdminAlert ? "PENDING_REVIEW" : "NORMAL";
     const priceChanged = existing.sellingPrice !== sellingPrice;
     const clearanceChanged = existing.isClearance !== isClearance;
 
@@ -419,6 +509,10 @@ export async function updateRestaurantMenuAction(
           sellingPrice,
           stock,
           notes,
+          priceReviewStatus: finalReviewStatus,
+          priceDeviationPercent: hppCheck.hppMarkupPct,
+          priceJustification: isClearance ? null : cleanJustification,
+          ...(incomingProofUrl && { priceProofUrl: incomingProofUrl }),
           isClearance,
           clearanceNote: isClearance ? (clearanceNote || "Diskon menjelang tutup restoran") : null,
           normalPriceBeforeClearance: lockedNormalPrice,
@@ -442,16 +536,31 @@ export async function updateRestaurantMenuAction(
           action: auditAction,
           oldPrice: existing.sellingPrice,
           newPrice: sellingPrice,
-          originPrice: portionProduced > 0 ? Math.round(expenseAmount / portionProduced) : expenseAmount,
+          originPrice: hppPerPortion,
+          deviationPercent: hppCheck.hppMarkupPct,
           isClearance,
-          reviewStatus: "NORMAL",
+          reviewStatus: finalReviewStatus,
           reason: isClearance
             ? clearanceNote || "Aktivasi Mode Diskon Tutup Restoran (habiskan stok / tutup biaya)"
-            : priceChangeReason || "Perubahan harga jual menu restoran",
+            : cleanJustification || priceChangeReason || "Perubahan harga jual menu restoran",
+          proofUrl: effectiveProofUrl,
           actorId: session.user.id,
           actorRole: "RESTAURANT",
           menuId: existing.id,
         });
+
+        if (hppCheck.triggersAdminAlert) {
+          await notifyAdminsPriceAlert(tx, {
+            actorName: session.user.name || "Restoran",
+            actorUsername: session.user.username || session.user.id,
+            actorRole: "RESTAURANT",
+            entityName: name,
+            hppPokok: hppPerPortion,
+            sellingPrice,
+            deviationPercent: hppCheck.hppMarkupPct ?? 25,
+            reason: cleanJustification,
+          });
+        }
       }
 
       if (stock <= 0 && existing.stock > 0) {
@@ -484,6 +593,11 @@ export async function deleteRestaurantMenuAction(menuId: string) {
     const session = await getServerSession(authOptions);
     if (!session || session.user.role !== "RESTAURANT") {
       return { success: false, message: "Akses tidak diizinkan." };
+    }
+
+    const blockCheck = await checkUserBlockedStatus(prisma, session.user.id);
+    if (blockCheck.blocked) {
+      return { success: false, message: blockCheck.message || "Akun Anda diblokir oleh Admin." };
     }
 
     const rateCheck = await checkServerActionRateLimit(
@@ -530,6 +644,11 @@ export async function recordMenuSaleAction(input: {
     const session = await getServerSession(authOptions);
     if (!session || session.user.role !== "RESTAURANT") {
       return { success: false, message: "Akses tidak diizinkan." };
+    }
+
+    const blockCheck = await checkUserBlockedStatus(prisma, session.user.id);
+    if (blockCheck.blocked) {
+      return { success: false, message: blockCheck.message || "Akun Anda diblokir oleh Admin." };
     }
 
     const rateCheck = await checkServerActionRateLimit(
@@ -627,6 +746,11 @@ export async function deleteMenuSaleAction(saleId: string) {
       return { success: false, message: "Akses tidak diizinkan." };
     }
 
+    const blockCheck = await checkUserBlockedStatus(prisma, session.user.id);
+    if (blockCheck.blocked) {
+      return { success: false, message: blockCheck.message || "Akun Anda diblokir oleh Admin." };
+    }
+
     const rateCheck = await checkServerActionRateLimit(
       "delete_menu_sale",
       session.user.id,
@@ -694,6 +818,11 @@ export async function recordSelfConsumptionAction(input: {
     const session = await getServerSession(authOptions);
     if (!session || session.user.role !== "RESTAURANT") {
       return { success: false, message: "Akses tidak diizinkan." };
+    }
+
+    const blockCheck = await checkUserBlockedStatus(prisma, session.user.id);
+    if (blockCheck.blocked) {
+      return { success: false, message: blockCheck.message || "Akun Anda diblokir oleh Admin." };
     }
 
     const rateCheck = await checkServerActionRateLimit(
@@ -851,6 +980,11 @@ export async function deleteSelfConsumptionAction(consumptionId: string) {
       return { success: false, message: "Akses tidak diizinkan." };
     }
 
+    const blockCheck = await checkUserBlockedStatus(prisma, session.user.id);
+    if (blockCheck.blocked) {
+      return { success: false, message: blockCheck.message || "Akun Anda diblokir oleh Admin." };
+    }
+
     const rateCheck = await checkServerActionRateLimit(
       "delete_self_consumption",
       session.user.id,
@@ -909,6 +1043,11 @@ export async function addIngredientUsageToMenuAction(input: {
     const session = await getServerSession(authOptions);
     if (!session || session.user.role !== "RESTAURANT") {
       return { success: false, message: "Akses tidak diizinkan." };
+    }
+
+    const blockCheck = await checkUserBlockedStatus(prisma, session.user.id);
+    if (blockCheck.blocked) {
+      return { success: false, message: blockCheck.message || "Akun Anda diblokir oleh Admin." };
     }
 
     const rateCheck = await checkServerActionRateLimit(
@@ -1030,6 +1169,11 @@ export async function deleteMenuIngredientUsageAction(usageId: string) {
       return { success: false, message: "Akses tidak diizinkan." };
     }
 
+    const blockCheck = await checkUserBlockedStatus(prisma, session.user.id);
+    if (blockCheck.blocked) {
+      return { success: false, message: blockCheck.message || "Akun Anda diblokir oleh Admin." };
+    }
+
     const rateCheck = await checkServerActionRateLimit(
       "delete_menu_ingredient_usage",
       session.user.id,
@@ -1097,6 +1241,11 @@ export async function addManualIngredientAction(input: {
     const session = await getServerSession(authOptions);
     if (!session || session.user.role !== "RESTAURANT") {
       return { success: false, message: "Akses tidak diizinkan." };
+    }
+
+    const blockCheck = await checkUserBlockedStatus(prisma, session.user.id);
+    if (blockCheck.blocked) {
+      return { success: false, message: blockCheck.message || "Akun Anda diblokir oleh Admin." };
     }
 
     const rateCheck = await checkServerActionRateLimit(

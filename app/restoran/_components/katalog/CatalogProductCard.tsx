@@ -62,8 +62,11 @@ export default function CatalogProductCard({
             )
           )}
           {p.priceReviewStatus === "PENDING_REVIEW" && (
-            <span className="bg-rose-600/90 text-white text-[10px] px-2 py-0.5 rounded-full font-semibold">
-              ⚠️ Harga Sedang Diverifikasi Admin
+            <span
+              className="bg-rose-600/90 text-white text-[10px] px-2 py-0.5 rounded-full font-semibold"
+              title={p.priceJustification || "Harga melebihi batas toleransi acuan BPS/Bapanas"}
+            >
+              ⚠️ Deviasi di Atas Acuan
             </span>
           )}
         </div>
