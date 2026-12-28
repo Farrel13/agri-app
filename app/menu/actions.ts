@@ -8,6 +8,7 @@ import {
   executeConfirmSandboxMenuPayment,
   type ConfirmSandboxPaymentInput,
 } from "./_services/sandbox-payment";
+import { executeCancelMenuOrder } from "./_services/cancel-order";
 
 export type { SandboxPaymentMethod } from "./_services/helpers";
 
@@ -19,4 +20,8 @@ export async function confirmSandboxMenuPaymentAction(
   input: ConfirmSandboxPaymentInput
 ) {
   return executeConfirmSandboxMenuPayment(input);
+}
+
+export async function cancelMenuOrderAction(orderId: string) {
+  return executeCancelMenuOrder(orderId);
 }

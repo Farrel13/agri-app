@@ -59,6 +59,7 @@ export default async function DashboardHub() {
                 name: true,
                 unit: true,
                 priceFarmer: true,
+                originPriceFarmer: true,
               },
             },
           },
@@ -106,8 +107,10 @@ export default async function DashboardHub() {
       (ord.payment?.status === "LUNAS" || ["DIPROSES_HUB", "DIKIRIM", "SELESAI"].includes(ord.status));
 
     for (const it of ord.items) {
+      if (ord.status === "DIBATALKAN") continue;
       const revenue = it.subtotal;
-      const farmerCostPerUnit = it.product?.priceFarmer || 0;
+      const farmerCostPerUnit =
+        it.product?.originPriceFarmer ?? it.product?.priceFarmer ?? 0;
       const farmerCost = it.quantity * farmerCostPerUnit;
       const netMargin = revenue - farmerCost;
 

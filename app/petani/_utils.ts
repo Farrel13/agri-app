@@ -153,16 +153,21 @@ export function filterFinanceByPeriod(
   const marginPct = totalRev > 0 ? Math.round((netProf / totalRev) * 1000) / 10 : 0;
 
   // Aset Stok Panen Tersisa & Progress Titik Impas (BEP)
+  // Catatan: produk isVerified=true sudah dibeli putus oleh Toko Hub (terhitung di omzet),
+  // sehingga stok tersisa milik Petani adalah produk listing petani yang belum dibeli Hub (!p.isVerified).
   const remainingStockValue = products.reduce(
-    (sum, p) => sum + Math.max(0, p.stock) * p.priceFarmer,
+    (sum, p) => sum + (!p.isVerified ? Math.max(0, p.stock) * p.priceFarmer : 0),
     0
   );
   const verifiedUnsoldValue = products.reduce(
-    (sum, p) => sum + (p.isVerified && p.stock > 0 ? p.stock * p.priceFarmer : 0),
+    (sum, p) => sum + (p.isVerified && p.stock > 0 ? p.stock * (p.originPriceFarmer ?? p.priceFarmer) : 0),
     0
   );
   const totalHarvestCostCapital = products.reduce(
-    (sum, p) => sum + (Math.max(0, p.stock) + (p.soldQuantity || 0)) * (p.costFarmer || 0),
+    (sum, p) =>
+      sum +
+      ((!p.isVerified ? Math.max(0, p.stock) : 0) + (p.soldQuantity || 0)) *
+        (p.costFarmer || 0),
     0
   );
   const totalInvestedCapital = totalHarvestCostCapital + effectiveManualExpense;

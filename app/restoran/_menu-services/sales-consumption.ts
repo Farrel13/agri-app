@@ -73,6 +73,23 @@ export async function executeRecordMenuSale(input: {
     const totalRevenue = menu.sellingPrice * portionsSold;
 
     const updatedStock = await prisma.$transaction(async (tx) => {
+      // Validasi & kurangi stok secara atomik agar stok menu tidak pernah menjadi MINUS
+      const decResult = await tx.restaurantMenu.updateMany({
+        where: {
+          id: menu.id,
+          userId: session.user.id,
+          stock: { gte: portionsSold },
+        },
+        data: {
+          soldCount: { increment: portionsSold },
+          stock: { decrement: portionsSold },
+        },
+      });
+
+      if (decResult.count === 0) {
+        throw new Error(`STOK_TIDAK_CUKUP:${menu.stock}:${menu.name}`);
+      }
+
       await tx.restaurantMenuSale.create({
         data: {
           menuId: menu.id,
@@ -85,25 +102,22 @@ export async function executeRecordMenuSale(input: {
         },
       });
 
-      const updatedMenu = await tx.restaurantMenu.update({
+      const freshMenu = await tx.restaurantMenu.findUnique({
         where: { id: menu.id },
-        data: {
-          soldCount: { increment: portionsSold },
-          stock: { decrement: portionsSold },
-        },
         select: { stock: true },
       });
+      const currentStock = freshMenu?.stock ?? 0;
 
-      if (updatedMenu.stock <= 0) {
+      if (currentStock <= 0) {
         await notifyMenuOutOfStock(tx, {
           menuName: menu.name,
-          currentStock: updatedMenu.stock,
+          currentStock,
           ownerId: session.user.id,
           restaurantUsername: session.user.username,
         });
       }
 
-      return updatedMenu.stock;
+      return currentStock;
     });
 
     revalidateRestaurantPaths(session.user.username);
@@ -118,6 +132,13 @@ export async function executeRecordMenuSale(input: {
       message: `Penjualan ${portionsSold} porsi "${menu.name}" (+Rp ${totalRevenue.toLocaleString("id-ID")}) berhasil dicatat!${stockWarning}`,
     };
   } catch (error) {
+    if (error instanceof Error && error.message.startsWith("STOK_TIDAK_CUKUP:")) {
+      const [, availStock, menuName] = error.message.split(":");
+      return {
+        success: false,
+        message: `Stok "${menuName || "menu"}" tidak mencukupi (tersisa ${availStock || 0} porsi). Stok tidak boleh minus — tambah stok menu terlebih dahulu.`,
+      };
+    }
     console.error("Gagal mencatat penjualan menu:", error);
     return {
       success: false,
@@ -179,7 +200,10 @@ export async function executeDeleteMenuSale(saleId: string) {
       );
       await tx.restaurantMenu.update({
         where: { id: sale.menuId },
-        data: { soldCount: nextSold },
+        data: {
+          soldCount: nextSold,
+          stock: { increment: sale.portionsSold },
+        },
       });
     });
 

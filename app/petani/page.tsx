@@ -73,38 +73,70 @@ export default async function DashboardPetani() {
   ]);
 
   // 1. Kumpulkan riwayat pemasukan secara murni tanpa mutasi
-  const incomeEvents = rawProducts.flatMap((p) =>
-    p.orderItems
-      .filter((item) => item.order && item.order.status !== "DIBATALKAN")
+  // Catatan: saat Toko Hub membeli panen petani (verifyProductAction), dibuat record produk isVerified=true.
+  // Oleh karena itu, pemasukan petani berasal dari:
+  // (a) pesanan restoran yang sudah terbayar/diproses pada produk petani, PLUS
+  // (b) sisa stok yang sudah dibeli putus oleh Toko Hub (isVerified=true & stock > 0) agar tidak dianggap Rp 0 / rugi minus.
+  const PAID_ORDER_STATUSES = new Set(["DIPROSES_HUB", "DIKIRIM", "SELESAI"]);
+
+  const incomeEvents = rawProducts.flatMap((p) => {
+    const unitSellPrice = p.originPriceFarmer ?? p.priceFarmer;
+    const unitCost = p.costFarmer || 0;
+
+    const orderIncomes = p.orderItems
+      .filter((item) => item.order && PAID_ORDER_STATUSES.has(item.order.status))
       .map((item) => {
-        const itemRevenue = item.quantity * p.priceFarmer;
-        const itemCost = item.quantity * (p.costFarmer || 0);
+        const itemRevenue = item.quantity * unitSellPrice;
+        const itemCost = item.quantity * unitCost;
         return {
           id: item.id,
           orderNumber: item.order.orderNumber,
           productName: p.name,
           quantity: item.quantity,
           unit: p.unit,
-          pricePerUnit: p.priceFarmer,
-          costPerUnit: p.costFarmer || 0,
+          pricePerUnit: unitSellPrice,
+          costPerUnit: unitCost,
           revenue: itemRevenue,
           costAuto: itemCost,
           net: itemRevenue - itemCost,
           date: item.order.createdAt,
         };
-      })
-  );
+      });
+
+    if (p.isVerified && p.verifiedById && p.stock > 0) {
+      const hubBoughtRevenue = p.stock * unitSellPrice;
+      const hubBoughtCost = p.stock * unitCost;
+      orderIncomes.push({
+        id: `hub-buy-${p.id}`,
+        orderNumber: `HUB-${p.verifiedBy?.username?.toUpperCase() || "VERIF"}`,
+        productName: p.name,
+        quantity: p.stock,
+        unit: p.unit,
+        pricePerUnit: unitSellPrice,
+        costPerUnit: unitCost,
+        revenue: hubBoughtRevenue,
+        costAuto: hubBoughtCost,
+        net: hubBoughtRevenue - hubBoughtCost,
+        date: p.createdAt,
+      });
+    }
+
+    return orderIncomes;
+  });
 
   // Urutkan riwayat pemasukan dari yang paling baru (ES2023 non-mutating toSorted)
   const sortedIncomeEvents = incomeEvents.toSorted((a, b) => b.date.getTime() - a.date.getTime());
 
   // 2. Olah daftar produk secara murni
   const products = rawProducts.map((p) => {
+    const unitSellPrice = p.originPriceFarmer ?? p.priceFarmer;
     const validItems = p.orderItems.filter(
-      (item) => item.order && item.order.status !== "DIBATALKAN"
+      (item) => item.order && PAID_ORDER_STATUSES.has(item.order.status)
     );
-    const productSoldQty = validItems.reduce((sum, item) => sum + item.quantity, 0);
-    const productEarned = productSoldQty * p.priceFarmer;
+    const orderedSoldQty = validItems.reduce((sum, item) => sum + item.quantity, 0);
+    const hubBoughtQty = p.isVerified && p.verifiedById && p.stock > 0 ? p.stock : 0;
+    const productSoldQty = orderedSoldQty + hubBoughtQty;
+    const productEarned = productSoldQty * unitSellPrice;
     const productAutoCost = productSoldQty * (p.costFarmer || 0);
 
     const avgRating =

@@ -35,7 +35,7 @@ export async function updateOrderStatusAction(orderId: string, status: OrderStat
 
     const order = await prisma.order.findUnique({
       where: { id: orderId },
-      include: { buyer: true, items: true },
+      include: { buyer: true, items: true, payment: true },
     });
 
     if (!order || order.hubId !== session.user.id) {
@@ -51,20 +51,44 @@ export async function updateOrderStatusAction(orderId: string, status: OrderStat
       };
     }
 
-    // Jika pesanan dibatalkan, kembalikan stok produk secara otomatis
+    // Jika pesanan dibatalkan, kembalikan stok produk secara atomik & pulihkan status pembayaran
     if (targetStatus === OrderStatus.DIBATALKAN) {
-      await prisma.$transaction(async (tx) => {
+      const cancelled = await prisma.$transaction(async (tx) => {
+        const claim = await tx.order.updateMany({
+          where: {
+            id: orderId,
+            hubId: session.user.id,
+            status: { in: [OrderStatus.MENUNGGU_PEMBAYARAN, OrderStatus.DIPROSES_HUB] },
+          },
+          data: { status: OrderStatus.DIBATALKAN },
+        });
+        if (claim.count === 0) return false;
+
         for (const item of order.items) {
           await tx.product.update({
             where: { id: item.productId },
             data: { stock: { increment: item.quantity } },
           });
         }
-        await tx.order.update({
-          where: { id: orderId },
-          data: { status: targetStatus },
-        });
+
+        if (order.payment) {
+          await tx.payment.update({
+            where: { orderId },
+            data: {
+              status: order.payment.status === "LUNAS" ? "REFUND" : "GAGAL",
+            },
+          });
+        }
+
+        return true;
       });
+
+      if (!cancelled) {
+        return {
+          success: false,
+          message: `Pesanan #${order.orderNumber} sudah tidak dapat dibatalkan.`,
+        };
+      }
     } else {
       await prisma.order.update({
         where: { id: orderId },
@@ -76,16 +100,31 @@ export async function updateOrderStatusAction(orderId: string, status: OrderStat
     await prisma.notification.create({
       data: {
         userId: order.buyerId,
-        title: `Status Pesanan Diperbarui (${targetStatus})`,
-        message: `Pesanan #${order.orderNumber} kamu kini berstatus: ${targetStatus}.`,
+        title:
+          targetStatus === OrderStatus.DIBATALKAN
+            ? `Pesanan #${order.orderNumber} Dibatalkan Hub`
+            : `Status Pesanan Diperbarui (${targetStatus})`,
+        message:
+          targetStatus === OrderStatus.DIBATALKAN
+            ? `Pesanan #${order.orderNumber} dibatalkan oleh Toko Hub. Seluruh stok produk telah dikembalikan ke etalase.`
+            : `Pesanan #${order.orderNumber} kamu kini berstatus: ${targetStatus}.`,
         type: "STATUS_PESANAN",
         linkUrl: "/restoran/pesanan",
       },
     });
 
+    revalidatePath("/hub");
     revalidatePath("/hub/pesanan");
+    revalidatePath("/restoran");
     revalidatePath("/restoran/pesanan");
-    return { success: true, message: `Status pesanan #${order.orderNumber} berhasil diubah ke ${targetStatus}.` };
+    revalidatePath("/restoran/keuangan");
+    return {
+      success: true,
+      message:
+        targetStatus === OrderStatus.DIBATALKAN
+          ? `Pesanan #${order.orderNumber} berhasil dibatalkan dan seluruh stok produk telah dikembalikan ke persediaan.`
+          : `Status pesanan #${order.orderNumber} berhasil diubah ke ${targetStatus}.`,
+    };
   } catch (error) {
     console.error("Gagal update status pesanan:", error);
     return { success: false, message: "Gagal memperbarui status pesanan." };

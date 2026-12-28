@@ -32,6 +32,7 @@ export default async function HubPesananPage() {
               name: true,
               unit: true,
               priceFarmer: true,
+              originPriceFarmer: true,
             },
           },
         },
@@ -40,14 +41,17 @@ export default async function HubPesananPage() {
     orderBy: { createdAt: "desc" },
   });
 
-  // Hitung Laba Rugi / Margin per pesanan
+  // Hitung Laba Rugi / Margin per pesanan (0 jika pesanan DIBATALKAN)
   const orders = rawOrders.map((ord) => {
     let orderCost = 0;
     let orderRevenue = 0;
 
-    for (const it of ord.items) {
-      orderRevenue += it.subtotal;
-      orderCost += it.quantity * (it.product?.priceFarmer || 0);
+    if (ord.status !== "DIBATALKAN") {
+      for (const it of ord.items) {
+        orderRevenue += it.subtotal;
+        const unitCost = it.product?.originPriceFarmer ?? it.product?.priceFarmer ?? 0;
+        orderCost += it.quantity * unitCost;
+      }
     }
 
     const orderProfit = orderRevenue - orderCost;

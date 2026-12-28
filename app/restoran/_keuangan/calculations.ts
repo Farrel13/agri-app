@@ -203,10 +203,11 @@ export function computeAllMenusTotals(menus: RestaurantMenuItem[]): AllMenusTota
   const totalGrossMarginPercent =
     totalActualRevenue > 0 ? Math.round((totalGrossProfit / totalActualRevenue) * 1000) / 10 : 0;
 
-  const totalActualNet = totalActualRevenue - totalMenuExpense;
+  // Gunakan laba aktual berbasis COGS porsi terjual (bukan mengurangi seluruh modal batch yg belum terjual)
+  const totalActualNet = totalGrossProfit;
   const totalActualRoi =
-    totalMenuExpense > 0
-      ? Math.round((totalActualNet / totalMenuExpense) * 1000) / 10
+    totalSoldCogs > 0
+      ? Math.round((totalActualNet / totalSoldCogs) * 1000) / 10
       : 0;
   const totalProjectedNet = totalProjectedRevenue - totalMenuExpense;
 

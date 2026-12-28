@@ -2,11 +2,16 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { completeOrderAction, createProductReviewAction } from "./actions";
+import {
+  cancelRestaurantOrderAction,
+  completeOrderAction,
+  createProductReviewAction,
+} from "./actions";
 import { simulatePaymentAction } from "../actions";
 import { compressImage } from "@/lib/compressImage";
 import { getOrderStatusInfo } from "@/lib/formatters";
 import ModalDialog from "@/components/ModalDialog";
+import ConfirmDialog from "@/components/ConfirmDialog";
 
 interface OrderItem {
   id: string;
@@ -92,6 +97,10 @@ export default function PesananRestoranClient({
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+
+  // State Konfirmasi Batalkan Pesanan
+  const [cancellingOrder, setCancellingOrder] = useState<OrderData | null>(null);
+  const [isCancellingOrder, setIsCancellingOrder] = useState(false);
 
   const [msg, setMsg] = useState<{ text: string; success: boolean } | null>(null);
 
@@ -203,6 +212,39 @@ export default function PesananRestoranClient({
   };
 
   // Handler Review
+  const handleConfirmCancelOrder = async () => {
+    if (!cancellingOrder) return;
+    setIsCancellingOrder(true);
+    setMsg(null);
+    const res = await cancelRestaurantOrderAction(cancellingOrder.id);
+    setIsCancellingOrder(false);
+    if (res.success) {
+      setMsg({ text: res.message, success: true });
+      if (res.refundedAmount && res.refundedAmount > 0) {
+        setBalance((prev) => prev + res.refundedAmount!);
+      }
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === cancellingOrder.id
+            ? {
+                ...o,
+                status: "DIBATALKAN",
+                payment: o.payment
+                  ? {
+                      ...o.payment,
+                      status: o.payment.status === "LUNAS" ? "REFUND" : "GAGAL",
+                    }
+                  : o.payment,
+              }
+            : o
+        )
+      );
+    } else {
+      setMsg({ text: res.message, success: false });
+    }
+    setCancellingOrder(null);
+  };
+
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reviewingProductId) return;
@@ -255,6 +297,7 @@ export default function PesananRestoranClient({
             { key: "DIPROSES_HUB", label: "Diproses Hub" },
             { key: "DIKIRIM", label: "Dikirim" },
             { key: "SELESAI", label: "Selesai" },
+            { key: "DIBATALKAN", label: "Dibatalkan" },
           ].map((tab) => {
             const count =
               tab.key === "ALL"
@@ -364,6 +407,16 @@ export default function PesananRestoranClient({
                         className="px-4 py-1.5 bg-[#143628] hover:bg-[#0e271d] text-white font-semibold rounded-xl text-xs cursor-pointer transition"
                       >
                         Bayar Sekarang
+                      </button>
+                    )}
+
+                    {(ord.status === "MENUNGGU_PEMBAYARAN" || ord.status === "DIPROSES_HUB") && (
+                      <button
+                        type="button"
+                        onClick={() => setCancellingOrder(ord)}
+                        className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold rounded-xl text-xs cursor-pointer transition"
+                      >
+                        Batalkan Pesanan
                       </button>
                     )}
                   </div>
@@ -898,6 +951,18 @@ export default function PesananRestoranClient({
           </div>
         )}
       </ModalDialog>
+
+      <ConfirmDialog
+        isOpen={Boolean(cancellingOrder)}
+        title="Batalkan Pesanan Bahan Baku?"
+        description={`Pesanan #${cancellingOrder?.orderNumber || ""} ke ${cancellingOrder?.hub.name || "Toko Hub"} akan dibatalkan dan seluruh stok produk akan dikembalikan otomatis ke persediaan Hub.`}
+        confirmText="Ya, Batalkan & Kembalikan Stok"
+        cancelText="Kembali"
+        isDanger
+        isLoading={isCancellingOrder}
+        onConfirm={handleConfirmCancelOrder}
+        onCancel={() => setCancellingOrder(null)}
+      />
     </div>
   );
 }

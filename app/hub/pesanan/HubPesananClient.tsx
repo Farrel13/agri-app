@@ -4,10 +4,12 @@ import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import {
   dispatchOrderAction,
+  updateOrderStatusAction,
   verifyOrderPaymentAction,
 } from "./actions";
 import { getOrderStatusInfo } from "@/lib/formatters";
 import ModalDialog from "@/components/ModalDialog";
+import ConfirmDialog from "@/components/ConfirmDialog";
 
 interface OrderItem {
   id: string;
@@ -135,8 +137,45 @@ export default function HubPesananClient({
   const [estimatedArrival, setEstimatedArrival] = useState("45 Menit");
   const [isSubmittingDispatch, setIsSubmittingDispatch] = useState(false);
 
-  // State Modal Cetak Surat Jalan
+  // State Modal Cetak Surat Jalan & Konfirmasi Batal
   const [printOrder, setPrintOrder] = useState<OrderData | null>(null);
+  const [cancellingOrder, setCancellingOrder] = useState<OrderData | null>(null);
+
+  const handleConfirmCancelOrder = async () => {
+    if (!cancellingOrder) return;
+    try {
+      setLoadingId(cancellingOrder.id);
+      setMsg(null);
+      const res = await updateOrderStatusAction(cancellingOrder.id, "DIBATALKAN");
+      if (res.success) {
+        setMsg({ text: res.message, success: true });
+        setOrders((prev) =>
+          prev.map((o) =>
+            o.id === cancellingOrder.id
+              ? {
+                  ...o,
+                  status: "DIBATALKAN",
+                  payment: o.payment
+                    ? {
+                        ...o.payment,
+                        status: o.payment.status === "LUNAS" ? "REFUND" : "GAGAL",
+                      }
+                    : o.payment,
+                }
+              : o
+          )
+        );
+      } else {
+        setMsg({ text: res.message, success: false });
+      }
+    } catch (err) {
+      console.error("Gagal membatalkan pesanan:", err);
+      setMsg({ text: "Terjadi gangguan saat membatalkan pesanan.", success: false });
+    } finally {
+      setLoadingId(null);
+      setCancellingOrder(null);
+    }
+  };
 
   const handleVerifyPayment = async (orderId: string) => {
     try {
@@ -396,6 +435,17 @@ export default function HubPesananClient({
                         Kirim via Kurir
                       </button>
                     )}
+
+                    {(ord.status === "MENUNGGU_PEMBAYARAN" || ord.status === "DIPROSES_HUB") && (
+                      <button
+                        type="button"
+                        disabled={loadingId === ord.id}
+                        onClick={() => setCancellingOrder(ord)}
+                        className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold rounded-md transition disabled:opacity-50 cursor-pointer"
+                      >
+                        Batalkan Pesanan
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -503,6 +553,18 @@ export default function HubPesananClient({
       )}
 
       {/* Modal Kirim Pesanan (Assign Driver / Kurir) */}
+      <ConfirmDialog
+        isOpen={Boolean(cancellingOrder)}
+        title="Batalkan Pesanan Ini?"
+        description={`Pesanan #${cancellingOrder?.orderNumber || ""} akan dibatalkan dan seluruh stok produk akan dikembalikan otomatis ke persediaan etalase Toko Hub.`}
+        confirmText="Ya, Batalkan & Kembalikan Stok"
+        cancelText="Kembali"
+        isDanger
+        isLoading={Boolean(cancellingOrder && loadingId === cancellingOrder.id)}
+        onConfirm={handleConfirmCancelOrder}
+        onCancel={() => setCancellingOrder(null)}
+      />
+
       <ModalDialog
         isOpen={!!dispatchingOrder}
         onClose={() => setDispatchingOrder(null)}

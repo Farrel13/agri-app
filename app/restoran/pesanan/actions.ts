@@ -173,3 +173,112 @@ export async function createProductReviewAction(formData: FormData) {
     return { success: false, message: "Gagal mengirim ulasan." };
   }
 }
+
+// Restoran membatalkan pesanan bahan baku (sebelum dikirim) dan mengembalikan stok ke persediaan Hub
+export async function cancelRestaurantOrderAction(orderId: string) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session || session.user.role !== "RESTAURANT") {
+      return { success: false, message: "Akses tidak diizinkan." };
+    }
+
+    const rateCheck = await checkServerActionRateLimit(
+      "cancel_restaurant_order",
+      session.user.id,
+      15,
+      60 * 1000
+    );
+    if (!rateCheck.allowed) {
+      return { success: false, message: rateCheck.message };
+    }
+
+    if (!orderId) {
+      return { success: false, message: "ID pesanan tidak valid." };
+    }
+
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: { items: true, payment: true },
+    });
+
+    if (!order || order.buyerId !== session.user.id) {
+      return { success: false, message: "Pesanan tidak ditemukan atau bukan milik Anda." };
+    }
+
+    if (order.status !== "MENUNGGU_PEMBAYARAN" && order.status !== "DIPROSES_HUB") {
+      return {
+        success: false,
+        message: `Pesanan berstatus "${order.status}" tidak dapat dibatalkan lagi.`,
+      };
+    }
+
+    const wasPaidByBalance =
+      order.payment?.method === "SALDO_PENDAPATAN" && order.payment?.status === "LUNAS";
+
+    const cancelled = await prisma.$transaction(async (tx) => {
+      const claim = await tx.order.updateMany({
+        where: {
+          id: orderId,
+          buyerId: session.user.id,
+          status: { in: ["MENUNGGU_PEMBAYARAN", "DIPROSES_HUB"] },
+        },
+        data: { status: "DIBATALKAN" },
+      });
+
+      if (claim.count === 0) return false;
+
+      // Kembalikan seluruh kuantitas produk ke stok persediaan sebelum dipesan
+      for (const item of order.items) {
+        await tx.product.update({
+          where: { id: item.productId },
+          data: { stock: { increment: item.quantity } },
+        });
+      }
+
+      if (order.payment) {
+        await tx.payment.update({
+          where: { orderId },
+          data: {
+            status: order.payment.status === "LUNAS" ? "REFUND" : "GAGAL",
+          },
+        });
+      }
+
+      await tx.notification.create({
+        data: {
+          userId: order.hubId,
+          title: `Pesanan #${order.orderNumber} Dibatalkan Restoran`,
+          message: `Restoran ${session.user.name} membatalkan pesanan #${order.orderNumber}. Seluruh stok produk otomatis dikembalikan ke etalase Hub.`,
+          type: "STATUS_PESANAN",
+          linkUrl: "/hub/pesanan",
+        },
+      });
+
+      return true;
+    });
+
+    if (!cancelled) {
+      return {
+        success: false,
+        message: `Pesanan #${order.orderNumber} sudah diproses/dibatalkan sebelumnya.`,
+      };
+    }
+
+    revalidatePath("/hub");
+    revalidatePath("/hub/pesanan");
+    revalidatePath("/restoran");
+    revalidatePath("/restoran/pesanan");
+    revalidatePath("/restoran/keuangan");
+
+    return {
+      success: true,
+      refundedAmount: wasPaidByBalance ? order.finalAmount : 0,
+      message: wasPaidByBalance
+        ? `Pesanan #${order.orderNumber} dibatalkan! Stok dikembalikan ke Toko Hub dan Saldo Pendapatan Rp ${order.finalAmount.toLocaleString("id-ID")} dipulihkan.`
+        : `Pesanan #${order.orderNumber} berhasil dibatalkan dan seluruh stok produk telah dikembalikan ke persediaan Toko Hub.`,
+    };
+  } catch (error) {
+    console.error("Gagal membatalkan pesanan restoran:", error);
+    return { success: false, message: "Terjadi kesalahan saat membatalkan pesanan." };
+  }
+}
