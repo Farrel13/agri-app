@@ -56,7 +56,7 @@ export default function Navbar() {
   const username = session.user?.username || session.user?.name || "pengguna";
 
   return (
-    <nav className="bg-white border-b border-gray-200 sticky top-0 z-40 font-sans shadow-2xs">
+    <nav className="bg-white/95 backdrop-blur-md border-b border-[#E5E2DA] sticky top-0 z-40 font-sans">
       <div className="max-w-7xl mx-auto px-4 h-15 flex justify-between items-center gap-4">
         <div className="flex items-center gap-3 sm:gap-6">
           {/* Mobile hamburger button */}
@@ -65,7 +65,7 @@ export default function Navbar() {
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-expanded={mobileMenuOpen}
             aria-controls={drawerId}
-            className="sm:hidden p-1.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition focus:outline-none cursor-pointer"
+            className="sm:hidden p-1.5 rounded-lg text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition focus:outline-none cursor-pointer"
             aria-label="Toggle navigation menu"
           >
             {mobileMenuOpen ? (
@@ -79,7 +79,7 @@ export default function Navbar() {
             )}
           </button>
 
-          <Link href="/" className="font-extrabold text-[#143628] text-lg flex items-center gap-2 tracking-tight">
+          <Link href="/" className="font-serif font-bold text-[#143628] text-lg flex items-center gap-2 tracking-tight whitespace-nowrap shrink-0">
             <span>AgriApp</span>
           </Link>
 
@@ -266,11 +266,11 @@ export default function Navbar() {
           <NotificationBell />
 
           {/* Identitas Pengguna + Label Peran (contoh: farel / Toko Hub) */}
-          <div className="hidden sm:flex items-center gap-1.5 bg-gray-50 border border-gray-200 px-2.5 py-1 rounded-xl text-xs">
-            <span className="font-semibold text-gray-800 max-w-32.5 truncate" title={session.user?.name || username}>
+          <div className="hidden sm:flex items-center gap-1.5 bg-[#F7F6F2] border border-[#E5E2DA] px-2.5 py-1 rounded-xl text-xs">
+            <span className="font-semibold text-stone-800 max-w-32.5 truncate" title={session.user?.name || username}>
               {username}
             </span>
-            <span className="text-gray-400 font-light">/</span>
+            <span className="text-stone-400 font-light">/</span>
             <span className="font-bold text-[#143628] text-[11px] tracking-wide">
               {getRoleLabel(role)}
             </span>
@@ -279,7 +279,7 @@ export default function Navbar() {
           <button
             type="button"
             onClick={handleLogout}
-            className="text-xs bg-white text-rose-600 px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-xl font-semibold hover:bg-rose-50 transition border border-rose-200 cursor-pointer shadow-2xs"
+            className="text-xs bg-white text-rose-700 px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-xl font-semibold hover:bg-rose-50 transition border border-rose-200 cursor-pointer"
           >
             Logout
           </button>
@@ -300,24 +300,24 @@ export default function Navbar() {
             setMobileMenuOpen(false);
           }
         }}
-        className="mobile-nav-drawer sm:hidden m-0 p-0 h-[100svh] max-h-[100svh] w-[min(19rem,82dvw)] max-w-[82dvw] bg-white border-r border-gray-200 shadow-2xl fixed inset-y-0 left-0 right-auto overflow-y-auto overscroll-contain"
+        className="mobile-nav-drawer sm:hidden m-0 p-0 h-[100svh] max-h-[100svh] w-[min(19rem,82dvw)] max-w-[82dvw] bg-white border-r border-[#E5E2DA] shadow-2xl fixed inset-y-0 left-0 right-auto overflow-y-auto overscroll-contain"
       >
         <div className="px-4 py-4 space-y-3">
-          <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-            <span className="font-extrabold text-[#143628] text-base tracking-tight">AgriApp</span>
+          <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+            <span className="font-serif font-bold text-[#143628] text-base tracking-tight">AgriApp</span>
             <button
               type="button"
               autoFocus
               aria-label="Tutup menu navigasi"
               onClick={() => setMobileMenuOpen(false)}
-              className="p-1.5 rounded-lg text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition cursor-pointer"
+              className="p-1.5 rounded-lg text-stone-500 hover:text-stone-800 hover:bg-stone-100 transition cursor-pointer"
             >
               ✕
             </button>
           </div>
-          <div className="text-[11px] text-gray-500 font-medium px-2.5 py-1.5 bg-gray-50 rounded-xl border border-gray-100 flex justify-between items-center">
-            <span>Masuk: <strong className="text-gray-800">{username}</strong></span>
-            <span className="bg-lime-100 text-[#143628] font-bold px-2 py-0.5 rounded-full text-[10px]">{getRoleLabel(role)}</span>
+          <div className="text-[11px] text-stone-600 font-medium px-2.5 py-1.5 bg-[#F7F6F2] rounded-xl border border-[#E5E2DA] flex justify-between items-center">
+            <span>Masuk: <strong className="text-stone-900">{username}</strong></span>
+            <span className="bg-[#EBF1EC] text-[#143628] font-bold px-2 py-0.5 rounded-md text-[10px]">{getRoleLabel(role)}</span>
           </div>
 
           {role === "RESTAURANT" && (

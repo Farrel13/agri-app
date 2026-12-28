@@ -27,9 +27,9 @@ export default function CatalogProductCard({
   const isFair = bench ? (p.priceHub || 0) <= bench.priceConsumer : false;
 
   return (
-    <div className="bg-white rounded-2xl overflow-hidden border border-gray-200 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between">
+    <div className="bg-white rounded-2xl overflow-hidden border border-[#E5E2DA] shadow-2xs hover:shadow-md transition-shadow flex flex-col justify-between">
       {/* Zona Gambar */}
-      <div className="h-44 relative bg-gray-100 overflow-hidden">
+      <div className="h-44 relative bg-stone-100 overflow-hidden">
         {imgValid && p.imageUrl ? (
           <Image
             src={p.imageUrl}
@@ -40,9 +40,8 @@ export default function CatalogProductCard({
             unoptimized
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-linear-to-br from-lime-50/50 to-gray-50 text-gray-400">
-            <span className="text-2xl"></span>
-            <span className="text-[11px] font-medium text-gray-500">
+          <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-[#F1EFE9] text-stone-400">
+            <span className="text-[11px] font-medium text-stone-500">
               Belum ada foto
             </span>
           </div>
@@ -56,7 +55,7 @@ export default function CatalogProductCard({
             </span>
           ) : (
             imgValid && (
-              <span className="bg-black/60 backdrop-blur-xs text-white text-[10px] px-2 py-0.5 rounded-md font-medium">
+              <span className="bg-stone-950/65 backdrop-blur-xs text-white text-[10px] px-2 py-0.5 rounded-md font-medium">
                 Panen Segar
               </span>
             )
@@ -75,13 +74,13 @@ export default function CatalogProductCard({
         {p.verifiedBy?.id ? (
           <Link
             href={`/restoran/toko/${p.verifiedBy.id}`}
-            className="absolute top-2.5 right-2.5 bg-[#143628]/90 hover:bg-[#143628] backdrop-blur-xs text-white text-[11px] px-2.5 py-0.5 rounded-full font-semibold shadow-2xs z-10 transition"
+            className="absolute top-2.5 right-2.5 bg-[#143628]/90 hover:bg-[#143628] backdrop-blur-xs text-white text-[11px] px-2.5 py-0.5 rounded-md font-semibold shadow-2xs z-10 transition"
             title={`Lihat semua produk di ${p.verifiedBy.name || "Toko Hub"}`}
           >
             {p.verifiedBy.name ? `Sentra Hub ${p.verifiedBy.name}` : "Mitra Hub"}
           </Link>
         ) : (
-          <span className="absolute top-2.5 right-2.5 bg-[#143628]/90 backdrop-blur-xs text-white text-[11px] px-2.5 py-0.5 rounded-full font-semibold shadow-2xs z-10">
+          <span className="absolute top-2.5 right-2.5 bg-[#143628]/90 backdrop-blur-xs text-white text-[11px] px-2.5 py-0.5 rounded-md font-semibold shadow-2xs z-10">
             Mitra Hub
           </span>
         )}
@@ -90,24 +89,24 @@ export default function CatalogProductCard({
       {/* Body Kartu */}
       <div className="p-4 flex flex-col flex-1 justify-between space-y-2">
         <div>
-          <h3 className="font-bold text-gray-900 text-sm leading-snug line-clamp-1">
+          <h3 className="font-bold text-stone-900 text-sm leading-snug line-clamp-1">
             {p.name}
           </h3>
 
           {/* Baris Rating & Ulasan + Lokasi Hub */}
           <div className="flex items-center justify-between gap-2 mt-1">
             <div className="flex items-center gap-1">
-              <span className="text-amber-500 text-xs">★</span>
-              <span className="text-xs font-semibold text-gray-800">
+              <span className="text-[#C68B2C] text-xs">★</span>
+              <span className="text-xs font-semibold text-stone-800">
                 {p.averageRating ? p.averageRating.toFixed(1) : "Baru"}
               </span>
-              <span className="text-[11px] text-gray-400">
+              <span className="text-[11px] text-stone-400">
                 ({p.reviewCount || 0} ulasan)
               </span>
             </div>
             {(p.verifiedBy?.city || p.verifiedBy?.province) && (
               <span
-                className="text-[11px] text-gray-500 truncate max-w-36"
+                className="text-[11px] text-stone-500 truncate max-w-36"
                 title={[p.verifiedBy.city, p.verifiedBy.province]
                   .filter(Boolean)
                   .join(", ")}
@@ -128,11 +127,11 @@ export default function CatalogProductCard({
             <span className="text-lg font-extrabold text-[#143628]">
               Rp {(p.priceHub || 0).toLocaleString("id-ID")}
             </span>
-            <span className="text-xs font-medium text-gray-500">/ {p.unit}</span>
+            <span className="text-xs font-medium text-stone-500">/ {p.unit}</span>
             {p.isClearance &&
               p.normalPriceBeforeClearance &&
               p.normalPriceBeforeClearance > (p.priceHub || 0) && (
-                <span className="text-xs text-gray-400 line-through">
+                <span className="text-xs text-stone-400 line-through">
                   Rp {p.normalPriceBeforeClearance.toLocaleString("id-ID")}
                 </span>
               )}
@@ -140,7 +139,7 @@ export default function CatalogProductCard({
 
           {/* Keterangan Cuci Gudang */}
           {p.isClearance && p.clearanceNote && (
-            <p className="mt-1 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-0.5 font-medium">
+            <p className="mt-1 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2 py-0.5 font-medium">
               {p.clearanceNote}
             </p>
           )}
@@ -152,10 +151,10 @@ export default function CatalogProductCard({
             if (!originPrice || !sellPrice) return null;
             const margin = sellPrice - originPrice;
             return (
-              <div className="mt-1.5 px-2 py-1 rounded bg-slate-50 border border-slate-200 text-[10px] text-slate-600 flex items-center justify-between gap-2">
+              <div className="mt-1.5 px-2 py-1 rounded-md bg-[#F7F6F2] border border-[#E5E2DA] text-[10px] text-stone-600 flex items-center justify-between gap-2">
                 <span>
                   Modal Petani:{" "}
-                  <strong className="text-slate-800">
+                  <strong className="text-stone-800">
                     Rp {originPrice.toLocaleString("id-ID")}
                   </strong>
                 </span>
@@ -175,13 +174,13 @@ export default function CatalogProductCard({
           {/* Badge Standar Acuan Pemerintah BPS / Bapanas */}
           {bench && (
             <div
-              className={`mt-1.5 px-2 py-0.5 rounded text-[10px] flex items-center justify-between border ${
+              className={`mt-1.5 px-2 py-0.5 rounded-md text-[10px] flex items-center justify-between border ${
                 isFair
-                  ? "bg-lime-50 text-[#143628] border-lime-200"
+                  ? "bg-[#EBF1EC] text-[#143628] border-[#C5D7CA]"
                   : "bg-amber-50 text-amber-800 border-amber-200"
               }`}
             >
-              <span className="font-semibold"> Acuan {bench.source}:</span>
+              <span className="font-semibold">Acuan {bench.source}:</span>
               <span>
                 HET Rp {bench.priceConsumer.toLocaleString("id-ID")}/{p.unit} (
                 {isFair ? "Harga Wajar ✓" : "Di Atas Acuan"})
@@ -190,24 +189,24 @@ export default function CatalogProductCard({
           )}
 
           {/* Meta: Nama Petani & Sisa Stok */}
-          <div className="mt-1.5 flex justify-between items-center text-xs text-gray-500 border-t border-gray-100 pt-2">
+          <div className="mt-1.5 flex justify-between items-center text-xs text-stone-500 border-t border-[#E5E2DA]/70 pt-2">
             <span
               className="truncate max-w-32.5"
               title={p.user?.name || "Petani"}
             >
               Petani:{" "}
-              <strong className="text-gray-700">
+              <strong className="text-stone-700">
                 {p.user?.name || "Petani"}
               </strong>
             </span>
-            <span className="shrink-0 bg-gray-100 text-gray-700 px-1.5 py-0.5 rounded text-[11px] font-semibold">
+            <span className="shrink-0 bg-[#F1EFE9] text-stone-700 px-1.5 py-0.5 rounded-md text-[11px] font-semibold">
               Stok: {p.stock} {p.unit}
             </span>
           </div>
 
           {/* Deskripsi Singkat */}
           {p.description && (
-            <p className="mt-2 text-xs text-gray-500 line-clamp-2 leading-relaxed">
+            <p className="mt-2 text-xs text-stone-500 line-clamp-2 leading-relaxed">
               {p.description}
             </p>
           )}

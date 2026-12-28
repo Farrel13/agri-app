@@ -100,37 +100,37 @@ export default function WafTab({
       <div className="space-y-4">
         {/* Kartu Status Proteksi WAF */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-          <div className="bg-white p-3.5 rounded-md border border-gray-200">
-            <span className="text-xs font-medium text-gray-500 block">
+          <div className="bg-white p-4 rounded-xl border border-[#E5E2DA] shadow-2xs">
+            <span className="text-xs font-medium text-stone-500 block">
               Total Ancaman WAF Dicegah
             </span>
             <p className="text-xl font-bold text-rose-600 mt-1">{metrics.stats.totalWafLogs}</p>
-            <span className="text-[11px] text-gray-400">
+            <span className="text-[11px] text-stone-400">
               24 jam terakhir: {metrics.stats.recentWafThreats24h} event
             </span>
           </div>
-          <div className="bg-white p-3.5 rounded-md border border-gray-200 border-l-4 border-l-rose-600">
-            <span className="text-xs font-medium text-gray-500 block">IP Diblokir</span>
+          <div className="bg-rose-50/60 p-4 rounded-xl border border-rose-200 shadow-2xs">
+            <span className="text-xs font-semibold text-rose-800 block">IP Diblokir</span>
             <p className="text-xl font-bold text-rose-700 mt-1">{blockedIps.length} IP</p>
-            <span className="text-[11px] text-gray-400">
+            <span className="text-[11px] text-rose-700/80">
               Pre-check aktif di tahap awal Edge WAF
             </span>
           </div>
-          <div className="bg-white p-3.5 rounded-md border border-gray-200">
-            <span className="text-xs font-medium text-gray-500 block">
-              Status Mesin WAF & Auto-Ban
+          <div className="bg-white p-4 rounded-xl border border-[#E5E2DA] shadow-2xs">
+            <span className="text-xs font-medium text-stone-500 block">
+              Status Mesin WAF &amp; Auto-Ban
             </span>
             <div className="flex items-center gap-1.5 mt-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#84cc16] animate-pulse"></span>
+              <span className="w-2 h-2 rounded-full bg-[#143628]"></span>
               <span className="text-xs font-bold text-[#143628]">PRE-CHECK + AUTO-BAN AKTIF</span>
             </div>
-            <span className="text-[11px] text-gray-400">
+            <span className="text-[11px] text-stone-400">
               Header IP Terkunci: x-real-ip / cf-connecting-ip
             </span>
           </div>
-          <div className="bg-white p-3.5 rounded-md border border-gray-200">
-            <span className="text-xs font-medium text-gray-500 block">Aturan Auto-Ban Kritis</span>
-            <p className="text-xs font-semibold text-gray-800 mt-1">
+          <div className="bg-white p-4 rounded-xl border border-[#E5E2DA] shadow-2xs">
+            <span className="text-xs font-medium text-stone-500 block">Aturan Auto-Ban Kritis</span>
+            <p className="text-xs font-semibold text-stone-800 mt-1">
               ≥ 3x UNAUTHORIZED_ADMIN_ACCESS / CRITICAL (5 mnt)
             </p>
             <span className="text-[11px] text-[#143628] font-semibold">
@@ -155,7 +155,7 @@ export default function WafTab({
         />
 
         {/* Kontrol Filter & Pencarian Log WAF */}
-        <div className="bg-white rounded-md border border-gray-200 p-4 space-y-3">
+        <div className="bg-white rounded-md border border-stone-200 p-4 space-y-3">
           <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
             <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               <input
@@ -168,7 +168,7 @@ export default function WafTab({
                     onRefreshWafLogs(wafSeverityFilter, wafSearch);
                   }
                 }}
-                className="border border-gray-300 rounded-md px-3 py-1.5 text-xs outline-none focus:border-[#143628] w-full sm:w-64"
+                className="border border-stone-300 rounded-md px-3 py-1.5 text-xs outline-none focus:border-[#143628] w-full sm:w-64"
               />
 
               <select
@@ -178,7 +178,7 @@ export default function WafTab({
                   onWafSeverityFilterChange(e.target.value);
                   onRefreshWafLogs(e.target.value, wafSearch);
                 }}
-                className="border border-gray-300 rounded-md px-2.5 py-1.5 text-xs outline-none bg-white text-gray-700 focus:border-[#143628] cursor-pointer"
+                className="border border-stone-300 rounded-md px-2.5 py-1.5 text-xs outline-none bg-white text-stone-700 focus:border-[#143628] cursor-pointer"
               >
                 <option value="ALL">Semua Severity</option>
                 <option value="CRITICAL">CRITICAL</option>
@@ -191,7 +191,7 @@ export default function WafTab({
                 type="button"
                 onClick={() => onRefreshWafLogs(wafSeverityFilter, wafSearch)}
                 disabled={isBusy}
-                className="px-3 py-1.5 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-md transition cursor-pointer"
+                className="px-3 py-1.5 text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-md transition cursor-pointer"
               >
                 Cari / Refresh
               </button>
@@ -212,7 +212,7 @@ export default function WafTab({
           {/* Tabel Log WAF */}
           <div className="scroll-fade-x cv-auto overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="text-gray-500 border-b border-gray-200 font-medium">
+              <thead className="text-stone-500 border-b border-stone-200 font-medium">
                 <tr>
                   <th className="p-3 w-36">Waktu Kejadian (WIB)</th>
                   <th className="p-3 w-24">Severity</th>
@@ -222,10 +222,10 @@ export default function WafTab({
                   <th className="p-3 text-right w-24">Inspeksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-stone-100">
                 {wafLogs.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="p-6 text-center text-gray-400">
+                    <td colSpan={6} className="p-6 text-center text-stone-400">
                       Belum ada aktivitas WAF yang tercatat atau cocok dengan filter.
                     </td>
                   </tr>
@@ -238,8 +238,8 @@ export default function WafTab({
                       Boolean(log.endpoint) ||
                       Boolean(log.metadata && Object.keys(log.metadata as object).length > 0);
                     return (
-                      <tr key={log.id} className="hover:bg-slate-50 transition">
-                        <td className="p-3 text-gray-500 font-mono text-[11px] whitespace-nowrap">
+                      <tr key={log.id} className="hover:bg-stone-50 transition">
+                        <td className="p-3 text-stone-500 font-mono text-[11px] whitespace-nowrap">
                           {formatTime(log.createdAt)}
                         </td>
                         <td className="p-3">
@@ -251,10 +251,10 @@ export default function WafTab({
                             {log.severity}
                           </span>
                         </td>
-                        <td className="p-3 font-mono font-medium text-gray-900 text-[11px]">
+                        <td className="p-3 font-mono font-medium text-stone-900 text-[11px]">
                           {log.action}
                         </td>
-                        <td className="p-3 text-gray-600 font-mono text-[11px]">
+                        <td className="p-3 text-stone-600 font-mono text-[11px]">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span>{log.ipAddress || "127.0.0.1"}</span>
                             {isIpBlocked && (
@@ -263,12 +263,12 @@ export default function WafTab({
                               </span>
                             )}
                           </div>
-                          <div className="text-[10px] text-gray-400">{log.method || "HTTP"}</div>
+                          <div className="text-[10px] text-stone-400">{log.method || "HTTP"}</div>
                         </td>
-                        <td className="p-3 text-gray-700">
-                          <div className="font-medium text-gray-900">{log.message}</div>
+                        <td className="p-3 text-stone-700">
+                          <div className="font-medium text-stone-900">{log.message}</div>
                           {log.endpoint && (
-                            <div className="text-[11px] text-gray-400 font-mono truncate max-w-md">
+                            <div className="text-[11px] text-stone-400 font-mono truncate max-w-md">
                               Endpoint: {log.endpoint}
                             </div>
                           )}
@@ -283,7 +283,7 @@ export default function WafTab({
                               Detail Payload
                             </button>
                           ) : (
-                            <span className="text-gray-300 text-[11px]">-</span>
+                            <span className="text-stone-300 text-[11px]">-</span>
                           )}
                         </td>
                       </tr>

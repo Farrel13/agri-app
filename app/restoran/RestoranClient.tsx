@@ -245,7 +245,7 @@ export default function RestoranClient({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-[#F7F6F2]">
       {/* Toast / Feedback Notifikasi */}
       {message && (
         <div
@@ -279,28 +279,28 @@ export default function RestoranClient({
 
       <div className="max-w-7xl mx-auto px-4 py-6">
         {/* Header Halaman */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6 border-b border-gray-200 pb-4">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6 border-b border-[#E5E2DA] pb-4">
           <div>
-            <h1 className="text-xl font-bold text-gray-900">
+            <h1 className="font-serif text-xl sm:text-2xl font-semibold text-stone-900 tracking-tight">
               {activeTab === "KATALOG"
                 ? "Katalog Bahan Baku"
                 : "Laporan Keuangan & Hitungan Menu Restoran"}
             </h1>
-            <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+            <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
               {activeTab === "KATALOG"
                 ? "Produk pangan segar terverifikasi dari Toko Hub mitra."
                 : "Hitung pengeluaran per menu hingga menjadi pendapatan dan pantau laba bersih restoran."}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex bg-gray-100 p-1 rounded-xl border border-gray-200 text-xs font-semibold">
+            <div className="flex bg-[#F1EFE9] p-1 rounded-xl border border-[#E5E2DA] text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setActiveTab("KATALOG")}
                 className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                   activeTab === "KATALOG"
                     ? "bg-white text-[#143628] font-bold shadow-2xs"
-                    : "text-gray-600 hover:text-gray-900"
+                    : "text-stone-600 hover:text-stone-900"
                 }`}
               >
                 Katalog Bahan
@@ -311,7 +311,7 @@ export default function RestoranClient({
                 className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                   activeTab === "KEUANGAN"
                     ? "bg-white text-[#143628] font-bold shadow-2xs"
-                    : "text-gray-600 hover:text-gray-900"
+                    : "text-stone-600 hover:text-stone-900"
                 }`}
               >
                 Laporan Keuangan ({financialData.menus.length} Menu)
@@ -320,10 +320,10 @@ export default function RestoranClient({
 
             <Link
               href="/restoran/pesanan"
-              className="bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 flex items-center gap-1.5 transition"
+              className="bg-white border border-[#E5E2DA] rounded-xl px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-[#F1EFE9] flex items-center gap-1.5 transition"
             >
               <svg
-                className="w-4 h-4 text-gray-500"
+                className="w-4 h-4 text-stone-500"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -431,7 +431,7 @@ export default function RestoranClient({
             className="flex items-center justify-between gap-3 bg-[#143628] hover:bg-[#0e271d] text-white px-4 py-3 rounded-2xl shadow-lg border border-[#143628]"
           >
             <div>
-              <span className="text-[11px] text-lime-200 font-medium block">
+              <span className="text-[11px] text-[#E2B563] font-medium block">
                 {cart.length} item ({hubCount} Hub)
               </span>
               <span className="text-sm font-bold">

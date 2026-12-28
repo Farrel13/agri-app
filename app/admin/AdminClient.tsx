@@ -243,20 +243,19 @@ export default function AdminClient({
   return (
     <div className="p-4 max-w-7xl mx-auto space-y-4 font-sans">
       {/* Header Dashboard */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#E5E2DA] pb-4">
         <div>
-          <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-            Admin Dashboard & Keamanan
+          <h1 className="font-serif text-xl sm:text-2xl font-semibold text-stone-900 tracking-tight">
+            Admin Dashboard &amp; Keamanan
           </h1>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
             Manajemen pengguna, audit pesanan, pengawasan firewall (WAF), dan diagnostik kesehatan server.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-lime-50 text-[#143628] border border-lime-300">
-            <span className="w-2 h-2 rounded-full bg-[#84cc16] animate-pulse"></span>
-            WAF & Server Online
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-[#EBF1EC] text-[#143628] border border-[#C5D7CA]">
+            WAF &amp; Server Aktif
           </span>
         </div>
       </div>
@@ -284,14 +283,14 @@ export default function AdminClient({
       <AdminStatsOverview stats={stats} />
 
       {/* Navigasi Tab */}
-      <div className="scroll-fade-x flex gap-2 border-b border-gray-200 overflow-x-auto">
+      <div className="scroll-fade-x flex gap-2 border-b border-[#E5E2DA] overflow-x-auto">
         <button
           type="button"
           onClick={() => runViewTransition(() => setActiveTab("USERS"))}
           className={`py-2.5 px-4 font-medium text-xs border-b-2 transition whitespace-nowrap cursor-pointer ${
             activeTab === "USERS"
               ? "border-[#143628] text-[#143628] font-bold"
-              : "border-transparent text-gray-500 hover:text-gray-700"
+              : "border-transparent text-stone-500 hover:text-stone-800"
           }`}
         >
           Manajemen Pengguna ({userList.length})
@@ -302,7 +301,7 @@ export default function AdminClient({
           className={`py-2.5 px-4 font-medium text-xs border-b-2 transition whitespace-nowrap cursor-pointer ${
             activeTab === "ORDERS"
               ? "border-[#143628] text-[#143628] font-bold"
-              : "border-transparent text-gray-500 hover:text-gray-700"
+              : "border-transparent text-stone-500 hover:text-stone-800"
           }`}
         >
           Pengawasan Transaksi ({orders.length})
@@ -313,11 +312,11 @@ export default function AdminClient({
           className={`py-2.5 px-4 font-medium text-xs border-b-2 transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
             activeTab === "BENCHMARK"
               ? "border-[#143628] text-[#143628] font-bold"
-              : "border-transparent text-gray-500 hover:text-gray-700"
+              : "border-transparent text-stone-500 hover:text-stone-800"
           }`}
         >
           <span>Harga Acuan Pemerintah (BPS/Bapanas)</span>
-          <span className="px-1.5 py-0.2 rounded-full bg-lime-100 text-[#143628] text-[10px] font-bold">
+          <span className="px-1.5 py-0.2 rounded-md bg-[#EBF1EC] text-[#143628] text-[10px] font-bold">
             {benchmarkList.length}
           </span>
         </button>
@@ -327,12 +326,12 @@ export default function AdminClient({
           className={`py-2.5 px-4 font-medium text-xs border-b-2 transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
             activeTab === "PRICE_AUDIT"
               ? "border-[#143628] text-[#143628] font-bold"
-              : "border-transparent text-gray-500 hover:text-gray-700"
+              : "border-transparent text-stone-500 hover:text-stone-800"
           }`}
         >
           <span>Audit &amp; Mitigasi Harga</span>
           {initialPriceAuditLogs.some((l) => l.reviewStatus === "PENDING_REVIEW") && (
-            <span className="px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">
+            <span className="px-1.5 py-0.2 rounded-md bg-rose-100 text-rose-700 text-[10px] font-bold">
               {initialPriceAuditLogs.filter((l) => l.reviewStatus === "PENDING_REVIEW").length}
             </span>
           )}
@@ -346,11 +345,11 @@ export default function AdminClient({
           className={`py-2.5 px-4 font-medium text-xs border-b-2 transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
             activeTab === "WAF"
               ? "border-[#143628] text-[#143628] font-bold"
-              : "border-transparent text-gray-500 hover:text-gray-700"
+              : "border-transparent text-stone-500 hover:text-stone-800"
           }`}
         >
           <span>Log Aktivitas WAF</span>
-          <span className="px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">
+          <span className="px-1.5 py-0.2 rounded-md bg-rose-100 text-rose-700 text-[10px] font-bold">
             {metrics.stats.totalWafLogs}
           </span>
         </button>
@@ -363,11 +362,11 @@ export default function AdminClient({
           className={`py-2.5 px-4 font-medium text-xs border-b-2 transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
             activeTab === "SERVER"
               ? "border-[#143628] text-[#143628] font-bold"
-              : "border-transparent text-gray-500 hover:text-gray-700"
+              : "border-transparent text-stone-500 hover:text-stone-800"
           }`}
         >
-          <span>Log Aktivitas Server & Sistem</span>
-          <span className="px-1.5 py-0.2 rounded-full bg-blue-100 text-blue-700 text-[10px] font-semibold">
+          <span>Log Aktivitas Server &amp; Sistem</span>
+          <span className="px-1.5 py-0.2 rounded-md bg-[#F1EFE9] text-stone-700 text-[10px] font-semibold">
             {metrics.stats.totalServerLogs}
           </span>
         </button>

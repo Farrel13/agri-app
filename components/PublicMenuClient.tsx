@@ -306,7 +306,7 @@ export default function PublicMenuClient({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
+    <div className="min-h-screen bg-[#F7F6F2] flex flex-col">
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
         {feedback && (
           <div

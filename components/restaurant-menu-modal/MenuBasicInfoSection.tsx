@@ -30,7 +30,7 @@ export default function MenuBasicInfoSection({
   return (
     <>
       <fieldset className="space-y-2">
-        <legend className="text-xs font-bold text-slate-800 mb-1">
+        <legend className="text-xs font-bold text-stone-800 mb-1">
           Kebiasaan Menghitung Harga Jual di Tempat Makan Anda:
         </legend>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -39,7 +39,7 @@ export default function MenuBasicInfoSection({
             className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition ${
               pricingMode === "BIASA_HITUNG"
                 ? "bg-sky-50 border-sky-600 ring-1 ring-sky-200"
-                : "bg-white border-slate-200 hover:bg-slate-50"
+                : "bg-white border-stone-200 hover:bg-stone-50"
             }`}
           >
             <input
@@ -52,10 +52,10 @@ export default function MenuBasicInfoSection({
               className="mt-0.5 accent-[#143628]"
             />
             <div className="text-xs">
-              <span className="font-bold text-slate-900 block">
+              <span className="font-bold text-stone-900 block">
                 Biasa Menghitung Harga Jual
               </span>
-              <span className="text-[11px] text-slate-600">
+              <span className="text-[11px] text-stone-600">
                 Hitung modal per {yieldUnit} &amp; target margin untuk
                 menetapkan harga jual.
               </span>
@@ -67,7 +67,7 @@ export default function MenuBasicInfoSection({
             className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition ${
               pricingMode === "BELUM_BIASA"
                 ? "bg-amber-50 border-amber-600 ring-1 ring-amber-200"
-                : "bg-white border-slate-200 hover:bg-slate-50"
+                : "bg-white border-stone-200 hover:bg-stone-50"
             }`}
           >
             <input
@@ -80,10 +80,10 @@ export default function MenuBasicInfoSection({
               className="mt-0.5 accent-[#143628]"
             />
             <div className="text-xs">
-              <span className="font-bold text-slate-900 block">
+              <span className="font-bold text-stone-900 block">
                 Tidak Biasa / Belum Pernah
               </span>
-              <span className="text-[11px] text-slate-600">
+              <span className="text-[11px] text-stone-600">
                 Hitung langsung dari bahan &amp; pengeluaran per menu jadi
                 pendapatan.
               </span>
@@ -96,7 +96,7 @@ export default function MenuBasicInfoSection({
         <div className="sm:col-span-2">
           <label
             htmlFor={`${baseId}-menu-name`}
-            className="block text-xs font-medium text-slate-700 mb-1"
+            className="block text-xs font-medium text-stone-700 mb-1"
           >
             Nama Menu <span className="text-rose-700">*</span>
           </label>
@@ -107,14 +107,14 @@ export default function MenuBasicInfoSection({
             placeholder="cth: Nasi Goreng Spesial / Ayam Potong"
             value={menuName}
             onChange={(e) => onMenuNameChange(e.target.value)}
-            className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+            className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
           />
         </div>
 
         <div>
           <label
             htmlFor={`${baseId}-menu-cat`}
-            className="block text-xs font-medium text-slate-700 mb-1"
+            className="block text-xs font-medium text-stone-700 mb-1"
           >
             Kategori Menu
           </label>
@@ -122,7 +122,7 @@ export default function MenuBasicInfoSection({
             id={`${baseId}-menu-cat`}
             value={menuCategory}
             onChange={(e) => onMenuCategoryChange(e.target.value)}
-            className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+            className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
           >
             <option value="MAKANAN">Makanan Berat</option>
             <option value="MINUMAN">Minuman</option>
@@ -137,7 +137,7 @@ export default function MenuBasicInfoSection({
         <div>
           <label
             htmlFor={`${baseId}-yield-unit`}
-            className="block text-xs font-medium text-slate-700 mb-1"
+            className="block text-xs font-medium text-stone-700 mb-1"
           >
             Satuan Hitungan Jual
           </label>
@@ -151,16 +151,16 @@ export default function MenuBasicInfoSection({
                   : "porsi"
               )
             }
-            className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white font-semibold"
+            className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white font-semibold"
           >
             <option value="porsi">Per Porsi (porsi)</option>
             <option value="pcs">Per Pcs (pcs)</option>
             <option value="potong">Per Potong (potong)</option>
           </select>
         </div>
-        <div className="sm:col-span-2 text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+        <div className="sm:col-span-2 text-[11px] text-stone-600 bg-stone-50 border border-stone-200 rounded-lg px-3 py-2">
           HPP &amp; saran harga AI akan dihitung per{" "}
-          <strong className="text-slate-900">{yieldUnit}</strong> (HPP saat ini:{" "}
+          <strong className="text-stone-900">{yieldUnit}</strong> (HPP saat ini:{" "}
           <strong className="text-[#143628]">
             Rp {costPerPortion.toLocaleString("id-ID")}/{yieldUnit}
           </strong>

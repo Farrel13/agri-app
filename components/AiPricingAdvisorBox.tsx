@@ -71,16 +71,16 @@ export default function AiPricingAdvisorBox({
   };
 
   return (
-    <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+    <div className="bg-stone-50 border border-stone-200 rounded-xl p-3 space-y-2.5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+          <div className="text-xs font-bold text-stone-900 flex items-center gap-1.5">
             <span>Opsi Harga Jual AI (Google Gemini)</span>
             <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-[#143628]">
               Per {yieldUnit} &amp; Per Menu
             </span>
           </div>
-          <p className="text-[11px] text-slate-600">
+          <p className="text-[11px] text-stone-600">
             AI menghitung rekomendasi harga jual per {yieldUnit} dan per paket menu dari HPP Anda (Rp{" "}
             {hppPerUnit.toLocaleString("id-ID")}/{yieldUnit}).
           </p>
@@ -103,9 +103,9 @@ export default function AiPricingAdvisorBox({
       )}
 
       {aiResult && (
-        <div className="space-y-2.5 pt-1 border-t border-slate-200">
-          <div className="flex items-start justify-between gap-2 text-[11px] bg-white border border-slate-200 rounded-lg p-2.5">
-            <p className="text-slate-700 leading-relaxed">{aiResult.summary}</p>
+        <div className="space-y-2.5 pt-1 border-t border-stone-200">
+          <div className="flex items-start justify-between gap-2 text-[11px] bg-white border border-stone-200 rounded-lg p-2.5">
+            <p className="text-stone-700 leading-relaxed">{aiResult.summary}</p>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-[#143628] border border-emerald-200 shrink-0">
               {aiResult.source === "GEMINI_AI"
                 ? `Gemini (${aiResult.modelUsed || "AI"})`
@@ -120,42 +120,42 @@ export default function AiPricingAdvisorBox({
                 className={`rounded-lg border p-2.5 bg-white flex flex-col justify-between gap-2 ${
                   opt.tier === "IDEAL"
                     ? "border-[#143628] ring-1 ring-[#143628]/20"
-                    : "border-slate-200"
+                    : "border-stone-200"
                 }`}
               >
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[11px] font-bold text-slate-900">{opt.label}</span>
+                    <span className="text-[11px] font-bold text-stone-900">{opt.label}</span>
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800">
                       +{opt.marginPercent}%
                     </span>
                   </div>
 
                   <div className="text-xs">
-                    <span className="text-slate-500 text-[10px] block">
+                    <span className="text-stone-500 text-[10px] block">
                       Per 1 {aiResult.yieldUnit}:
                     </span>
                     <strong className="text-sm text-[#143628]">
                       Rp {opt.pricePerUnit.toLocaleString("id-ID")}
                     </strong>
-                    <span className="text-[10px] text-slate-600 block">
+                    <span className="text-[10px] text-stone-600 block">
                       Laba +Rp {opt.profitPerUnit.toLocaleString("id-ID")}/{aiResult.yieldUnit} • BEP{" "}
                       {opt.bepUnits} {aiResult.yieldUnit}
                     </span>
                   </div>
 
                   {opt.pricePerMenu !== opt.pricePerUnit && (
-                    <div className="text-xs pt-1 border-t border-slate-100">
-                      <span className="text-slate-500 text-[10px] block">
+                    <div className="text-xs pt-1 border-t border-stone-100">
+                      <span className="text-stone-500 text-[10px] block">
                         {opt.menuBundleLabel}:
                       </span>
-                      <strong className="text-slate-900">
+                      <strong className="text-stone-900">
                         Rp {opt.pricePerMenu.toLocaleString("id-ID")}
                       </strong>
                     </div>
                   )}
 
-                  <p className="text-[10px] text-slate-600 leading-snug">{opt.reason}</p>
+                  <p className="text-[10px] text-stone-600 leading-snug">{opt.reason}</p>
                 </div>
 
                 <div className="flex flex-col gap-1 pt-1">

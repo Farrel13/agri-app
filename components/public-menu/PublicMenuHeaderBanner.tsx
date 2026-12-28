@@ -45,14 +45,14 @@ export default function PublicMenuHeaderBanner({
   return (
     <>
       {!isLoggedIn && (
-        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xs border-b border-slate-200">
+        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xs border-b border-[#E5E2DA]">
           <div className="max-w-7xl mx-auto px-4 h-15 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="text-lg font-extrabold text-[#143628] tracking-tight truncate">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-serif text-lg font-bold text-[#143628] tracking-tight truncate">
                 {restaurant.name}
               </span>
-              <span className="hidden sm:inline-block text-[11px] bg-emerald-50 text-[#143628] font-semibold px-2.5 py-0.5 rounded-full border border-emerald-200 shrink-0">
-                Menu Resmi Restoran
+              <span className="hidden sm:inline-block text-xs text-stone-500 shrink-0">
+                · Menu Resmi
               </span>
             </div>
 
@@ -66,7 +66,7 @@ export default function PublicMenuHeaderBanner({
                     id={`${baseId}-switch-resto`}
                     value={restaurant.username}
                     onChange={(e) => onSwitchRestaurant(e.target.value)}
-                    className="border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-white focus:outline-none focus:border-[#143628]"
+                    className="border border-[#E5E2DA] rounded-xl px-2.5 py-1.5 text-xs font-semibold text-stone-700 bg-white focus:outline-none focus:border-[#143628]"
                   >
                     {allRestaurants.map((r) => (
                       <option key={r.id} value={r.username}>
@@ -88,17 +88,17 @@ export default function PublicMenuHeaderBanner({
         </header>
       )}
 
-      <section className="bg-linear-to-r from-[#143628] to-[#0e271d] text-white rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <section className="bg-linear-to-r from-[#143628] to-[#0e271d] text-white rounded-2xl p-6 sm:p-7 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="space-y-1.5">
-          <span className="inline-block text-[11px] font-bold uppercase tracking-wider bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 px-2.5 py-0.5 rounded-full">
-            Etalase Menu • @{restaurant.username}
+          <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#E2B563]">
+            Etalase Menu · @{restaurant.username}
           </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+          <h1 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight">
             {restaurant.name}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-200 max-w-xl">
+          <p className="text-xs sm:text-sm text-white/80 max-w-xl leading-relaxed">
             Menampilkan semua hidangan dan minuman yang tersedia khusus di{" "}
-            <strong>{restaurant.name}</strong>. Pilih menu favorit Anda untuk
+            <strong className="text-white">{restaurant.name}</strong>. Pilih menu favorit Anda untuk
             menyiapkan ringkasan pesanan.
           </p>
         </div>
@@ -121,7 +121,7 @@ export default function PublicMenuHeaderBanner({
                   <option
                     key={r.id}
                     value={r.username}
-                    className="text-slate-900 bg-white"
+                    className="text-stone-900 bg-white"
                   >
                     {r.name} ({r.menuCount} menu)
                   </option>
@@ -129,19 +129,19 @@ export default function PublicMenuHeaderBanner({
               </select>
             </div>
           )}
-          <div className="bg-white/10 backdrop-blur-xs border border-white/20 rounded-xl px-4 py-3 text-left sm:text-right">
-            <span className="text-[11px] text-emerald-200 font-semibold block">
+          <div className="bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl px-4 py-3 text-left sm:text-right">
+            <span className="text-[11px] text-[#E2B563] font-semibold block">
               Menu Tersedia
             </span>
-            <span className="text-2xl font-black text-white">
-              {menuCount} <span className="text-xs font-medium">pilihan</span>
+            <span className="text-2xl font-extrabold text-white">
+              {menuCount} <span className="text-xs font-medium text-white/80">pilihan</span>
             </span>
           </div>
           {isOwner && (
             <button
               type="button"
               onClick={onCreateMenu}
-              className="px-4 py-3 rounded-xl bg-white hover:bg-emerald-50 text-[#143628] text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer"
+              className="px-4 py-3 rounded-xl bg-white hover:bg-[#F7F6F2] text-[#143628] text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer"
             >
               + Tambah Menu Dijual
             </button>
@@ -151,7 +151,7 @@ export default function PublicMenuHeaderBanner({
 
       {isOwner && (
         <div className="space-y-4">
-          <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-xs">
+          <div className="bg-[#EBF1EC] border border-[#C5D7CA] rounded-xl px-4 py-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-xs">
             <div className="text-[#143628] space-y-0.5">
               <div>
                 <strong>

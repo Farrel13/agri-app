@@ -46,55 +46,55 @@ export default function ServerTab({
     <div className="space-y-4">
       {/* Status Server & Diagnostic Metric Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-        <div className="bg-white p-3.5 rounded-md border border-gray-200">
-          <span className="text-xs font-medium text-gray-500 block">Status Runtime Server</span>
+        <div className="bg-white p-4 rounded-xl border border-[#E5E2DA] shadow-2xs">
+          <span className="text-xs font-medium text-stone-500 block">Status Runtime Server</span>
           <div className="flex items-center gap-1.5 mt-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#84cc16]"></span>
-            <span className="text-sm font-bold text-gray-900">
+            <span className="w-2 h-2 rounded-full bg-[#143628]"></span>
+            <span className="text-sm font-bold text-stone-900">
               {metrics.server.environment.toUpperCase()}
             </span>
           </div>
-          <span className="text-[11px] text-gray-400">
+          <span className="text-[11px] text-stone-400">
             Uptime: {formatUptime(metrics.server.uptimeSeconds)} ({metrics.server.platform})
           </span>
         </div>
 
-        <div className="bg-white p-3.5 rounded-md border border-gray-200">
-          <span className="text-xs font-medium text-gray-500 block">Basis Data PostgreSQL</span>
+        <div className="bg-white p-4 rounded-xl border border-[#E5E2DA] shadow-2xs">
+          <span className="text-xs font-medium text-stone-500 block">Basis Data PostgreSQL</span>
           <div className="flex items-center justify-between mt-1">
             <span className="text-sm font-bold text-[#143628]">{metrics.database.status}</span>
-            <span className="text-xs font-mono bg-lime-50 text-[#143628] px-2 py-0.5 rounded border border-lime-200 font-bold">
+            <span className="text-xs font-mono bg-[#EBF1EC] text-[#143628] px-2 py-0.5 rounded-md border border-[#C5D7CA] font-bold">
               {metrics.database.latencyMs} ms
             </span>
           </div>
-          <span className="text-[11px] text-gray-400">{metrics.database.provider}</span>
+          <span className="text-[11px] text-stone-400">{metrics.database.provider}</span>
         </div>
 
-        <div className="bg-white p-3.5 rounded-md border border-gray-200">
-          <span className="text-xs font-medium text-gray-500 block">Rate Limiter & Cache</span>
-          <p className="text-xs font-bold text-gray-800 mt-1">{metrics.rateLimiter.backend}</p>
+        <div className="bg-white p-4 rounded-xl border border-[#E5E2DA] shadow-2xs">
+          <span className="text-xs font-medium text-stone-500 block">Rate Limiter &amp; Cache</span>
+          <p className="text-xs font-bold text-stone-800 mt-1">{metrics.rateLimiter.backend}</p>
           <span className="text-[11px] text-[#143628] font-semibold">
             Status: {metrics.rateLimiter.status}
           </span>
         </div>
 
-        <div className="bg-white p-3.5 rounded-md border border-gray-200">
-          <span className="text-xs font-medium text-gray-500 block">Konsumsi Memori Node</span>
-          <p className="text-sm font-bold text-gray-900 mt-1">
+        <div className="bg-white p-4 rounded-xl border border-[#E5E2DA] shadow-2xs">
+          <span className="text-xs font-medium text-stone-500 block">Konsumsi Memori Node</span>
+          <p className="text-sm font-bold text-stone-900 mt-1">
             {metrics.server.memory.heapUsedMB} MB / {metrics.server.memory.heapTotalMB} MB
           </p>
-          <span className="text-[11px] text-gray-400">
+          <span className="text-[11px] text-stone-400">
             RSS: {metrics.server.memory.rssMB} MB ({metrics.server.nodeVersion})
           </span>
         </div>
       </div>
 
       {/* Quick Actions Operasional Server */}
-      <div className="bg-white rounded-md border border-gray-200 p-4 space-y-3">
+      <div className="bg-white rounded-md border border-stone-200 p-4 space-y-3">
         <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
           <div>
-            <h3 className="text-xs font-bold text-gray-900">Operasional & Pemeliharaan Server</h3>
-            <p className="text-[11px] text-gray-500">
+            <h3 className="text-xs font-bold text-stone-900">Operasional & Pemeliharaan Server</h3>
+            <p className="text-[11px] text-stone-500">
               Jalankan tugas pembersihan berkala latar belakang (Cron) atau periksa log audit administratif.
             </p>
           </div>
@@ -112,7 +112,7 @@ export default function ServerTab({
               type="button"
               onClick={() => onRefresh()}
               disabled={isBusy}
-              className="px-3 py-1.5 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-md transition cursor-pointer disabled:opacity-50"
+              className="px-3 py-1.5 text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-md transition cursor-pointer disabled:opacity-50"
             >
               Refresh Metrik
             </button>
@@ -120,7 +120,7 @@ export default function ServerTab({
         </div>
 
         {/* Filter Log Server */}
-        <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
+        <div className="flex items-center gap-2 pt-2 border-t border-stone-100">
           <input
             type="text"
             placeholder="Cari log server (aksi, pesan, endpoint)..."
@@ -131,13 +131,13 @@ export default function ServerTab({
                 onRefresh(serverSearch);
               }
             }}
-            className="border border-gray-300 rounded-md px-3 py-1.5 text-xs outline-none focus:border-[#143628] w-full max-w-sm"
+            className="border border-stone-300 rounded-md px-3 py-1.5 text-xs outline-none focus:border-[#143628] w-full max-w-sm"
           />
           <button
             type="button"
             onClick={() => onRefresh(serverSearch)}
             disabled={isBusy}
-            className="px-3 py-1.5 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-md transition cursor-pointer"
+            className="px-3 py-1.5 text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-md transition cursor-pointer"
           >
             Cari
           </button>
@@ -146,7 +146,7 @@ export default function ServerTab({
         {/* Tabel Log Server & Audit */}
         <div className="scroll-fade-x cv-auto overflow-x-auto pt-2">
           <table className="w-full text-left text-xs">
-            <thead className="text-gray-500 border-b border-gray-200 font-medium">
+            <thead className="text-stone-500 border-b border-stone-200 font-medium">
               <tr>
                 <th className="p-3 w-36">Waktu (WIB)</th>
                 <th className="p-3 w-20">Kategori</th>
@@ -156,20 +156,20 @@ export default function ServerTab({
                 <th className="p-3 text-right w-24">Inspeksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-stone-100">
               {serverLogs.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-6 text-center text-gray-400">
+                  <td colSpan={6} className="p-6 text-center text-stone-400">
                     Belum ada aktivitas server tercatat.
                   </td>
                 </tr>
               ) : (
                 serverLogs.map((log) => (
-                  <tr key={log.id} className="hover:bg-slate-50 transition">
-                    <td className="p-3 text-gray-500 font-mono text-[11px] whitespace-nowrap">
+                  <tr key={log.id} className="hover:bg-stone-50 transition">
+                    <td className="p-3 text-stone-500 font-mono text-[11px] whitespace-nowrap">
                       {formatTime(log.createdAt)}
                     </td>
-                    <td className="p-3 font-semibold text-gray-700 text-[11px]">
+                    <td className="p-3 font-semibold text-stone-700 text-[11px]">
                       <span
                         className={`px-1.5 py-0.5 rounded text-[10px] ${
                           log.type === "WAF"
@@ -191,13 +191,13 @@ export default function ServerTab({
                         {log.severity}
                       </span>
                     </td>
-                    <td className="p-3 font-mono font-medium text-gray-900 text-[11px]">
+                    <td className="p-3 font-mono font-medium text-stone-900 text-[11px]">
                       {log.action}
                     </td>
-                    <td className="p-3 text-gray-700">
-                      <div className="font-medium text-gray-900">{log.message}</div>
+                    <td className="p-3 text-stone-700">
+                      <div className="font-medium text-stone-900">{log.message}</div>
                       {log.endpoint && (
-                        <div className="text-[11px] text-gray-400 font-mono truncate max-w-md">
+                        <div className="text-[11px] text-stone-400 font-mono truncate max-w-md">
                           Endpoint: {log.endpoint}
                         </div>
                       )}
@@ -212,7 +212,7 @@ export default function ServerTab({
                           Metadata
                         </button>
                       ) : (
-                        <span className="text-gray-300 text-[11px]">-</span>
+                        <span className="text-stone-300 text-[11px]">-</span>
                       )}
                     </td>
                   </tr>

@@ -129,10 +129,10 @@ export default function PriceAuditTab({
     <div className="space-y-4">
       {/* Ringkasan Ringkas Post-Audit */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-        <div className="bg-white rounded-xl border border-gray-200 p-3.5">
-          <span className="text-gray-500 font-medium">Total Log Audit Ditampilkan</span>
-          <p className="text-xl font-extrabold text-gray-900 mt-0.5">{logs.length}</p>
-          <span className="text-[11px] text-gray-500">
+        <div className="bg-white rounded-xl border border-stone-200 p-3.5">
+          <span className="text-stone-500 font-medium">Total Log Audit Ditampilkan</span>
+          <p className="text-xl font-extrabold text-stone-900 mt-0.5">{logs.length}</p>
+          <span className="text-[11px] text-stone-500">
             Perubahan harga langsung aktif oleh masing-masing role (tanpa antrean persetujuan)
           </span>
         </div>
@@ -191,7 +191,7 @@ export default function PriceAuditTab({
                 setBlockTarget(null);
                 setBlockReason("");
               }}
-              className="px-3 py-1.5 rounded-lg bg-white border border-gray-300 text-gray-700 font-semibold cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-white border border-stone-300 text-stone-700 font-semibold cursor-pointer"
             >
               Batal
             </button>
@@ -208,13 +208,13 @@ export default function PriceAuditTab({
       )}
 
       {/* Tabel Jejak Audit Harga Permanen (Append-Only) */}
-      <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-3">
+      <div className="bg-white rounded-xl border border-stone-200 p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-3">
           <div>
-            <h2 className="text-sm font-bold text-gray-900">
+            <h2 className="text-sm font-bold text-stone-900">
                Jejak Audit Harga Permanen &amp; Penindakan Manipulasi
             </h2>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-xs text-stone-500 mt-0.5">
               Setiap penjual &amp; pembeli bebas bernegosiasi langsung tanpa tengkulak. Kenaikan harga wajar saat demand tinggi &amp; supply sedikit (hingga +30%) diakomodasi otomatis. Penindakan blokir oleh Admin dibatasi dan tidak dapat dilakukan pada akun yang sedang bertransaksi/negosiasi aktif.
             </p>
           </div>
@@ -226,7 +226,7 @@ export default function PriceAuditTab({
                 setEntityFilter(e.target.value);
                 handleRefreshLogs(e.target.value, flaggedOnly, clearanceOnly, search);
               }}
-              className="border border-gray-300 rounded-lg px-2.5 py-1.5 bg-white outline-none focus:border-[#143628]"
+              className="border border-stone-300 rounded-lg px-2.5 py-1.5 bg-white outline-none focus:border-[#143628]"
             >
               <option value="ALL">Semua Entitas</option>
               <option value="PRODUCT_FARMER">Panen Petani</option>
@@ -268,7 +268,7 @@ export default function PriceAuditTab({
                 if (e.key === "Enter") handleRefreshLogs();
               }}
               placeholder="Cari produk/pelaku..."
-              className="border border-gray-300 rounded-lg px-2.5 py-1.5 outline-none focus:border-[#143628] w-40"
+              className="border border-stone-300 rounded-lg px-2.5 py-1.5 outline-none focus:border-[#143628] w-40"
             />
             <button
               type="button"
@@ -284,7 +284,7 @@ export default function PriceAuditTab({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-gray-200 text-gray-500 uppercase text-[10px]">
+              <tr className="border-b border-stone-200 text-stone-500 uppercase text-[10px]">
                 <th className="py-2 pr-3">Waktu</th>
                 <th className="py-2 px-3">Pelaku</th>
                 <th className="py-2 px-3">Komoditas / Menu</th>
@@ -295,10 +295,10 @@ export default function PriceAuditTab({
                 <th className="py-2 pl-3 text-right">Penindakan</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-stone-100">
               {logs.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-gray-400">
+                  <td colSpan={8} className="py-8 text-center text-stone-400">
                     Belum ada catatan jejak audit harga.
                   </td>
                 </tr>
@@ -306,11 +306,11 @@ export default function PriceAuditTab({
                 logs.map((log) => (
                   <tr
                     key={log.id}
-                    className={`hover:bg-gray-50/70 ${
+                    className={`hover:bg-stone-50/70 ${
                       log.actor.isBlocked ? "bg-rose-50/30" : ""
                     }`}
                   >
-                    <td className="py-2.5 pr-3 whitespace-nowrap text-gray-500">
+                    <td className="py-2.5 pr-3 whitespace-nowrap text-stone-500">
                       {new Date(log.createdAt).toLocaleString("id-ID", {
                         day: "2-digit",
                         month: "short",
@@ -319,7 +319,7 @@ export default function PriceAuditTab({
                       })}
                     </td>
                     <td className="py-2.5 px-3">
-                      <div className="font-semibold text-gray-900 flex items-center gap-1.5">
+                      <div className="font-semibold text-stone-900 flex items-center gap-1.5">
                         <span>{log.actor.name}</span>
                         {log.actor.isBlocked && (
                           <span className="px-1.5 py-0.2 rounded bg-rose-600 text-white text-[9px] font-bold">
@@ -327,13 +327,13 @@ export default function PriceAuditTab({
                           </span>
                         )}
                       </div>
-                      <div className="text-[10px] text-gray-500">
+                      <div className="text-[10px] text-stone-500">
                         @{log.actor.username} • {log.actorRole}
                       </div>
                     </td>
                     <td className="py-2.5 px-3">
-                      <div className="font-semibold text-gray-900">{log.entityName}</div>
-                      <span className="text-[10px] text-gray-500">
+                      <div className="font-semibold text-stone-900">{log.entityName}</div>
+                      <span className="text-[10px] text-stone-500">
                         {ENTITY_LABELS[log.entityType] || log.entityType}
                       </span>
                     </td>
@@ -344,14 +344,14 @@ export default function PriceAuditTab({
                             ? "bg-amber-100 text-amber-900"
                             : log.reviewStatus === "PENDING_REVIEW"
                             ? "bg-rose-100 text-rose-800"
-                            : "bg-slate-100 text-slate-700"
+                            : "bg-stone-100 text-stone-700"
                         }`}
                       >
                         {ACTION_LABELS[log.action] || log.action}
                       </span>
                     </td>
                     <td className="py-2.5 px-3 whitespace-nowrap">
-                      <div className="font-bold text-gray-900">
+                      <div className="font-bold text-stone-900">
                         {log.oldPrice !== null
                           ? `Rp ${log.oldPrice.toLocaleString("id-ID")} → `
                           : ""}
@@ -366,7 +366,7 @@ export default function PriceAuditTab({
                     <td className="py-2.5 px-3 whitespace-nowrap">
                       {log.benchmarkPrice !== null ? (
                         <div>
-                          <div className="text-gray-700">
+                          <div className="text-stone-700">
                             {log.benchmarkSource || "BPS"}: Rp{" "}
                             {log.benchmarkPrice.toLocaleString("id-ID")}
                           </div>
@@ -386,11 +386,11 @@ export default function PriceAuditTab({
                           )}
                         </div>
                       ) : (
-                        <span className="text-gray-400">—</span>
+                        <span className="text-stone-400">—</span>
                       )}
                     </td>
                     <td className="py-2.5 px-3 max-w-xs">
-                      <p className="text-gray-700 line-clamp-2">{log.reason || "—"}</p>
+                      <p className="text-stone-700 line-clamp-2">{log.reason || "—"}</p>
                       {log.proofUrl && (
                         <a
                           href={log.proofUrl}

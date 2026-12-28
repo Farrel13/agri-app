@@ -24,7 +24,7 @@ export default function OrdersTab({ orders }: OrdersTabProps) {
   });
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-5 space-y-4 shadow-2xs">
+    <div className="bg-white rounded-2xl border border-stone-200 p-4 sm:p-5 space-y-4 shadow-2xs">
       <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl px-3.5 py-2.5 text-xs text-emerald-950">
         <strong>Batasan Role Admin (Mode Read-Only):</strong> Tampilan ini bersifat pengawasan pasif.
         Admin tidak diperkenankan mengintervensi, membatalkan, memblokir akun, atau masuk ke ruang negosiasi
@@ -36,14 +36,14 @@ export default function OrdersTab({ orders }: OrdersTabProps) {
           placeholder="Cari no. pesanan, restoran, atau toko hub..."
           value={searchOrder}
           onChange={(e) => setSearchOrder(e.target.value)}
-          className="w-full sm:max-w-sm border border-gray-300 rounded-xl px-3.5 py-2 text-xs outline-none focus:border-[#143628]"
+          className="w-full sm:max-w-sm border border-stone-300 rounded-xl px-3.5 py-2 text-xs outline-none focus:border-[#143628]"
         />
 
         <select
           aria-label="Filter Status Transaksi"
           value={orderStatusFilter}
           onChange={(e) => setOrderStatusFilter(e.target.value)}
-          className="border border-gray-300 rounded-xl px-3 py-2 text-xs font-semibold text-gray-700 bg-white outline-none focus:border-[#143628] cursor-pointer"
+          className="border border-stone-300 rounded-xl px-3 py-2 text-xs font-semibold text-stone-700 bg-white outline-none focus:border-[#143628] cursor-pointer"
         >
           <option value="ALL">Semua Status ({orders.length})</option>
           <option value="MENUNGGU_PEMBAYARAN">Menunggu Pembayaran</option>
@@ -56,7 +56,7 @@ export default function OrdersTab({ orders }: OrdersTabProps) {
 
       <div className="scroll-fade-x cv-auto overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="text-gray-500 border-b border-gray-200 text-xs font-semibold">
+          <thead className="text-stone-500 border-b border-stone-200 text-xs font-semibold">
             <tr>
               <th className="p-3">No. Pesanan</th>
               <th className="p-3">Pembeli (Resto)</th>
@@ -66,10 +66,10 @@ export default function OrdersTab({ orders }: OrdersTabProps) {
               <th className="p-3 text-right">Nilai Transaksi</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-stone-100">
             {filteredOrders.length === 0 ? (
               <tr>
-                <td colSpan={6} className="p-8 text-center text-gray-400">
+                <td colSpan={6} className="p-8 text-center text-stone-400">
                   Tidak ada transaksi yang sesuai dengan pencarian atau filter.
                 </td>
               </tr>
@@ -77,11 +77,11 @@ export default function OrdersTab({ orders }: OrdersTabProps) {
               filteredOrders.map((ord) => {
                 const statusInfo = getOrderStatusInfo(ord.status);
                 return (
-                  <tr key={ord.id} className="hover:bg-gray-50 transition">
-                    <td className="p-3 font-mono font-semibold text-gray-900">#{ord.orderNumber}</td>
-                    <td className="p-3 font-medium text-gray-800">{ord.buyer.name}</td>
-                    <td className="p-3 font-medium text-gray-800">{ord.hub.name}</td>
-                    <td className="p-3 text-gray-500 font-mono">
+                  <tr key={ord.id} className="hover:bg-stone-50 transition">
+                    <td className="p-3 font-mono font-semibold text-stone-900">#{ord.orderNumber}</td>
+                    <td className="p-3 font-medium text-stone-800">{ord.buyer.name}</td>
+                    <td className="p-3 font-medium text-stone-800">{ord.hub.name}</td>
+                    <td className="p-3 text-stone-500 font-mono">
                       {ord.payment?.method || "-"} ({ord.payment?.status || "PENDING"})
                     </td>
                     <td className="p-3">
@@ -89,7 +89,7 @@ export default function OrdersTab({ orders }: OrdersTabProps) {
                         {statusInfo.label}
                       </span>
                     </td>
-                    <td className="p-3 text-right font-bold text-gray-900">
+                    <td className="p-3 text-right font-bold text-stone-900">
                       Rp {ord.finalAmount.toLocaleString("id-ID")}
                     </td>
                   </tr>

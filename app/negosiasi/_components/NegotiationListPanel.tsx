@@ -21,9 +21,9 @@ export default function NegotiationListPanel({
   onOpenCatalog,
 }: NegotiationListPanelProps) {
   return (
-    <div className="lg:col-span-4 bg-white rounded-2xl border border-gray-200 p-3 space-y-2 max-h-[680px] overflow-y-auto">
-      <div className="flex items-center justify-between px-1 pb-2 border-b border-gray-100">
-        <h2 className="text-xs font-bold text-gray-800 uppercase tracking-wide">
+    <div className="lg:col-span-4 bg-white rounded-2xl border border-stone-200 p-3 space-y-2 max-h-[680px] overflow-y-auto">
+      <div className="flex items-center justify-between px-1 pb-2 border-b border-stone-100">
+        <h2 className="text-xs font-bold text-stone-800 uppercase tracking-wide">
           Daftar Negosiasi Anda
         </h2>
         <button
@@ -37,7 +37,7 @@ export default function NegotiationListPanel({
 
       {negotiations.length === 0 ? (
         <div className="text-center py-10 px-4 space-y-2">
-          <p className="text-xs text-gray-500">Belum ada negosiasi berjalan.</p>
+          <p className="text-xs text-stone-500">Belum ada negosiasi berjalan.</p>
           <button
             type="button"
             onClick={onOpenCatalog}
@@ -60,12 +60,12 @@ export default function NegotiationListPanel({
               onClick={() => onSelect(neg.id)}
               className={`w-full text-left p-3 rounded-xl border transition cursor-pointer space-y-1.5 ${
                 isSelected
-                  ? "bg-lime-50/70 border-[#143628]"
-                  : "bg-white border-gray-200 hover:bg-gray-50"
+                  ? "bg-[#EBF1EC] border-[#143628]"
+                  : "bg-white border-stone-200 hover:bg-stone-50"
               }`}
             >
               <div className="flex items-start justify-between gap-2">
-                <p className="font-bold text-xs text-gray-900 truncate">
+                <p className="font-bold text-xs text-stone-900 truncate">
                   {neg.product.name}
                 </p>
                 <span
@@ -74,10 +74,10 @@ export default function NegotiationListPanel({
                   {badge.label}
                 </span>
               </div>
-              <div className="text-[11px] text-gray-600 flex items-center justify-between gap-2">
+              <div className="text-[11px] text-stone-600 flex items-center justify-between gap-2">
                 <span>
                   {isSeller ? "Pembeli" : "Penjual"}:{" "}
-                  <strong className="text-gray-800">{partner.name}</strong>
+                  <strong className="text-stone-800">{partner.name}</strong>
                 </span>
                 {neg.isDirectFarmer && (
                   <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
@@ -85,8 +85,8 @@ export default function NegotiationListPanel({
                   </span>
                 )}
               </div>
-              <div className="flex items-center justify-between text-[11px] pt-1 border-t border-gray-100">
-                <span className="text-gray-500">
+              <div className="flex items-center justify-between text-[11px] pt-1 border-t border-stone-100">
+                <span className="text-stone-500">
                   {neg.quantity} {neg.product.unit}
                 </span>
                 <span className="font-bold text-[#143628]">

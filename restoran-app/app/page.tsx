@@ -42,15 +42,15 @@ export default async function HomePage() {
 
   if (!targetProfile) {
     return (
-      <main className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white rounded-2xl border border-gray-200 p-8 text-center space-y-4 shadow-xs">
-          <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-lime-50 text-[#143628] border border-lime-200">
+      <main className="min-h-screen bg-[#F7F6F2] flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white rounded-2xl border border-stone-200 p-8 text-center space-y-4 shadow-xs">
+          <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-[#EBF1EC] text-[#143628] border border-[#C5D7CA]">
             RestoranApp
           </span>
-          <h1 className="text-xl font-extrabold text-gray-900">
+          <h1 className="text-xl font-extrabold text-stone-900">
             Belum Ada Akun Restoran Terdaftar
           </h1>
-          <p className="text-xs sm:text-sm text-gray-500 leading-relaxed">
+          <p className="text-xs sm:text-sm text-stone-500 leading-relaxed">
             Daftarkan akun restoran melalui AgriApp atau jalankan seeding database terlebih dahulu, lalu masuk sebagai pengelola restoran.
           </p>
           <Link

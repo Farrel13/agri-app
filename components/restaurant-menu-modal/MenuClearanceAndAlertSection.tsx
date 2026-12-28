@@ -47,7 +47,7 @@ export default function MenuClearanceAndAlertSection({
             />
             <div>
               <span className="block text-xs font-bold text-amber-900">
-                🏷️ Mode Diskon Tutup Restoran / Cuci Gudang (Anti Food Waste)
+                Mode Diskon Tutup Restoran / Cuci Gudang (Anti Food Waste)
               </span>
               <span className="block text-[11px] text-amber-800">
                 Jual porsi sisa menjelang tutup di harga hemat (boleh di bawah
@@ -77,7 +77,7 @@ export default function MenuClearanceAndAlertSection({
       {!isClearance && exceedsHppThreshold && (
         <div className="rounded-lg border border-amber-300 bg-amber-50/80 p-3 space-y-2 text-xs">
           <p className="font-bold text-amber-950">
-            ⚠️ Peringatan Harga Tidak Wajar: Margin Jual +{hppMarkupPct}%
+            Peringatan Harga Tidak Wajar: Margin Jual +{hppMarkupPct}%
             Melebihi Batas +{effectiveThresholdPct}% dari HPP Pokok
           </p>
           <p className="text-[11px] text-amber-900">
@@ -101,7 +101,7 @@ export default function MenuClearanceAndAlertSection({
               accept="image/jpeg,image/png,image/webp"
               onChange={onProofFileChange}
               disabled={proofUploading}
-              className="w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-amber-200/80 file:text-amber-950 cursor-pointer"
+              className="w-full text-[11px] text-stone-600 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:bg-amber-200/80 file:text-amber-950 cursor-pointer"
             />
             {proofUploading && (
               <span className="text-[10px] text-amber-800 mt-1 block">

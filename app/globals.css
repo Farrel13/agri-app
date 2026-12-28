@@ -1,15 +1,24 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-display), Georgia, serif;
+}
+
 :root {
   color-scheme: light;
   --background: #f7f6f2;
   --foreground: #1c1f1d;
+  --surface: #ffffff;
+  --surface-subtle: #f1efe9;
+  --border-subtle: #e5e2da;
   --brand-primary: #143628;
   --brand-primary-hover: #0e271d;
+  --brand-soft: #ebf1ec;
   --accent-ochre: #c68b2c;
-  --profit-text: #047857;
-  --profit-bg: #ecfdf5;
-  --profit-border: #a7f3d0;
+  --profit-text: #143628;
+  --profit-bg: #ebf1ec;
+  --profit-border: #c5d7ca;
   --loss-text: #be123c;
   --loss-bg: #fff1f2;
   --loss-border: #fda4af;

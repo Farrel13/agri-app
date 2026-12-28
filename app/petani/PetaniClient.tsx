@@ -109,25 +109,25 @@ export default function PetaniClient({
   return (
     <div className="p-4 max-w-7xl mx-auto space-y-6 font-sans">
       {/* Header & Navigasi Tab */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-gray-200 pb-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-[#E5E2DA] pb-4">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">
+          <h1 className="font-serif text-xl sm:text-2xl font-semibold text-stone-900 tracking-tight">
             Dashboard Penjualan & Keuangan Petani
           </h1>
-          <p className="text-gray-500 text-xs sm:text-sm mt-0.5">
+          <p className="text-stone-500 text-xs sm:text-sm mt-0.5">
             Kelola panen, pantau pesanan dari Toko Hub, dan periksa arus kas keuntungan bersih Anda.
           </p>
         </div>
 
         {/* Tab Toggle */}
-        <div className="flex bg-gray-100 p-1 rounded-lg border border-gray-200">
+        <div className="flex bg-[#F1EFE9] p-1 rounded-lg border border-[#E5E2DA]">
           <button
             type="button"
             onClick={() => setActiveTab("PANEN")}
             className={`px-3 py-1.5 text-xs font-medium rounded-md transition cursor-pointer ${
               activeTab === "PANEN"
                 ? "bg-white text-[#143628] font-bold shadow-xs"
-                : "text-gray-600 hover:text-gray-900"
+                : "text-stone-600 hover:text-stone-900"
             }`}
           >
             Koleksi Panen ({products.length})
@@ -138,7 +138,7 @@ export default function PetaniClient({
             className={`px-3 py-1.5 text-xs font-medium rounded-md transition cursor-pointer ${
               activeTab === "KEUANGAN"
                 ? "bg-white text-[#143628] font-bold shadow-xs"
-                : "text-gray-600 hover:text-gray-900"
+                : "text-stone-600 hover:text-stone-900"
             }`}
           >
             Laporan Keuangan

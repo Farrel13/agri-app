@@ -253,11 +253,11 @@ export const MENU_CATEGORY_LABELS: Record<string, string> = {
 };
 
 export const MENU_CATEGORY_BADGES: Record<string, string> = {
-  MAKANAN: "bg-emerald-50 text-[#143628] border-emerald-200",
+  MAKANAN: "bg-[#EBF1EC] text-[#143628] border-[#C5D7CA]",
   MINUMAN: "bg-sky-50 text-sky-900 border-sky-200",
   CAMILAN: "bg-amber-50 text-amber-900 border-amber-200",
   PAKET: "bg-teal-50 text-teal-900 border-teal-200",
-  LAINNYA: "bg-slate-100 text-slate-700 border-slate-200",
+  LAINNYA: "bg-stone-100 text-stone-700 border-stone-200",
 };
 
 export function formatRupiah(amount: number): string {

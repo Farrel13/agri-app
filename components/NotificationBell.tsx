@@ -94,13 +94,13 @@ export default function NotificationBell() {
         popoverTarget="notification-popover"
         onClick={fetchNotifs}
         aria-label="Notifikasi"
-        className="notif-trigger relative p-2 rounded-md text-gray-600 hover:text-[#143628] hover:bg-gray-100 transition cursor-pointer"
+        className="notif-trigger relative p-2 rounded-lg text-stone-600 hover:text-[#143628] hover:bg-[#F1EFE9] transition cursor-pointer"
       >
         <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
           <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zm0 16a2 2 0 01-2-2h4a2 2 0 01-2 2z" />
         </svg>
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 flex items-center justify-center min-w-4.5 h-4.5 px-1 text-[10px] font-bold text-white bg-rose-500 rounded-full">
+          <span className="absolute top-1 right-1 flex items-center justify-center min-w-4.5 h-4.5 px-1 text-[10px] font-bold text-white bg-rose-600 rounded-full">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
@@ -110,13 +110,13 @@ export default function NotificationBell() {
         id="notification-popover"
         popover="auto"
         ref={popoverRef}
-        className="w-80 sm:w-96 bg-white rounded-2xl border border-gray-200 shadow-xl overflow-hidden p-0"
+        className="w-80 sm:w-96 bg-white rounded-2xl border border-[#E5E2DA] shadow-xl overflow-hidden p-0"
       >
-        <div className="p-3.5 border-b border-gray-200 flex items-center justify-between">
+        <div className="p-3.5 border-b border-[#E5E2DA] flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-sm text-gray-900">Notifikasi</span>
+            <span className="font-semibold text-sm text-stone-900">Notifikasi</span>
             {unreadCount > 0 && (
-              <span className="text-xs bg-lime-100 text-[#143628] px-2 py-0.5 rounded-full font-bold">
+              <span className="text-xs bg-[#EBF1EC] text-[#143628] border border-[#C5D7CA] px-2 py-0.5 rounded-md font-semibold">
                 {unreadCount} Baru
               </span>
             )}
@@ -132,9 +132,9 @@ export default function NotificationBell() {
           )}
         </div>
 
-        <div className="max-h-80 overflow-y-auto divide-y divide-gray-100">
+        <div className="max-h-80 overflow-y-auto divide-y divide-[#E5E2DA]/60">
           {notifications.length === 0 ? (
-            <div className="p-6 text-center text-gray-400 text-xs">
+            <div className="p-6 text-center text-stone-400 text-xs">
               Belum ada notifikasi aktivitas.
             </div>
           ) : (
@@ -143,24 +143,24 @@ export default function NotificationBell() {
                 key={notif.id}
                 type="button"
                 onClick={() => handleItemClick(notif)}
-                className={`w-full text-left p-3.5 hover:bg-gray-50 transition cursor-pointer flex gap-3 ${
-                  !notif.isRead ? "bg-lime-50/40 font-medium" : "bg-white"
+                className={`w-full text-left p-3.5 hover:bg-[#F7F6F2] transition cursor-pointer flex gap-3 ${
+                  !notif.isRead ? "bg-[#EBF1EC]/50 font-medium" : "bg-white"
                 }`}
               >
                 <div className="pt-0.5">
-                  <span className="text-[11px] text-gray-600 bg-gray-100 px-2 py-0.5 rounded-md font-medium">
+                  <span className="text-[11px] text-stone-600 bg-[#F1EFE9] px-2 py-0.5 rounded-md font-medium">
                     {getTypeLabel(notif.type)}
                   </span>
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs font-semibold text-gray-900 truncate">{notif.title}</p>
+                    <p className="text-xs font-semibold text-stone-900 truncate">{notif.title}</p>
                     {!notif.isRead && (
-                      <span className="w-2 h-2 rounded-full bg-[#84cc16] shrink-0 ml-2" />
+                      <span className="w-2 h-2 rounded-full bg-[#C68B2C] shrink-0 ml-2" />
                     )}
                   </div>
-                  <p className="text-xs text-gray-500 line-clamp-2 mt-0.5">{notif.message}</p>
-                  <span className="text-[11px] text-gray-400 mt-1 block">
+                  <p className="text-xs text-stone-500 line-clamp-2 mt-0.5">{notif.message}</p>
+                  <span className="text-[11px] text-stone-400 mt-1 block">
                     {formatRelativeTime(notif.createdAt)}
                   </span>
                 </div>

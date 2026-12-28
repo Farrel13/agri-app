@@ -66,21 +66,21 @@ export default function UsersTab({
 
   return (
     <>
-      <div className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-5 space-y-4 shadow-2xs">
+      <div className="bg-white rounded-2xl border border-stone-200 p-4 sm:p-5 space-y-4 shadow-2xs">
         <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
           <input
             type="text"
             placeholder="Cari user (nama, username, email)..."
             value={searchUser}
             onChange={(e) => setSearchUser(e.target.value)}
-            className="w-full sm:max-w-sm border border-gray-300 rounded-xl px-3.5 py-2 text-xs outline-none focus:border-[#143628]"
+            className="w-full sm:max-w-sm border border-stone-300 rounded-xl px-3.5 py-2 text-xs outline-none focus:border-[#143628]"
           />
 
           <select
             aria-label="Filter Role Pengguna"
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
-            className="border border-gray-300 rounded-xl px-3 py-2 text-xs font-semibold text-gray-700 bg-white outline-none focus:border-[#143628] cursor-pointer"
+            className="border border-stone-300 rounded-xl px-3 py-2 text-xs font-semibold text-stone-700 bg-white outline-none focus:border-[#143628] cursor-pointer"
           >
             <option value="ALL">Semua Peran ({userList.length})</option>
             <option value="PETANI">Petani</option>
@@ -93,7 +93,7 @@ export default function UsersTab({
 
         <div className="scroll-fade-x cv-auto overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="text-gray-500 border-b border-gray-200 text-xs font-semibold">
+            <thead className="text-stone-500 border-b border-stone-200 text-xs font-semibold">
               <tr>
                 <th className="p-3">Nama Lengkap</th>
                 <th className="p-3">Username / Email</th>
@@ -102,20 +102,20 @@ export default function UsersTab({
                 <th className="p-3 text-right">Tindakan</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-stone-100">
               {filteredUsers.map((u) => (
-                <tr key={u.id} className="hover:bg-gray-50 transition">
-                  <td className="p-3 font-semibold text-gray-800">{u.name}</td>
-                  <td className="p-3 text-gray-500">
+                <tr key={u.id} className="hover:bg-stone-50 transition">
+                  <td className="p-3 font-semibold text-stone-800">{u.name}</td>
+                  <td className="p-3 text-stone-500">
                     <div>@{u.username}</div>
-                    <div className="text-xs text-gray-400">{u.email || "-"}</div>
+                    <div className="text-xs text-stone-400">{u.email || "-"}</div>
                   </td>
                   <td className="p-3">
                     <select
                       value={u.role}
                       disabled={loading}
                       onChange={(e) => handleRoleChange(u.id, e.target.value as Role)}
-                      className="text-xs font-semibold rounded-xl px-2.5 py-1.5 border border-gray-300 outline-none bg-white text-gray-700 focus:border-[#143628] cursor-pointer"
+                      className="text-xs font-semibold rounded-xl px-2.5 py-1.5 border border-stone-300 outline-none bg-white text-stone-700 focus:border-[#143628] cursor-pointer"
                     >
                       <option value="PETANI">{getRoleLabel("PETANI")}</option>
                       <option value="HUB">{getRoleLabel("HUB")}</option>
@@ -124,7 +124,7 @@ export default function UsersTab({
                       <option value="ADMIN">{getRoleLabel("ADMIN")}</option>
                     </select>
                   </td>
-                  <td className="p-3 text-center text-xs text-gray-500">
+                  <td className="p-3 text-center text-xs text-stone-500">
                     {u.role === "PETANI" && `${u._count.products} Panen`}
                     {u.role === "HUB" && `${u._count.ordersAsHub} Pesanan Masuk`}
                     {u.role === "RESTAURANT" && `${u._count.ordersAsBuyer} Pesanan Dibuat`}

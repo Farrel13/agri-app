@@ -71,7 +71,7 @@ function RecordSaleForm({
       <div>
         <label
           htmlFor={`${baseId}-sale-menu`}
-          className="block text-xs font-medium text-slate-700 mb-1"
+          className="block text-xs font-medium text-stone-700 mb-1"
         >
           Pilih Menu Restoran
         </label>
@@ -80,7 +80,7 @@ function RecordSaleForm({
           required
           value={saleMenuId}
           onChange={(e) => setSaleMenuId(e.target.value)}
-          className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+          className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
         >
           {menus.map((m) => (
             <option key={m.id} value={m.id}>
@@ -94,7 +94,7 @@ function RecordSaleForm({
         <div>
           <label
             htmlFor={`${baseId}-sale-portions`}
-            className="block text-xs font-medium text-slate-700 mb-1"
+            className="block text-xs font-medium text-stone-700 mb-1"
           >
             Jumlah Porsi Terjual
           </label>
@@ -106,14 +106,14 @@ function RecordSaleForm({
             max="100000"
             value={salePortions}
             onChange={(e) => setSalePortions(e.target.value)}
-            className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+            className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
           />
         </div>
 
         <div>
           <label
             htmlFor={`${baseId}-sale-date`}
-            className="block text-xs font-medium text-slate-700 mb-1"
+            className="block text-xs font-medium text-stone-700 mb-1"
           >
             Tanggal Penjualan
           </label>
@@ -123,14 +123,14 @@ function RecordSaleForm({
             required
             value={saleDate}
             onChange={(e) => setSaleDate(e.target.value)}
-            className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+            className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
           />
         </div>
       </div>
 
       {selectedSaleMenu && (
         <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-2.5 text-xs flex justify-between items-center">
-          <span className="text-slate-700">Total Pendapatan Masuk:</span>
+          <span className="text-stone-700">Total Pendapatan Masuk:</span>
           <span className="font-extrabold text-emerald-700 text-sm">
             + Rp{" "}
             {(
@@ -143,9 +143,9 @@ function RecordSaleForm({
       <div>
         <label
           htmlFor={`${baseId}-sale-notes`}
-          className="block text-xs font-medium text-slate-700 mb-1"
+          className="block text-xs font-medium text-stone-700 mb-1"
         >
-          Catatan <span className="text-slate-500 font-normal">(Opsional)</span>
+          Catatan <span className="text-stone-500 font-normal">(Opsional)</span>
         </label>
         <input
           id={`${baseId}-sale-notes`}
@@ -153,15 +153,15 @@ function RecordSaleForm({
           placeholder="cth: Penjualan makan siang / GoFood / makan di tempat"
           value={saleNotes}
           onChange={(e) => setSaleNotes(e.target.value)}
-          className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+          className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
         />
       </div>
 
-      <div className="flex gap-2 pt-2 border-t border-slate-200">
+      <div className="flex gap-2 pt-2 border-t border-stone-200">
         <button
           type="button"
           onClick={onClose}
-          className="flex-1 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+          className="flex-1 py-2 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg cursor-pointer"
         >
           Batal
         </button>
@@ -196,14 +196,14 @@ export default function RecordSaleModal({
       maxWidthClass="max-w-md"
     >
       <div className="space-y-4">
-        <div className="flex justify-between items-center border-b border-slate-200 pb-3">
-          <h2 id={titleId} className="font-bold text-slate-900 text-sm">
+        <div className="flex justify-between items-center border-b border-stone-200 pb-3">
+          <h2 id={titleId} className="font-bold text-stone-900 text-sm">
             Catat Penjualan Menu (Pemasukan)
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-500 hover:text-slate-700 text-sm p-1 cursor-pointer"
+            className="text-stone-500 hover:text-stone-700 text-sm p-1 cursor-pointer"
             aria-label="Tutup dialog"
           >
             ✕

@@ -331,16 +331,16 @@ export default function PublicMenuClient({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
+    <div className="min-h-screen bg-[#F7F6F2] flex flex-col">
       {/* Header Publik (tampil jika belum login; jika sudah login pakai Navbar utama) */}
       {!isLoggedIn && (
-        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xs border-b border-gray-200">
+        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xs border-b border-stone-200">
           <div className="max-w-7xl mx-auto px-4 h-15 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="text-lg font-extrabold text-[#143628] tracking-tight truncate">
                 {restaurant.name}
               </span>
-              <span className="hidden sm:inline-block text-[11px] bg-lime-50 text-[#143628] font-semibold px-2.5 py-0.5 rounded-full border border-lime-200 shrink-0">
+              <span className="hidden sm:inline-block text-[11px] bg-[#EBF1EC] text-[#143628] font-semibold px-2.5 py-0.5 rounded-full border border-[#C5D7CA] shrink-0">
                 Menu Resmi Restoran
               </span>
             </div>
@@ -357,7 +357,7 @@ export default function PublicMenuClient({
                     onChange={(e) =>
                       router.push(`/menu/${encodeURIComponent(e.target.value)}`)
                     }
-                    className="border border-gray-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-gray-700 bg-white focus:outline-none focus:border-[#143628]"
+                    className="border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-stone-700 bg-white focus:outline-none focus:border-[#143628]"
                   >
                     {allRestaurants.map((r) => (
                       <option key={r.id} value={r.username}>
@@ -403,15 +403,15 @@ export default function PublicMenuClient({
         {/* Banner Identitas Restoran */}
         <section className="bg-linear-to-r from-[#143628] to-[#0e271d] text-white rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div className="space-y-1.5">
-            <span className="inline-block text-[11px] font-bold uppercase tracking-wider bg-[#84cc16]/20 text-[#84cc16] border border-[#84cc16]/30 px-2.5 py-0.5 rounded-full">
-              Etalase Menu • @{restaurant.username}
+            <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#E2B563]">
+              Etalase Menu · @{restaurant.username}
             </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            <h1 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight">
               {restaurant.name}
             </h1>
-            <p className="text-xs sm:text-sm text-stone-200/85 max-w-xl">
+            <p className="text-xs sm:text-sm text-white/80 max-w-xl">
               Menampilkan semua hidangan dan minuman yang tersedia khusus di{" "}
-              <strong>{restaurant.name}</strong>. Pilih menu favorit Anda untuk menyiapkan ringkasan pesanan.
+              <strong className="text-white">{restaurant.name}</strong>. Pilih menu favorit Anda untuk menyiapkan ringkasan pesanan.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -429,7 +429,7 @@ export default function PublicMenuClient({
                   className="border border-white/25 rounded-xl px-3 py-2.5 text-xs font-semibold text-white bg-white/10 focus:outline-none focus:bg-[#143628]"
                 >
                   {allRestaurants.map((r) => (
-                    <option key={r.id} value={r.username} className="text-gray-900 bg-white">
+                    <option key={r.id} value={r.username} className="text-stone-900 bg-white">
                       {r.name} ({r.menuCount} menu)
                     </option>
                   ))}
@@ -437,7 +437,7 @@ export default function PublicMenuClient({
               </div>
             )}
             <div className="bg-white/10 backdrop-blur-xs border border-white/15 rounded-xl px-4 py-3 text-left sm:text-right shrink-0">
-              <span className="text-[11px] text-lime-200 font-semibold block">
+              <span className="text-[11px] text-[#E2B563] font-semibold block">
                 Menu Tersedia
               </span>
               <span className="text-2xl font-black text-white">
@@ -504,7 +504,7 @@ export default function PublicMenuClient({
                     Cari menu di restoran ini
                   </label>
                   <svg
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400 pointer-events-none"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -527,14 +527,14 @@ export default function PublicMenuClient({
                     autoCapitalize="none"
                     spellCheck={false}
                     enterKeyHint="search"
-                    className="pl-10 pr-8 py-2.5 rounded-xl border border-gray-200 bg-white text-sm w-full focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs"
+                    className="pl-10 pr-8 py-2.5 rounded-xl border border-stone-200 bg-white text-sm w-full focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery("")}
                       aria-label="Hapus pencarian"
-                      className="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-gray-600 text-sm cursor-pointer"
+                      className="absolute inset-y-0 right-3 flex items-center text-stone-400 hover:text-stone-600 text-sm cursor-pointer"
                     >
                       ✕
                     </button>
@@ -553,7 +553,7 @@ export default function PublicMenuClient({
                         e.target.value as "POPULAR" | "PRICE_ASC" | "PRICE_DESC" | "NAME_ASC"
                       )
                     }
-                    className="w-full sm:w-auto px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs cursor-pointer"
+                    className="w-full sm:w-auto px-3 py-2.5 rounded-xl border border-stone-200 bg-white text-xs font-semibold text-stone-700 focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs cursor-pointer"
                   >
                     <option value="POPULAR">Urutkan: Paling Laris</option>
                     <option value="PRICE_ASC">Harga Terendah</option>
@@ -572,7 +572,7 @@ export default function PublicMenuClient({
                     className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
                       selectedCategory === cat
                         ? "bg-[#143628] text-white border-[#143628] shadow-2xs"
-                        : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"
+                        : "bg-white text-stone-600 border-stone-200 hover:bg-stone-50"
                     }`}
                   >
                     {cat === "ALL" ? "Semua Menu" : MENU_CATEGORY_LABELS[cat] || cat}
@@ -582,13 +582,13 @@ export default function PublicMenuClient({
             </search>
 
             {filteredMenus.length === 0 ? (
-              <div className="py-16 text-center bg-white rounded-2xl border border-gray-200 p-8 space-y-3">
-                <p className="font-bold text-gray-800 text-sm">
+              <div className="py-16 text-center bg-white rounded-2xl border border-stone-200 p-8 space-y-3">
+                <p className="font-bold text-stone-800 text-sm">
                   {menus.length === 0
                     ? "Belum ada menu yang dipublikasikan oleh restoran ini"
                     : "Menu tidak ditemukan"}
                 </p>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-stone-500">
                   {menus.length === 0
                     ? isOwner
                       ? "Tambahkan menu pertama Anda untuk mulai dijual kepada pembeli di etalase publik."
@@ -623,7 +623,7 @@ export default function PublicMenuClient({
                   return (
                     <article
                       key={menu.id}
-                      className="bg-white rounded-2xl border border-gray-200 shadow-xs hover:shadow-md transition-shadow p-4 flex flex-col justify-between gap-3"
+                      className="bg-white rounded-2xl border border-stone-200 shadow-xs hover:shadow-md transition-shadow p-4 flex flex-col justify-between gap-3"
                     >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-1.5 flex-wrap">
@@ -654,16 +654,16 @@ export default function PublicMenuClient({
                           </div>
                         </div>
 
-                        <h2 className="font-bold text-gray-900 text-base leading-snug">
+                        <h2 className="font-bold text-stone-900 text-base leading-snug">
                           {menu.name}
                         </h2>
 
                         {menu.notes ? (
-                          <p className="text-xs text-gray-500 line-clamp-2 leading-relaxed">
+                          <p className="text-xs text-stone-500 line-clamp-2 leading-relaxed">
                             {menu.notes}
                           </p>
                         ) : (
-                          <p className="text-xs text-gray-400">
+                          <p className="text-xs text-stone-400">
                             Sajian segar dari dapur {restaurant.name}.
                           </p>
                         )}
@@ -673,13 +673,13 @@ export default function PublicMenuClient({
                             {usedForMenu.slice(0, 3).map((u) => (
                               <span
                                 key={u.id}
-                                className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200"
+                                className="text-[10px] px-1.5 py-0.5 rounded bg-stone-100 text-stone-700 border border-stone-200"
                               >
                                 {u.ingredientName} ({u.quantityUsed} {u.unit})
                               </span>
                             ))}
                             {usedForMenu.length > 3 && (
-                              <span className="text-[10px] text-slate-500">
+                              <span className="text-[10px] text-stone-500">
                                 +{usedForMenu.length - 3} bahan
                               </span>
                             )}
@@ -690,7 +690,7 @@ export default function PublicMenuClient({
                           <span className="text-lg font-extrabold text-[#143628]">
                             Rp {menu.sellingPrice.toLocaleString("id-ID")}
                           </span>
-                          <span className="text-xs font-medium text-gray-500">
+                          <span className="text-xs font-medium text-stone-500">
                             / {unitLabel}
                           </span>
                         </div>
@@ -701,7 +701,7 @@ export default function PublicMenuClient({
                           <button
                             type="button"
                             disabled
-                            className="w-full py-2.5 px-3 rounded-xl text-xs font-bold bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
+                            className="w-full py-2.5 px-3 rounded-xl text-xs font-bold bg-stone-100 text-stone-400 border border-stone-200 cursor-not-allowed"
                           >
                             Stok Menu Habis
                           </button>
@@ -720,7 +720,7 @@ export default function PublicMenuClient({
                                     [menu.id]: e.target.value,
                                   }))
                                 }
-                                className="w-16 border border-gray-300 rounded-xl px-2 py-2 text-xs text-center font-bold text-gray-900 outline-none focus:border-[#143628]"
+                                className="w-16 border border-stone-300 rounded-xl px-2 py-2 text-xs text-center font-bold text-stone-900 outline-none focus:border-[#143628]"
                               />
                               <button
                                 type="button"
@@ -728,7 +728,7 @@ export default function PublicMenuClient({
                                 onClick={() => addToCart(menu, parsedCustomQty)}
                                 className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition shadow-xs ${
                                   inCartQty >= menu.stock
-                                    ? "bg-gray-100 text-gray-500 border border-gray-200 cursor-not-allowed"
+                                    ? "bg-stone-100 text-stone-500 border border-stone-200 cursor-not-allowed"
                                     : "bg-[#143628] hover:bg-[#0e271d] text-white cursor-pointer active:scale-[0.99]"
                                 }`}
                               >
@@ -753,11 +753,11 @@ export default function PublicMenuClient({
                         )}
 
                         {isOwner && (
-                          <div className="flex gap-1.5 pt-1 border-t border-gray-100">
+                          <div className="flex gap-1.5 pt-1 border-t border-stone-100">
                             <button
                               type="button"
                               onClick={() => openEditMenuModal(menu)}
-                              className="flex-1 py-1.5 px-2.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-[11px] font-semibold transition cursor-pointer"
+                              className="flex-1 py-1.5 px-2.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] font-semibold transition cursor-pointer"
                             >
                               Edit Menu
                             </button>
@@ -783,20 +783,20 @@ export default function PublicMenuClient({
             id="ringkasan-pesanan"
             className="w-full lg:w-[30%] shrink-0 lg:sticky lg:top-20 scroll-mt-20"
           >
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4">
-              <div className="flex justify-between items-center border-b border-gray-100 pb-3">
-                <span className="font-bold text-gray-900 text-sm">Pesanan Anda</span>
-                <span className="bg-lime-100 text-[#143628] text-xs font-bold px-2.5 py-0.5 rounded-full">
+            <div className="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 space-y-4">
+              <div className="flex justify-between items-center border-b border-stone-100 pb-3">
+                <span className="font-bold text-stone-900 text-sm">Pesanan Anda</span>
+                <span className="bg-[#EBF1EC] text-[#143628] text-xs font-bold px-2.5 py-0.5 rounded-full">
                   {totalPortions} porsi
                 </span>
               </div>
 
               {cart.length === 0 ? (
                 <div className="py-10 text-center space-y-2">
-                  <p className="text-xs font-semibold text-gray-700">
+                  <p className="text-xs font-semibold text-stone-700">
                     Daftar pesanan masih kosong
                   </p>
-                  <p className="text-[11px] text-gray-400 max-w-52 mx-auto">
+                  <p className="text-[11px] text-stone-400 max-w-52 mx-auto">
                     Pilih menu di sebelah kiri untuk membuat daftar pesanan yang siap ditunjukkan ke kasir.
                   </p>
                 </div>
@@ -806,16 +806,16 @@ export default function PublicMenuClient({
                     {cart.map((item) => (
                       <div
                         key={item.menu.id}
-                        className="flex justify-between items-center py-2 border-b border-gray-100 last:border-0 gap-2"
+                        className="flex justify-between items-center py-2 border-b border-stone-100 last:border-0 gap-2"
                       >
                         <div className="flex-1 min-w-0">
-                          <p className="text-xs font-semibold text-gray-800 truncate">
+                          <p className="text-xs font-semibold text-stone-800 truncate">
                             {item.menu.name}
                           </p>
                           <p className="text-[11px] text-[#143628] font-bold">
                             Rp {(item.menu.sellingPrice * item.quantity).toLocaleString("id-ID")}
                           </p>
-                          <p className="text-[10px] text-gray-500">
+                          <p className="text-[10px] text-stone-500">
                             Stok: {item.menu.stock} {item.menu.yieldUnit || "porsi"}
                           </p>
                         </div>
@@ -823,7 +823,7 @@ export default function PublicMenuClient({
                           <button
                             type="button"
                             onClick={() => updateQuantity(item.menu.id, item.quantity - 1)}
-                            className="w-6 h-7 flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700 cursor-pointer"
+                            className="w-6 h-7 flex items-center justify-center rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-bold text-stone-700 cursor-pointer"
                             aria-label={`Kurangi ${item.menu.name}`}
                           >
                             -
@@ -840,13 +840,13 @@ export default function PublicMenuClient({
                                 updateQuantity(item.menu.id, val);
                               }
                             }}
-                            className="w-12 text-center text-xs font-bold text-gray-800 border border-gray-300 rounded-lg py-1 outline-none focus:border-[#143628]"
+                            className="w-12 text-center text-xs font-bold text-stone-800 border border-stone-300 rounded-lg py-1 outline-none focus:border-[#143628]"
                           />
                           <button
                             type="button"
                             disabled={item.quantity >= item.menu.stock}
                             onClick={() => updateQuantity(item.menu.id, item.quantity + 1)}
-                            className="w-6 h-7 flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-gray-700 cursor-pointer"
+                            className="w-6 h-7 flex items-center justify-center rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-stone-700 cursor-pointer"
                             aria-label={`Tambah ${item.menu.name}`}
                           >
                             +
@@ -878,7 +878,7 @@ export default function PublicMenuClient({
                     <div>
                       <label
                         htmlFor={`${baseId}-cust-name`}
-                        className="block text-xs font-semibold text-gray-700 mb-1"
+                        className="block text-xs font-semibold text-stone-700 mb-1"
                       >
                         Nama Pemesan
                       </label>
@@ -889,13 +889,13 @@ export default function PublicMenuClient({
                         placeholder="cth: Andi"
                         value={customerName}
                         onChange={(e) => setCustomerName(e.target.value)}
-                        className="w-full border border-gray-200 rounded-xl p-2 text-xs outline-none focus:border-[#143628]"
+                        className="w-full border border-stone-200 rounded-xl p-2 text-xs outline-none focus:border-[#143628]"
                       />
                     </div>
                     <div>
                       <label
                         htmlFor={`${baseId}-cust-note`}
-                        className="block text-xs font-semibold text-gray-700 mb-1"
+                        className="block text-xs font-semibold text-stone-700 mb-1"
                       >
                         Nomor Meja / Catatan
                       </label>
@@ -906,13 +906,13 @@ export default function PublicMenuClient({
                         placeholder="cth: Meja 5, tidak pedas"
                         value={tableOrNote}
                         onChange={(e) => setTableOrNote(e.target.value)}
-                        className="w-full border border-gray-200 rounded-xl p-2 text-xs outline-none focus:border-[#143628]"
+                        className="w-full border border-stone-200 rounded-xl p-2 text-xs outline-none focus:border-[#143628]"
                       />
                     </div>
                   </div>
 
-                  <div className="flex justify-between items-center font-bold text-base border-t border-gray-100 pt-3">
-                    <span className="text-gray-900">Estimasi Total</span>
+                  <div className="flex justify-between items-center font-bold text-base border-t border-stone-100 pt-3">
+                    <span className="text-stone-900">Estimasi Total</span>
                     <span className="text-[#143628]">
                       Rp {totalAmount.toLocaleString("id-ID")}
                     </span>
@@ -955,7 +955,7 @@ export default function PublicMenuClient({
                         <button
                           type="button"
                           onClick={() => updateCartAndPersist([])}
-                          className="px-3 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold transition cursor-pointer"
+                          className="px-3 py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl text-xs font-semibold transition cursor-pointer"
                         >
                           Reset
                         </button>
@@ -977,7 +977,7 @@ export default function PublicMenuClient({
                         <button
                           type="button"
                           onClick={() => updateCartAndPersist([])}
-                          className="px-3 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold transition cursor-pointer"
+                          className="px-3 py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl text-xs font-semibold transition cursor-pointer"
                         >
                           Reset
                         </button>
@@ -1006,7 +1006,7 @@ export default function PublicMenuClient({
             className="flex items-center justify-between gap-3 bg-[#143628] hover:bg-[#0e271d] text-white px-4 py-3 rounded-2xl shadow-lg border border-[#143628]"
           >
             <div>
-              <span className="text-[11px] text-lime-200 font-medium block">
+              <span className="text-[11px] text-[#E2B563] font-medium block">
                 {cart.length} menu ({totalPortions} porsi)
               </span>
               <span className="text-sm font-bold">
@@ -1028,25 +1028,25 @@ export default function PublicMenuClient({
         maxWidthClass="max-w-md"
       >
         <div className="space-y-4">
-          <div className="flex justify-between items-center border-b border-gray-200 pb-3">
-            <h1 id={`${baseId}-slip-title`} className="font-bold text-gray-900 text-base">
+          <div className="flex justify-between items-center border-b border-stone-200 pb-3">
+            <h1 id={`${baseId}-slip-title`} className="font-bold text-stone-900 text-base">
               Ringkasan Pesanan — {restaurant.name}
             </h1>
             <button
               type="button"
               onClick={() => setIsSlipOpen(false)}
-              className="text-gray-400 hover:text-gray-600 text-sm p-1 cursor-pointer"
+              className="text-stone-400 hover:text-stone-600 text-sm p-1 cursor-pointer"
               aria-label="Tutup dialog"
             >
               ✕
             </button>
           </div>
 
-          <pre className="bg-gray-50 border border-gray-200 rounded-xl p-3.5 text-xs text-gray-800 whitespace-pre-wrap font-sans leading-relaxed">
+          <pre className="bg-stone-50 border border-stone-200 rounded-xl p-3.5 text-xs text-stone-800 whitespace-pre-wrap font-sans leading-relaxed">
             {formattedOrderText}
           </pre>
 
-          <p className="text-[11px] text-gray-500">
+          <p className="text-[11px] text-stone-500">
             Tunjukkan ringkasan ini ke kasir {restaurant.name} atau salin teks pesanan untuk dikirim via WhatsApp.
           </p>
 
@@ -1054,7 +1054,7 @@ export default function PublicMenuClient({
             <button
               type="button"
               onClick={() => setIsSlipOpen(false)}
-              className="flex-1 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold cursor-pointer"
+              className="flex-1 py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl text-xs font-semibold cursor-pointer"
             >
               Tutup
             </button>

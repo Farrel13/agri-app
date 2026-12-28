@@ -51,7 +51,7 @@ export default function ProfitGuardAlert({
           <p className="text-sm font-extrabold text-rose-700">
             Rp {evaluation.sellingPrice.toLocaleString("id-ID")} / {evaluation.unitLabel}
           </p>
-          <p className="text-[11px] text-slate-600">
+          <p className="text-[11px] text-stone-600">
             Laba Kotor:{" "}
             <strong>
               {evaluation.grossProfitPerUnit >= 0 ? "+" : ""}Rp{" "}
@@ -72,7 +72,7 @@ export default function ProfitGuardAlert({
           <p className="text-sm font-extrabold text-[#143628]">
             Rp {evaluation.recommendedPrice.toLocaleString("id-ID")} / {evaluation.unitLabel}
           </p>
-          <p className="text-[11px] text-slate-700">
+          <p className="text-[11px] text-stone-700">
             Laba Kotor:{" "}
             <strong className="text-emerald-800">
               +Rp {evaluation.recommendedGrossProfit.toLocaleString("id-ID")}

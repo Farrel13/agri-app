@@ -44,7 +44,7 @@ export function getOrderStatusInfo(status: string): {
     case "DIKIRIM":
       return {
         label: "Dalam Pengiriman",
-        badgeClass: "bg-lime-100 text-[#143628] border border-lime-300",
+        badgeClass: "bg-[#EBF1EC] text-[#143628] border border-[#C5D7CA]",
       };
     case "SELESAI":
       return {
@@ -59,7 +59,7 @@ export function getOrderStatusInfo(status: string): {
     default:
       return {
         label: status,
-        badgeClass: "bg-gray-100 text-gray-700 border border-gray-200",
+        badgeClass: "bg-stone-100 text-stone-700 border border-stone-200",
       };
   }
 }

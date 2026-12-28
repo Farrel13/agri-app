@@ -75,13 +75,13 @@ export default function LogPayloadDialog({
           onClose();
         }
       }}
-      className="m-auto bg-white rounded-lg border border-gray-200 max-w-xl w-[calc(100%-2rem)] p-0 shadow-xl backdrop:bg-black/50 backdrop:backdrop-blur-[1px] fixed inset-0"
+      className="m-auto bg-white rounded-lg border border-stone-200 max-w-xl w-[calc(100%-2rem)] p-0 shadow-xl backdrop:bg-black/50 backdrop:backdrop-blur-[1px] fixed inset-0"
     >
       {log && (
         <div className="p-4 space-y-3">
           <div className="flex justify-between items-center border-b pb-2">
             <div>
-              <h1 id={titleId} className="text-sm font-bold text-gray-900 flex items-center gap-2">
+              <h1 id={titleId} className="text-sm font-bold text-stone-900 flex items-center gap-2">
                 <span>Inspeksi Rincian Payload Log</span>
                 <span
                   className={`px-1.5 py-0.2 rounded text-[10px] border ${getSeverityBadge(
@@ -91,7 +91,7 @@ export default function LogPayloadDialog({
                   {log.severity}
                 </span>
               </h1>
-              <p className="text-[11px] text-gray-500 font-mono mt-0.5">
+              <p className="text-[11px] text-stone-500 font-mono mt-0.5">
                 ID: {log.id} | Aksi: {log.action}
               </p>
             </div>
@@ -99,7 +99,7 @@ export default function LogPayloadDialog({
               type="button"
               aria-label="Tutup Inspeksi Payload"
               onClick={onClose}
-              className="text-gray-400 hover:text-gray-600 p-1 cursor-pointer"
+              className="text-stone-400 hover:text-stone-600 p-1 cursor-pointer"
             >
               ✕
             </button>
@@ -107,14 +107,14 @@ export default function LogPayloadDialog({
 
           <div className="space-y-2 text-xs">
             <div>
-              <span className="font-semibold text-gray-700">Pesan:</span>
-              <p className="text-gray-900 mt-0.5">{log.message}</p>
+              <span className="font-semibold text-stone-700">Pesan:</span>
+              <p className="text-stone-900 mt-0.5">{log.message}</p>
             </div>
 
             {log.endpoint && (
               <div>
-                <span className="font-semibold text-gray-700">Target Endpoint / Path:</span>
-                <p className="text-gray-800 font-mono text-[11px] bg-gray-50 p-1.5 rounded mt-0.5">
+                <span className="font-semibold text-stone-700">Target Endpoint / Path:</span>
+                <p className="text-stone-800 font-mono text-[11px] bg-stone-50 p-1.5 rounded mt-0.5">
                   {log.method || "HTTP"} {log.endpoint}
                 </p>
               </div>
@@ -122,9 +122,9 @@ export default function LogPayloadDialog({
 
             {log.ipAddress && (
               <div>
-                <span className="font-semibold text-gray-700">Alamat IP Client:</span>
+                <span className="font-semibold text-stone-700">Alamat IP Client:</span>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <p className="text-gray-800 font-mono text-[11px]">{log.ipAddress}</p>
+                  <p className="text-stone-800 font-mono text-[11px]">{log.ipAddress}</p>
                   {isModalIpBlocked && (
                     <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-300 text-[10px] font-bold">
                       SUDAH DIBLOKIR WAF
@@ -136,16 +136,16 @@ export default function LogPayloadDialog({
 
             {log.userAgent && (
               <div>
-                <span className="font-semibold text-gray-700">User Agent:</span>
-                <p className="text-gray-600 font-mono text-[10px] bg-gray-50 p-1.5 rounded mt-0.5 break-all">
+                <span className="font-semibold text-stone-700">User Agent:</span>
+                <p className="text-stone-600 font-mono text-[10px] bg-stone-50 p-1.5 rounded mt-0.5 break-all">
                   {log.userAgent}
                 </p>
               </div>
             )}
 
             <div>
-              <span className="font-semibold text-gray-700">Raw Metadata / Sanitized Payload:</span>
-              <pre className="bg-slate-900 text-lime-400 p-3 rounded text-[11px] font-mono overflow-x-auto max-h-56 mt-1">
+              <span className="font-semibold text-stone-700">Raw Metadata / Sanitized Payload:</span>
+              <pre className="bg-stone-900 text-emerald-300 p-3 rounded text-[11px] font-mono overflow-x-auto max-h-56 mt-1">
                 {JSON.stringify(log.metadata ?? {}, null, 2)}
               </pre>
             </div>
@@ -183,7 +183,7 @@ export default function LogPayloadDialog({
               type="button"
               autoFocus
               onClick={onClose}
-              className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium text-xs rounded-md transition cursor-pointer"
+              className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium text-xs rounded-md transition cursor-pointer"
             >
               Tutup
             </button>

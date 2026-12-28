@@ -116,10 +116,10 @@ function VerifyProductForm({
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center border-b border-gray-200 pb-3">
+      <div className="flex justify-between items-center border-b border-stone-200 pb-3">
         <div>
-          <h1 className="font-bold text-gray-900 text-base">Verifikasi &amp; Beli Panen</h1>
-          <p className="text-xs text-gray-500">
+          <h1 className="font-bold text-stone-900 text-base">Verifikasi &amp; Beli Panen</h1>
+          <p className="text-xs text-stone-500">
             Petani: {product.user?.name || "Mitra Tani"}
           </p>
         </div>
@@ -127,38 +127,38 @@ function VerifyProductForm({
           type="button"
           aria-label="Tutup modal verifikasi panen"
           onClick={onClose}
-          className="text-gray-400 hover:text-gray-600 text-sm p-1 cursor-pointer"
+          className="text-stone-400 hover:text-stone-600 text-sm p-1 cursor-pointer"
         >
           ✕
         </button>
       </div>
 
-      <div className="flex items-center gap-3.5 bg-slate-50 border border-gray-200 rounded-xl p-3">
+      <div className="flex items-center gap-3.5 bg-stone-50 border border-stone-200 rounded-xl p-3">
         {Boolean(product.imageUrl) ? (
           <Image
             src={product.imageUrl!}
             alt={product.name}
             width={64}
             height={64}
-            className="w-16 h-16 rounded-xl object-cover border border-gray-200 shrink-0"
+            className="w-16 h-16 rounded-xl object-cover border border-stone-200 shrink-0"
             unoptimized
           />
         ) : (
-          <div className="w-16 h-16 rounded-xl bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-400 text-[11px] shrink-0">
+          <div className="w-16 h-16 rounded-xl bg-stone-100 border border-stone-200 flex items-center justify-center text-stone-400 text-[11px] shrink-0">
             Tanpa Foto
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <p className="font-bold text-gray-900 text-sm truncate">{product.name}</p>
-          <p className="text-xs text-gray-600 mt-0.5">
+          <p className="font-bold text-stone-900 text-sm truncate">{product.name}</p>
+          <p className="text-xs text-stone-600 mt-0.5">
             Stok tersedia:{" "}
             <strong className="text-[#143628]">
               {product.stock} {product.unit}
             </strong>
           </p>
-          <p className="text-xs text-gray-600">
+          <p className="text-xs text-stone-600">
             Harga petani:{" "}
-            <strong className="text-gray-900">
+            <strong className="text-stone-900">
               Rp {product.priceFarmer.toLocaleString("id-ID")} / {product.unit}
             </strong>
           </p>
@@ -177,7 +177,7 @@ function VerifyProductForm({
       <form onSubmit={handleVerify} className="space-y-3.5 text-xs">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block font-semibold text-gray-700 mb-1">
+            <label className="block font-semibold text-stone-700 mb-1">
               Jumlah Beli ({product.unit})
             </label>
             <input
@@ -187,12 +187,12 @@ function VerifyProductForm({
               max={product.stock}
               value={verifyQty}
               onChange={(e) => setVerifyQty(e.target.value)}
-              className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm font-semibold text-gray-900 outline-none focus:border-[#143628]"
+              className="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm font-semibold text-stone-900 outline-none focus:border-[#143628]"
             />
           </div>
 
           <div>
-            <label className="block font-semibold text-gray-700 mb-1">
+            <label className="block font-semibold text-stone-700 mb-1">
               Harga Jual Toko (Rp / {product.unit})
             </label>
             <input
@@ -201,36 +201,36 @@ function VerifyProductForm({
               min={product.priceFarmer}
               value={verifyPriceHub}
               onChange={(e) => setVerifyPriceHub(e.target.value)}
-              className="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm font-semibold text-gray-900 outline-none focus:border-[#143628]"
+              className="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm font-semibold text-stone-900 outline-none focus:border-[#143628]"
             />
           </div>
         </div>
 
         <div>
-          <label className="block font-semibold text-gray-700 mb-1">
-            Deskripsi Mutu Toko <span className="text-gray-400 font-normal">(Opsional)</span>
+          <label className="block font-semibold text-stone-700 mb-1">
+            Deskripsi Mutu Toko <span className="text-stone-400 font-normal">(Opsional)</span>
           </label>
           <input
             type="text"
             placeholder="cth: Kualitas Super, sudah disortir dan dikemas bersih"
             value={verifyDesc}
             onChange={(e) => setVerifyDesc(e.target.value)}
-            className="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs text-gray-900 outline-none focus:border-[#143628]"
+            className="w-full border border-stone-300 rounded-xl px-3 py-2 text-xs text-stone-900 outline-none focus:border-[#143628]"
           />
         </div>
 
         {/* Simulasi Margin & Status Toleransi */}
         {Number(verifyQty) > 0 && Number(verifyPriceHub) >= product.priceFarmer && (
-          <div className="bg-lime-50/70 border border-lime-200 rounded-xl p-3 space-y-1">
-            <div className="flex justify-between text-gray-600">
+          <div className="bg-[#EBF1EC] border border-[#C5D7CA] rounded-xl p-3 space-y-1">
+            <div className="flex justify-between text-stone-600">
               <span>Harga Asal Petani (Akan Dikunci Read-Only):</span>
-              <span className="font-semibold text-gray-900">
+              <span className="font-semibold text-stone-900">
                 Rp {product.priceFarmer.toLocaleString("id-ID")} / {product.unit}
               </span>
             </div>
-            <div className="flex justify-between text-gray-600">
+            <div className="flex justify-between text-stone-600">
               <span>Total Bayar ke Petani:</span>
-              <span className="font-semibold text-gray-900">
+              <span className="font-semibold text-stone-900">
                 Rp {(Number(verifyQty) * product.priceFarmer).toLocaleString("id-ID")}
               </span>
             </div>
@@ -277,7 +277,7 @@ function VerifyProductForm({
                 required={hppPreview.exceeds25Pct}
                 accept="image/jpeg,image/png,image/webp"
                 onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-                className="w-full text-[11px] text-gray-600 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-rose-200/80 file:text-rose-900 cursor-pointer"
+                className="w-full text-[11px] text-stone-600 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-rose-200/80 file:text-rose-900 cursor-pointer"
               />
             </div>
           </div>
@@ -301,11 +301,11 @@ function VerifyProductForm({
           />
         )}
 
-        <div className="flex gap-2.5 pt-2 border-t border-gray-100">
+        <div className="flex gap-2.5 pt-2 border-t border-stone-100">
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold transition cursor-pointer"
+            className="flex-1 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold transition cursor-pointer"
           >
             Batal
           </button>

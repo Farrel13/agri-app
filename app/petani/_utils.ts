@@ -94,7 +94,7 @@ export function evaluateFarmerPrice(
   return {
     status: "FAIR" as const,
     badge: "Harga Wajar & Sesuai Acuan",
-    color: "bg-lime-50 text-[#143628] border-lime-300",
+    color: "bg-[#EBF1EC] text-[#143628] border-[#C5D7CA]",
     message: `Harga Anda kompetitif dan sesuai rentang acuan resmi ${matchedBenchmark.source} (Rp ${refPrice.toLocaleString("id-ID")} - Rp ${consumerRef.toLocaleString("id-ID")}).`,
   };
 }

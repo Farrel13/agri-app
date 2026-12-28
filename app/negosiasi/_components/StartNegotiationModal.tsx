@@ -52,12 +52,12 @@ function StartNegotiationForm({
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
-        <div className="flex items-start justify-between gap-2 border-b border-gray-100 pb-3">
+        <div className="flex items-start justify-between gap-2 border-b border-stone-100 pb-3">
           <div>
-            <h3 className="font-bold text-base text-gray-900">
+            <h3 className="font-bold text-base text-stone-900">
               Mulai Negosiasi: {product.name}
             </h3>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-stone-500">
               Langsung dengan {product.sellerName} ({product.sellerRole}) —
               tanpa perantara &amp; tanpa Admin.
             </p>
@@ -65,7 +65,7 @@ function StartNegotiationForm({
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-700 font-bold cursor-pointer"
+            className="text-stone-400 hover:text-stone-700 font-bold cursor-pointer"
           >
             ✕
           </button>
@@ -86,7 +86,7 @@ function StartNegotiationForm({
         <form onSubmit={handleSubmit} className="space-y-3 text-xs">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold text-gray-700 mb-1">
+              <label className="block font-semibold text-stone-700 mb-1">
                 Jumlah ({product.unit})
               </label>
               <input
@@ -96,11 +96,11 @@ function StartNegotiationForm({
                 max={product.stock}
                 value={offerQty}
                 onChange={(e) => setOfferQty(e.target.value)}
-                className="w-full border border-gray-300 rounded-xl px-3 py-2 font-semibold outline-none focus:border-[#143628]"
+                className="w-full border border-stone-300 rounded-xl px-3 py-2 font-semibold outline-none focus:border-[#143628]"
               />
             </div>
             <div>
-              <label className="block font-semibold text-gray-700 mb-1">
+              <label className="block font-semibold text-stone-700 mb-1">
                 Harga Tawaran (Rp/{product.unit})
               </label>
               <input
@@ -109,7 +109,7 @@ function StartNegotiationForm({
                 min="1"
                 value={offerPrice}
                 onChange={(e) => setOfferPrice(e.target.value)}
-                className="w-full border border-gray-300 rounded-xl px-3 py-2 font-semibold outline-none focus:border-[#143628]"
+                className="w-full border border-stone-300 rounded-xl px-3 py-2 font-semibold outline-none focus:border-[#143628]"
               />
             </div>
           </div>
@@ -129,7 +129,7 @@ function StartNegotiationForm({
             )}
 
           <div>
-            <label className="block font-semibold text-gray-700 mb-1">
+            <label className="block font-semibold text-stone-700 mb-1">
               Pesan Pembuka untuk Penjual
             </label>
             <textarea
@@ -137,7 +137,7 @@ function StartNegotiationForm({
               value={offerNote}
               onChange={(e) => setOfferNote(e.target.value)}
               placeholder="Contoh: Halo Pak/Bu, saya ingin ambil langsung untuk kebutuhan dapur minggu ini, apakah bisa di harga tersebut?"
-              className="w-full border border-gray-300 rounded-xl px-3 py-2 outline-none focus:border-[#143628]"
+              className="w-full border border-stone-300 rounded-xl px-3 py-2 outline-none focus:border-[#143628]"
             />
           </div>
 
@@ -145,7 +145,7 @@ function StartNegotiationForm({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-gray-300 text-gray-700 font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-xl border border-stone-300 text-stone-700 font-semibold cursor-pointer"
             >
               Batal
             </button>

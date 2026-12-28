@@ -30,10 +30,10 @@ export default function CatalogProductGrid({
 }: CatalogProductGridProps) {
   if (filteredProducts.length === 0) {
     return (
-      <div className="py-16 text-center bg-white rounded-2xl border border-gray-200 p-8">
-        <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
+      <div className="py-16 text-center bg-white rounded-2xl border border-stone-200 p-8">
+        <div className="w-12 h-12 bg-stone-100 rounded-full flex items-center justify-center mx-auto mb-3">
           <svg
-            className="w-6 h-6 text-gray-400"
+            className="w-6 h-6 text-stone-400"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -48,10 +48,10 @@ export default function CatalogProductGrid({
         </div>
         {isProvinceFilterActive && regionProductCount === 0 ? (
           <>
-            <p className="font-semibold text-gray-800">
+            <p className="font-semibold text-stone-800">
               Belum ada pedagang di provinsi {activeProvince}
             </p>
-            <p className="text-gray-400 text-xs mt-1">
+            <p className="text-stone-400 text-xs mt-1">
               Matikan toggle wilayah untuk melihat pedagang dari provinsi lain
             </p>
             <button
@@ -64,8 +64,8 @@ export default function CatalogProductGrid({
           </>
         ) : (
           <>
-            <p className="font-semibold text-gray-800">Bahan tidak ditemukan</p>
-            <p className="text-gray-400 text-xs mt-1">
+            <p className="font-semibold text-stone-800">Bahan tidak ditemukan</p>
+            <p className="text-stone-400 text-xs mt-1">
               Coba gunakan kata kunci lain atau ubah filter toko
             </p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -73,7 +73,7 @@ export default function CatalogProductGrid({
                 <button
                   type="button"
                   onClick={onResetSearchAndHub}
-                  className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold transition cursor-pointer"
+                  className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl text-xs font-semibold transition cursor-pointer"
                 >
                   Reset Filter &amp; Pencarian
                 </button>
@@ -82,7 +82,7 @@ export default function CatalogProductGrid({
                 <button
                   type="button"
                   onClick={onDisableProvinceFilter}
-                  className="px-4 py-2 bg-lime-50 hover:bg-lime-100 text-[#143628] border border-lime-200 rounded-xl text-xs font-semibold transition cursor-pointer"
+                  className="px-4 py-2 bg-[#EBF1EC] hover:bg-[#dce7df] text-[#143628] border border-[#C5D7CA] rounded-xl text-xs font-semibold transition cursor-pointer"
                 >
                   Cari di Semua Wilayah
                 </button>

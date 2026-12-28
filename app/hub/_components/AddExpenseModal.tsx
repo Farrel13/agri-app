@@ -65,13 +65,13 @@ export default function AddExpenseModal({
       maxWidthClass="max-w-md"
     >
       <div className="space-y-4">
-        <div className="flex justify-between items-center border-b border-gray-200 pb-3">
-          <h1 className="font-bold text-gray-900 text-sm">Catat Biaya Operasional Toko</h1>
+        <div className="flex justify-between items-center border-b border-stone-200 pb-3">
+          <h1 className="font-bold text-stone-900 text-sm">Catat Biaya Operasional Toko</h1>
           <button
             type="button"
             aria-label="Tutup modal biaya operasional"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-sm cursor-pointer"
+            className="text-stone-400 hover:text-stone-600 text-sm cursor-pointer"
           >
             ✕
           </button>
@@ -79,7 +79,7 @@ export default function AddExpenseModal({
 
         <form method="POST" onSubmit={handleAddExpense} className="space-y-3">
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-stone-700 mb-1">
               Keterangan Biaya
             </label>
             <input
@@ -88,13 +88,13 @@ export default function AddExpenseModal({
               placeholder="cth: Bensin Kurir Armada / Plastik Packing"
               value={expenseTitle}
               onChange={(e) => setExpenseTitle(e.target.value)}
-              className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628]"
+              className="w-full border border-stone-300 rounded-md p-2 text-xs outline-none focus:border-[#143628]"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-medium text-stone-700 mb-1">
                 Jumlah Biaya (Rp)
               </label>
               <input
@@ -104,16 +104,16 @@ export default function AddExpenseModal({
                 placeholder="cth: 50000"
                 value={expenseAmount}
                 onChange={(e) => setExpenseAmount(e.target.value)}
-                className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628]"
+                className="w-full border border-stone-300 rounded-md p-2 text-xs outline-none focus:border-[#143628]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Kategori</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Kategori</label>
               <select
                 value={expenseCategory}
                 onChange={(e) => setExpenseCategory(e.target.value)}
-                className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                className="w-full border border-stone-300 rounded-md p-2 text-xs outline-none focus:border-[#143628] bg-white"
               >
                 <option value="LOGISTIK">Bensin & Kurir</option>
                 <option value="OPERASIONAL">Operasional & Packing</option>
@@ -123,34 +123,34 @@ export default function AddExpenseModal({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Tanggal</label>
+            <label className="block text-xs font-medium text-stone-700 mb-1">Tanggal</label>
             <input
               type="date"
               required
               value={expenseDate}
               onChange={(e) => setExpenseDate(e.target.value)}
-              className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628] bg-white"
+              className="w-full border border-stone-300 rounded-md p-2 text-xs outline-none focus:border-[#143628] bg-white"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
-              Catatan Tambahan <span className="text-gray-400 font-normal">(Opsional)</span>
+            <label className="block text-xs font-medium text-stone-700 mb-1">
+              Catatan Tambahan <span className="text-stone-400 font-normal">(Opsional)</span>
             </label>
             <input
               type="text"
               placeholder="cth: Pengantaran pesanan ke resto Senopati"
               value={expenseNotes}
               onChange={(e) => setExpenseNotes(e.target.value)}
-              className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628]"
+              className="w-full border border-stone-300 rounded-md p-2 text-xs outline-none focus:border-[#143628]"
             />
           </div>
 
-          <div className="flex gap-2 pt-2 border-t border-gray-200">
+          <div className="flex gap-2 pt-2 border-t border-stone-200">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2 text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-md"
+              className="flex-1 py-2 text-xs font-medium text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-md"
             >
               Batal
             </button>

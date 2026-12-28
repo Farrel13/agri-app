@@ -50,9 +50,9 @@ export default function PublicMenuCartSidebar({
         id="ringkasan-pesanan"
         className="w-full lg:w-[30%] shrink-0 lg:sticky lg:top-20 scroll-mt-20"
       >
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-          <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-            <span className="font-bold text-slate-900 text-sm">
+        <div className="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 space-y-4">
+          <div className="flex justify-between items-center border-b border-stone-100 pb-3">
+            <span className="font-bold text-stone-900 text-sm">
               Pesanan Anda
             </span>
             <span className="bg-emerald-50 text-[#143628] border border-emerald-200 text-xs font-bold px-2.5 py-0.5 rounded-full">
@@ -62,10 +62,10 @@ export default function PublicMenuCartSidebar({
 
           {cart.length === 0 ? (
             <div className="py-10 text-center space-y-2">
-              <p className="text-xs font-semibold text-slate-700">
+              <p className="text-xs font-semibold text-stone-700">
                 Daftar pesanan masih kosong
               </p>
-              <p className="text-[11px] text-slate-600 max-w-52 mx-auto">
+              <p className="text-[11px] text-stone-600 max-w-52 mx-auto">
                 Pilih menu di sebelah kiri untuk membuat daftar pesanan yang
                 siap ditunjukkan ke kasir.
               </p>
@@ -76,10 +76,10 @@ export default function PublicMenuCartSidebar({
                 {cart.map((item) => (
                   <div
                     key={item.menu.id}
-                    className="flex justify-between items-center py-2 border-b border-slate-100 last:border-0 gap-2"
+                    className="flex justify-between items-center py-2 border-b border-stone-100 last:border-0 gap-2"
                   >
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-semibold text-slate-900 truncate">
+                      <p className="text-xs font-semibold text-stone-900 truncate">
                         {item.menu.name}
                       </p>
                       <p className="text-[11px] text-emerald-700 font-bold">
@@ -88,7 +88,7 @@ export default function PublicMenuCartSidebar({
                           item.menu.sellingPrice * item.quantity
                         ).toLocaleString("id-ID")}
                       </p>
-                      <p className="text-[10px] text-slate-500">
+                      <p className="text-[10px] text-stone-500">
                         Stok: {item.menu.stock} {item.menu.yieldUnit || "porsi"}
                       </p>
                     </div>
@@ -98,7 +98,7 @@ export default function PublicMenuCartSidebar({
                         onClick={() =>
                           onUpdateQuantity(item.menu.id, item.quantity - 1)
                         }
-                        className="w-6 h-7 flex items-center justify-center rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer"
+                        className="w-6 h-7 flex items-center justify-center rounded-lg border border-stone-300 bg-stone-50 hover:bg-stone-100 text-xs font-bold text-stone-700 cursor-pointer"
                         aria-label={`Kurangi ${item.menu.name}`}
                       >
                         -
@@ -115,7 +115,7 @@ export default function PublicMenuCartSidebar({
                             onUpdateQuantity(item.menu.id, val);
                           }
                         }}
-                        className="w-12 text-center text-xs font-bold text-slate-900 border border-slate-300 rounded-lg py-1 outline-none focus:border-[#143628]"
+                        className="w-12 text-center text-xs font-bold text-stone-900 border border-stone-300 rounded-lg py-1 outline-none focus:border-[#143628]"
                       />
                       <button
                         type="button"
@@ -123,7 +123,7 @@ export default function PublicMenuCartSidebar({
                         onClick={() =>
                           onUpdateQuantity(item.menu.id, item.quantity + 1)
                         }
-                        className="w-6 h-7 flex items-center justify-center rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-slate-700 cursor-pointer"
+                        className="w-6 h-7 flex items-center justify-center rounded-lg border border-stone-300 bg-stone-50 hover:bg-stone-100 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold text-stone-700 cursor-pointer"
                         aria-label={`Tambah ${item.menu.name}`}
                       >
                         +
@@ -157,7 +157,7 @@ export default function PublicMenuCartSidebar({
                 <div>
                   <label
                     htmlFor={`${baseId}-cust-name`}
-                    className="block text-xs font-semibold text-slate-700 mb-1"
+                    className="block text-xs font-semibold text-stone-700 mb-1"
                   >
                     Nama Pemesan <span className="text-rose-700">*</span>
                   </label>
@@ -169,13 +169,13 @@ export default function PublicMenuCartSidebar({
                     placeholder="cth: Andi"
                     value={customerName}
                     onChange={(e) => onCustomerNameChange(e.target.value)}
-                    className="w-full border border-slate-300 rounded-xl p-2 text-xs outline-none focus:border-[#143628]"
+                    className="w-full border border-stone-300 rounded-xl p-2 text-xs outline-none focus:border-[#143628]"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor={`${baseId}-cust-note`}
-                    className="block text-xs font-semibold text-slate-700 mb-1"
+                    className="block text-xs font-semibold text-stone-700 mb-1"
                   >
                     Nomor Meja / Catatan
                   </label>
@@ -186,14 +186,14 @@ export default function PublicMenuCartSidebar({
                     placeholder="cth: Meja 5, tidak pedas"
                     value={tableOrNote}
                     onChange={(e) => onTableOrNoteChange(e.target.value)}
-                    className="w-full border border-slate-300 rounded-xl p-2 text-xs outline-none focus:border-[#143628]"
+                    className="w-full border border-stone-300 rounded-xl p-2 text-xs outline-none focus:border-[#143628]"
                   />
                 </div>
 
                 {isRestaurantUser ? (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-700">
+                      <span className="text-xs font-semibold text-stone-700">
                         Pembayaran Otomatis Akun Restoran
                       </span>
                       <span className="text-[11px] font-bold text-[#143628]">
@@ -238,7 +238,7 @@ export default function PublicMenuCartSidebar({
                   <div>
                     <label
                       htmlFor={`${baseId}-pay-method`}
-                      className="block text-xs font-semibold text-slate-700 mb-1"
+                      className="block text-xs font-semibold text-stone-700 mb-1"
                     >
                       Metode Pembayaran
                     </label>
@@ -250,7 +250,7 @@ export default function PublicMenuCartSidebar({
                           e.target.value as SandboxPaymentMethod
                         )
                       }
-                      className="w-full border border-slate-300 rounded-xl p-2 text-xs bg-white text-slate-900 outline-none focus:border-[#143628]"
+                      className="w-full border border-stone-300 rounded-xl p-2 text-xs bg-white text-stone-900 outline-none focus:border-[#143628]"
                     >
                       <option value="QRIS">QRIS (Sandbox Instan)</option>
                       <option value="TRANSFER_BANK">
@@ -264,8 +264,8 @@ export default function PublicMenuCartSidebar({
                 )}
               </div>
 
-              <div className="flex justify-between items-center font-bold text-base border-t border-slate-100 pt-3">
-                <span className="text-slate-900">Total Pembayaran</span>
+              <div className="flex justify-between items-center font-bold text-base border-t border-stone-100 pt-3">
+                <span className="text-stone-900">Total Pembayaran</span>
                 <span className="text-emerald-700">
                   Rp {totalAmount.toLocaleString("id-ID")}
                 </span>
@@ -293,14 +293,14 @@ export default function PublicMenuCartSidebar({
                   <button
                     type="button"
                     onClick={onResetCart}
-                    className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition cursor-pointer"
+                    className="px-3 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl text-xs font-semibold transition cursor-pointer"
                   >
                     Reset
                   </button>
                   <button
                     type="button"
                     onClick={onOpenSlip}
-                    className="flex-1 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl font-semibold text-xs transition cursor-pointer"
+                    className="flex-1 py-2 bg-stone-50 hover:bg-stone-100 border border-stone-200 text-stone-700 rounded-xl font-semibold text-xs transition cursor-pointer"
                   >
                     Lihat Slip Teks
                   </button>

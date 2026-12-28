@@ -103,13 +103,13 @@ function EditStoreProductForm({
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center border-b border-gray-200 pb-3">
-        <h1 className="font-bold text-gray-900 text-sm">Edit: {product.name}</h1>
+      <div className="flex justify-between items-center border-b border-stone-200 pb-3">
+        <h1 className="font-bold text-stone-900 text-sm">Edit: {product.name}</h1>
         <button
           type="button"
           aria-label="Tutup modal edit produk"
           onClick={onClose}
-          className="text-gray-400 hover:text-gray-600 text-sm cursor-pointer"
+          className="text-stone-400 hover:text-stone-600 text-sm cursor-pointer"
         >
           ✕
         </button>
@@ -119,12 +119,12 @@ function EditStoreProductForm({
         <input type="hidden" name="productId" value={product.id} />
 
         {/* Penguncian Harga Asal (Immutable Origin Price - Read-Only) */}
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-2.5 flex items-center justify-between gap-2">
+        <div className="rounded-lg border border-[#C5D7CA] bg-[#EBF1EC] p-2.5 flex items-center justify-between gap-2">
           <div>
-            <span className="block text-[10px] font-bold uppercase tracking-wide text-emerald-800">
-              🔒 Harga Beli Asal Petani (Terkunci / Read-Only)
+            <span className="block text-[10px] font-bold uppercase tracking-wide text-[#143628]">
+              Harga Beli Asal Petani (Terkunci / Read-Only)
             </span>
-            <span className="text-[11px] text-emerald-700">
+            <span className="text-[11px] text-[#143628]/80">
               Ditarik otomatis dari transaksi petani — tidak dapat diubah manual
             </span>
           </div>
@@ -134,7 +134,7 @@ function EditStoreProductForm({
         </div>
 
         <div>
-          <label className="block font-medium text-gray-700 mb-1">
+          <label className="block font-medium text-stone-700 mb-1">
             Harga Jual Toko (Rp / {product.unit})
           </label>
           <input
@@ -144,7 +144,7 @@ function EditStoreProductForm({
             onChange={(e) => setPriceHubInput(e.target.value)}
             min={isClearance ? 1 : lockedOriginPrice}
             required
-            className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-[#143628]"
+            className="w-full border border-stone-300 rounded-md p-2 outline-none focus:border-[#143628]"
           />
           {isClearance && Number(priceHubInput) < lockedOriginPrice && (
             <span className="text-[10px] text-amber-700 font-semibold mt-0.5 block">
@@ -183,10 +183,10 @@ function EditStoreProductForm({
         </div>
 
         {!isClearance && (
-          <div className="rounded-lg border border-gray-200 bg-gray-50 p-2.5 space-y-1.5">
-            <label className="block text-[11px] font-semibold text-gray-700">
+          <div className="rounded-lg border border-stone-200 bg-stone-50 p-2.5 space-y-1.5">
+            <label className="block text-[11px] font-semibold text-stone-700">
               Justifikasi Harga{" "}
-              <span className="font-normal text-gray-500">
+              <span className="font-normal text-stone-500">
                 (Wajib min. 10 karakter jika di atas batas toleransi BPS/Bapanas)
               </span>
             </label>
@@ -195,19 +195,19 @@ function EditStoreProductForm({
               value={priceJustification}
               onChange={(e) => setPriceJustification(e.target.value)}
               placeholder="cth: Biaya angkut & penyusutan sortir meningkat"
-              className="w-full border border-gray-300 bg-white rounded-md p-1.5 text-xs outline-none focus:border-[#143628]"
+              className="w-full border border-stone-300 bg-white rounded-md p-1.5 text-xs outline-none focus:border-[#143628]"
             />
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
               onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-              className="w-full text-[10px] text-gray-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-gray-200 file:text-gray-700 cursor-pointer"
+              className="w-full text-[10px] text-stone-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-stone-200 file:text-stone-700 cursor-pointer"
             />
           </div>
         )}
 
         <div>
-          <label className="block font-medium text-gray-700 mb-1">
+          <label className="block font-medium text-stone-700 mb-1">
             Jumlah Stok Tersedia ({product.unit})
           </label>
           <input
@@ -216,26 +216,26 @@ function EditStoreProductForm({
             defaultValue={product.stock}
             min="0"
             required
-            className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-[#143628]"
+            className="w-full border border-stone-300 rounded-md p-2 outline-none focus:border-[#143628]"
           />
         </div>
 
         <div>
-          <label className="block font-medium text-gray-700 mb-1">
+          <label className="block font-medium text-stone-700 mb-1">
             Keterangan Deskripsi (Opsional)
           </label>
           <textarea
             name="description"
             defaultValue={product.description || ""}
             rows={2}
-            className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-[#143628] text-xs"
+            className="w-full border border-stone-300 rounded-md p-2 outline-none focus:border-[#143628] text-xs"
             placeholder="Keterangan kondisi komoditas..."
           />
         </div>
 
         {/* Upload Foto */}
         <div>
-          <label className="block font-medium text-gray-700 mb-1">
+          <label className="block font-medium text-stone-700 mb-1">
             Perbarui Foto Komoditas
           </label>
           <input
@@ -244,11 +244,11 @@ function EditStoreProductForm({
             accept="image/*"
             onChange={handleEditImageChange}
             disabled={compressing}
-            className="w-full text-xs text-gray-500 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-medium file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 cursor-pointer disabled:opacity-50"
+            className="w-full text-xs text-stone-500 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-medium file:bg-stone-100 file:text-stone-700 hover:file:bg-stone-200 cursor-pointer disabled:opacity-50"
           />
-          {compressing && <p className="text-[10px] text-gray-500 mt-1">Mengompres foto...</p>}
+          {compressing && <p className="text-[10px] text-stone-500 mt-1">Mengompres foto...</p>}
           {editPreview && !compressing && (
-            <div className="mt-2 relative rounded overflow-hidden border border-gray-200 w-full h-24">
+            <div className="mt-2 relative rounded overflow-hidden border border-stone-200 w-full h-24">
               <Image
                 src={editPreview}
                 alt="Preview Baru"
@@ -264,7 +264,7 @@ function EditStoreProductForm({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 py-2 rounded-md border border-gray-300 text-gray-700 font-medium hover:bg-gray-50 transition cursor-pointer"
+            className="flex-1 py-2 rounded-md border border-stone-300 text-stone-700 font-medium hover:bg-stone-50 transition cursor-pointer"
           >
             Batal
           </button>

@@ -80,24 +80,24 @@ export default function HubClient({
     `px-3 py-1.5 rounded-lg transition cursor-pointer ${
       activeTab === tab
         ? "bg-white text-[#143628] font-bold shadow-2xs"
-        : "text-gray-600 hover:text-gray-900"
+        : "text-stone-600 hover:text-stone-900"
     }`;
 
   return (
-    <div className="p-4 max-w-7xl mx-auto space-y-4 font-sans">
+    <div className="p-4 max-w-7xl mx-auto space-y-5 font-sans">
       {/* Header Dashboard Hub & Navigasi Seksi */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-200 pb-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[#E5E2DA] pb-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
-            Toko {hubUser.name} <span className="text-sm font-normal text-gray-500">(Hub Pedagang)</span>
+          <h1 className="font-serif text-xl sm:text-2xl font-semibold text-stone-900 tracking-tight">
+            Toko {hubUser.name} <span className="font-sans text-sm font-normal text-stone-500">(Hub Pedagang)</span>
           </h1>
-          <p className="text-gray-500 text-xs sm:text-sm mt-1">
+          <p className="text-stone-500 text-xs sm:text-sm mt-1">
             Verifikasi komoditas petani, kelola etalase bahan untuk restoran, dan pantau margin laba bersih toko.
           </p>
         </div>
 
         {/* Tab Navigasi Halaman */}
-        <div className="flex bg-gray-100 p-1 rounded-xl border border-gray-200 text-xs font-semibold shrink-0">
+        <div className="flex bg-[#F1EFE9] p-1 rounded-xl border border-[#E5E2DA] text-xs font-semibold shrink-0">
           <button type="button" onClick={() => setActiveTab("VERIFIKASI")} className={tabClass("VERIFIKASI")}>
             Antrean Masuk ({unverifiedProducts.length})
           </button>

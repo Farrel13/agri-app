@@ -295,7 +295,7 @@ export default function RestoranDashboardClient({
   };
 
   return (
-    <main className="min-h-screen bg-[#F8FAFC]">
+    <main className="min-h-screen bg-[#F7F6F2]">
       {message && (
         <div
           role="status"
@@ -318,19 +318,19 @@ export default function RestoranDashboardClient({
 
       <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
         {/* Header Halaman */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-gray-200 pb-4">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-stone-200 pb-4">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-xl font-bold text-gray-900">
+              <h1 className="text-xl font-bold text-stone-900">
                 {activeTab === "MENU_KASIR"
                   ? `Daftar Menu & Kasir — ${restaurant.name}`
                   : `Kelola Menu & Keuangan — ${restaurant.name}`}
               </h1>
-              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-lime-100 text-[#143628] border border-lime-300">
+              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#EBF1EC] text-[#143628] border border-[#C5D7CA]">
                 @{restaurant.username}
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+            <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
               {activeTab === "MENU_KASIR"
                 ? "Menampilkan seluruh menu milik restoran Anda saja. Catat pesanan pelanggan langsung masuk ke laporan penjualan."
                 : "Atur daftar menu restoran, hitung modal & harga jual, catat penjualan, dan pantau laba bersih."}
@@ -338,14 +338,14 @@ export default function RestoranDashboardClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex bg-gray-100 p-1 rounded-xl border border-gray-200 text-xs font-semibold">
+            <div className="flex bg-stone-100 p-1 rounded-xl border border-stone-200 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setActiveTab("MENU_KASIR")}
                 className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                   activeTab === "MENU_KASIR"
                     ? "bg-white text-[#143628] font-bold shadow-2xs"
-                    : "text-gray-600 hover:text-gray-900"
+                    : "text-stone-600 hover:text-stone-900"
                 }`}
               >
                 Menu &amp; Kasir ({financialData.menus.length})
@@ -356,7 +356,7 @@ export default function RestoranDashboardClient({
                 className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                   activeTab === "KEUANGAN"
                     ? "bg-white text-[#143628] font-bold shadow-2xs"
-                    : "text-gray-600 hover:text-gray-900"
+                    : "text-stone-600 hover:text-stone-900"
                 }`}
               >
                 Kelola &amp; Keuangan
@@ -365,7 +365,7 @@ export default function RestoranDashboardClient({
 
             <Link
               href={`/menu/${encodeURIComponent(restaurant.username)}`}
-              className="bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-semibold text-[#143628] hover:bg-lime-50 hover:border-lime-300 flex items-center gap-1.5 transition"
+              className="bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs font-semibold text-[#143628] hover:bg-[#dce7df] hover:border-[#C5D7CA] flex items-center gap-1.5 transition"
             >
               <span>Etalase Publik</span>
               <span aria-hidden="true">→</span>
@@ -390,24 +390,24 @@ export default function RestoranDashboardClient({
           <>
             {/* Strip KPI Singkat Restoran */}
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-              <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+              <div className="bg-white rounded-xl border border-stone-200 p-4 shadow-2xs">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
                   Total Menu Restoran
                 </span>
-                <p className="text-xl font-black text-gray-900 mt-1">
-                  {summary.menuCount} <span className="text-xs font-semibold text-gray-500">menu</span>
+                <p className="text-xl font-black text-stone-900 mt-1">
+                  {summary.menuCount} <span className="text-xs font-semibold text-stone-500">menu</span>
                 </p>
               </div>
-              <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+              <div className="bg-white rounded-xl border border-stone-200 p-4 shadow-2xs">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
                   Total Porsi Terjual
                 </span>
-                <p className="text-xl font-black text-gray-900 mt-1">
+                <p className="text-xl font-black text-stone-900 mt-1">
                   {summary.totalPortionsSold.toLocaleString("id-ID")}{" "}
-                  <span className="text-xs font-semibold text-gray-500">porsi</span>
+                  <span className="text-xs font-semibold text-stone-500">porsi</span>
                 </p>
               </div>
-              <div className="bg-white rounded-xl border border-lime-300 p-4 shadow-2xs">
+              <div className="bg-white rounded-xl border border-[#C5D7CA] p-4 shadow-2xs">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#143628]">
                   Omzet Penjualan Menu
                 </span>
@@ -426,12 +426,12 @@ export default function RestoranDashboardClient({
                   Terpakai: -Rp {totalBalanceUsed.toLocaleString("id-ID")}
                 </span>
               </div>
-              <div className="bg-linear-to-br from-white to-lime-50/60 rounded-xl border border-[#143628]/30 p-4 shadow-2xs">
+              <div className="bg-[#EBF1EC] rounded-xl border border-[#C5D7CA] p-4 shadow-2xs">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#143628]">
                   Selisih Modal → Omzet
                 </span>
                 <p
-                  className={`text-xl font-black mt-1 ${
+                  className={`text-xl font-extrabold mt-1 ${
                     summary.menuNet >= 0 ? "text-[#143628]" : "text-rose-600"
                   }`}
                 >
@@ -460,7 +460,7 @@ export default function RestoranDashboardClient({
                         Cari menu restoran
                       </label>
                       <svg
-                        className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+                        className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400 pointer-events-none"
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -483,14 +483,14 @@ export default function RestoranDashboardClient({
                         autoCapitalize="none"
                         spellCheck={false}
                         enterKeyHint="search"
-                        className="pl-10 pr-8 py-2.5 rounded-xl border border-gray-200 bg-white text-sm w-full focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs transition"
+                        className="pl-10 pr-8 py-2.5 rounded-xl border border-stone-200 bg-white text-sm w-full focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs transition"
                       />
                       {searchQuery && (
                         <button
                           type="button"
                           onClick={() => setSearchQuery("")}
                           aria-label="Hapus pencarian"
-                          className="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-gray-600 text-sm cursor-pointer"
+                          className="absolute inset-y-0 right-3 flex items-center text-stone-400 hover:text-stone-600 text-sm cursor-pointer"
                         >
                           ✕
                         </button>
@@ -514,7 +514,7 @@ export default function RestoranDashboardClient({
                               | "MARGIN_DESC"
                           )
                         }
-                        className="px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs cursor-pointer"
+                        className="px-3 py-2.5 rounded-xl border border-stone-200 bg-white text-xs font-semibold text-stone-700 focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs cursor-pointer"
                       >
                         <option value="DEFAULT">Urutkan: Terbaru</option>
                         <option value="POPULAR_DESC">Paling Laris</option>
@@ -533,7 +533,7 @@ export default function RestoranDashboardClient({
                       <button
                         type="button"
                         onClick={() => setActiveTab("KEUANGAN")}
-                        className="px-3.5 py-2.5 rounded-xl bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 text-xs font-semibold transition shadow-2xs cursor-pointer shrink-0"
+                        className="px-3.5 py-2.5 rounded-xl bg-white border border-stone-200 hover:bg-stone-50 text-stone-700 text-xs font-semibold transition shadow-2xs cursor-pointer shrink-0"
                       >
                         Kelola Keuangan
                       </button>
@@ -550,7 +550,7 @@ export default function RestoranDashboardClient({
                         className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
                           selectedCategory === cat
                             ? "bg-[#143628] text-white border-[#143628] shadow-2xs"
-                            : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"
+                            : "bg-white text-stone-600 border-stone-200 hover:bg-stone-50"
                         }`}
                       >
                         {cat === "ALL" ? "Semua Kategori" : MENU_CATEGORY_LABELS[cat] || cat}
@@ -561,13 +561,13 @@ export default function RestoranDashboardClient({
 
                 {/* Grid Semua Menu Restoran */}
                 {filteredMenus.length === 0 ? (
-                  <div className="py-16 text-center bg-white rounded-2xl border border-gray-200 p-8 space-y-3">
-                    <p className="font-bold text-gray-800 text-sm">
+                  <div className="py-16 text-center bg-white rounded-2xl border border-stone-200 p-8 space-y-3">
+                    <p className="font-bold text-stone-800 text-sm">
                       {financialData.menus.length === 0
                         ? "Restoran Anda belum memiliki daftar menu"
                         : "Menu tidak ditemukan"}
                     </p>
-                    <p className="text-gray-500 text-xs max-w-md mx-auto">
+                    <p className="text-stone-500 text-xs max-w-md mx-auto">
                       {financialData.menus.length === 0
                         ? "Tambahkan menu pertama Anda di tab Kelola & Keuangan agar tampil di sini dan di etalase pelanggan."
                         : "Coba ubah kata kunci pencarian atau pilih kategori lain."}
@@ -587,7 +587,7 @@ export default function RestoranDashboardClient({
                           setSearchQuery("");
                           setSelectedCategory("ALL");
                         }}
-                        className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold transition cursor-pointer"
+                        className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl text-xs font-semibold transition cursor-pointer"
                       >
                         Reset Filter &amp; Pencarian
                       </button>
@@ -616,7 +616,7 @@ export default function RestoranDashboardClient({
                       return (
                         <article
                           key={menu.id}
-                          className="bg-white rounded-2xl border border-gray-200 shadow-xs hover:shadow-md transition-shadow p-4 flex flex-col justify-between gap-3"
+                          className="bg-white rounded-2xl border border-stone-200 shadow-xs hover:shadow-md transition-shadow p-4 flex flex-col justify-between gap-3"
                         >
                           <div className="space-y-2.5">
                             <div className="flex items-center justify-between gap-2">
@@ -630,27 +630,27 @@ export default function RestoranDashboardClient({
                                   className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                                     menu.stock <= 0
                                       ? "bg-rose-50 text-rose-700 border-rose-200"
-                                      : "bg-slate-50 text-slate-700 border-slate-200"
+                                      : "bg-stone-50 text-stone-700 border-stone-200"
                                   }`}
                                 >
                                   Stok: {menu.stock} {unitLabel}
                                 </span>
-                                <span className="text-[11px] font-semibold text-gray-500">
+                                <span className="text-[11px] font-semibold text-stone-500">
                                   {menu.soldCount} terjual
                                 </span>
                               </div>
                             </div>
 
                             <div>
-                              <h2 className="font-bold text-gray-900 text-base leading-snug line-clamp-1">
+                              <h2 className="font-bold text-stone-900 text-base leading-snug line-clamp-1">
                                 {menu.name}
                               </h2>
                               {menu.notes ? (
-                                <p className="text-xs text-gray-500 mt-1 line-clamp-2 leading-relaxed">
+                                <p className="text-xs text-stone-500 mt-1 line-clamp-2 leading-relaxed">
                                   {menu.notes}
                                 </p>
                               ) : (
-                                <p className="text-xs text-gray-400 italic mt-1">
+                                <p className="text-xs text-stone-400 italic mt-1">
                                   Menu eksklusif {restaurant.name}
                                 </p>
                               )}
@@ -661,13 +661,13 @@ export default function RestoranDashboardClient({
                                 {usedForMenu.slice(0, 3).map((u) => (
                                   <span
                                     key={u.id}
-                                    className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200"
+                                    className="text-[10px] px-1.5 py-0.5 rounded bg-stone-100 text-stone-700 border border-stone-200"
                                   >
                                     {u.ingredientName} ({u.quantityUsed} {u.unit})
                                   </span>
                                 ))}
                                 {usedForMenu.length > 3 && (
-                                  <span className="text-[10px] text-slate-500">
+                                  <span className="text-[10px] text-stone-500">
                                     +{usedForMenu.length - 3} bahan
                                   </span>
                                 )}
@@ -678,20 +678,20 @@ export default function RestoranDashboardClient({
                               <span className="text-lg font-extrabold text-[#143628]">
                                 Rp {menu.sellingPrice.toLocaleString("id-ID")}
                               </span>
-                              <span className="text-xs font-medium text-gray-500">
+                              <span className="text-xs font-medium text-stone-500">
                                 / {unitLabel}
                               </span>
                             </div>
 
                             {/* Insight Modal & Margin Khusus Pemilik Restoran */}
-                            <div className="bg-gray-50 border border-gray-100 rounded-xl p-2.5 text-[11px] flex items-center justify-between gap-2">
-                              <span className="text-gray-600">
-                                Modal: <strong className="text-gray-800">Rp {metrics.costPerPortion.toLocaleString("id-ID")}</strong>
+                            <div className="bg-stone-50 border border-stone-100 rounded-xl p-2.5 text-[11px] flex items-center justify-between gap-2">
+                              <span className="text-stone-600">
+                                Modal: <strong className="text-stone-800">Rp {metrics.costPerPortion.toLocaleString("id-ID")}</strong>
                               </span>
                               <span
                                 className={`font-bold px-1.5 py-0.5 rounded ${
                                   metrics.profitPerPortion >= 0
-                                    ? "bg-lime-100 text-[#143628]"
+                                    ? "bg-[#EBF1EC] text-[#143628]"
                                     : "bg-rose-100 text-rose-700"
                                 }`}
                               >
@@ -713,7 +713,7 @@ export default function RestoranDashboardClient({
                                     [menu.id]: e.target.value,
                                   }))
                                 }
-                                className="w-14 border border-gray-300 rounded-xl px-2 py-2 text-xs text-center font-bold text-gray-900 outline-none focus:border-[#143628]"
+                                className="w-14 border border-stone-300 rounded-xl px-2 py-2 text-xs text-center font-bold text-stone-900 outline-none focus:border-[#143628]"
                               />
                               <button
                                 type="button"
@@ -725,7 +725,7 @@ export default function RestoranDashboardClient({
                                 className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition shadow-xs ${
                                   posMode === "KONSUMSI_SENDIRI" &&
                                   (menu.stock <= 0 || inCartQty >= menu.stock)
-                                    ? "bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
+                                    ? "bg-stone-100 text-stone-400 border border-stone-200 cursor-not-allowed"
                                     : posMode === "KONSUMSI_SENDIRI"
                                     ? "bg-amber-600 hover:bg-amber-700 text-white cursor-pointer active:scale-[0.99]"
                                     : "bg-[#143628] hover:bg-[#0e271d] text-white cursor-pointer active:scale-[0.99]"
@@ -766,27 +766,27 @@ export default function RestoranDashboardClient({
                 id="kasir-restoran"
                 className="w-full lg:w-[30%] shrink-0 lg:sticky lg:top-20 scroll-mt-20"
               >
-                <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4">
-                  <div className="flex justify-between items-center border-b border-gray-100 pb-3">
-                    <span className="font-bold text-gray-900 text-sm">
+                <div className="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 space-y-4">
+                  <div className="flex justify-between items-center border-b border-stone-100 pb-3">
+                    <span className="font-bold text-stone-900 text-sm">
                       {posMode === "KONSUMSI_SENDIRI"
                         ? "Konsumsi Sendiri (Saldo)"
                         : "Kasir & Pesanan Meja"}
                     </span>
-                    <span className="bg-lime-100 text-[#143628] text-xs font-bold px-2.5 py-0.5 rounded-full">
+                    <span className="bg-[#EBF1EC] text-[#143628] text-xs font-bold px-2.5 py-0.5 rounded-full">
                       {totalCartPortions} porsi
                     </span>
                   </div>
 
                   {/* Mode Transaksi Kasir: Penjualan Pelanggan vs Konsumsi Sendiri */}
-                  <div className="grid grid-cols-2 gap-1.5 bg-gray-100 p-1 rounded-xl border border-gray-200 text-[11px] font-bold">
+                  <div className="grid grid-cols-2 gap-1.5 bg-stone-100 p-1 rounded-xl border border-stone-200 text-[11px] font-bold">
                     <button
                       type="button"
                       onClick={() => setPosMode("PENJUALAN")}
                       className={`py-1.5 px-2 rounded-lg transition cursor-pointer ${
                         posMode === "PENJUALAN"
                           ? "bg-white text-[#143628] shadow-2xs"
-                          : "text-gray-600 hover:text-gray-900"
+                          : "text-stone-600 hover:text-stone-900"
                       }`}
                     >
                       Penjualan Pelanggan
@@ -797,7 +797,7 @@ export default function RestoranDashboardClient({
                       className={`py-1.5 px-2 rounded-lg transition cursor-pointer ${
                         posMode === "KONSUMSI_SENDIRI"
                           ? "bg-amber-600 text-white shadow-2xs"
-                          : "text-gray-600 hover:text-gray-900"
+                          : "text-stone-600 hover:text-stone-900"
                       }`}
                     >
                       Konsumsi Sendiri
@@ -815,10 +815,10 @@ export default function RestoranDashboardClient({
 
                   {cart.length === 0 ? (
                     <div className="py-10 text-center space-y-2">
-                      <p className="text-xs font-semibold text-gray-700">
+                      <p className="text-xs font-semibold text-stone-700">
                         Belum ada menu dipilih
                       </p>
-                      <p className="text-[11px] text-gray-400 max-w-52 mx-auto">
+                      <p className="text-[11px] text-stone-400 max-w-52 mx-auto">
                         Pilih menu restoran di sebelah kiri untuk mencatat pesanan pelanggan dan langsung masuk ke laporan pendapatan.
                       </p>
                     </div>
@@ -828,10 +828,10 @@ export default function RestoranDashboardClient({
                         {cart.map((item) => (
                           <div
                             key={item.menu.id}
-                            className="flex justify-between items-center py-2 border-b border-gray-100 last:border-0 gap-2"
+                            className="flex justify-between items-center py-2 border-b border-stone-100 last:border-0 gap-2"
                           >
                             <div className="flex-1 min-w-0">
-                              <p className="text-xs font-semibold text-gray-800 truncate">
+                              <p className="text-xs font-semibold text-stone-800 truncate">
                                 {item.menu.name}
                               </p>
                               <p className="text-[11px] text-[#143628] font-bold">
@@ -842,7 +842,7 @@ export default function RestoranDashboardClient({
                               <button
                                 type="button"
                                 onClick={() => updateQuantity(item.menu.id, item.quantity - 1)}
-                                className="w-7 h-7 flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700 cursor-pointer"
+                                className="w-7 h-7 flex items-center justify-center rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-bold text-stone-700 cursor-pointer"
                                 aria-label={`Kurangi porsi ${item.menu.name}`}
                               >
                                 -
@@ -858,12 +858,12 @@ export default function RestoranDashboardClient({
                                     updateQuantity(item.menu.id, val);
                                   }
                                 }}
-                                className="w-12 text-center text-xs border border-gray-200 rounded-lg py-1 focus:outline-none focus:border-[#143628]"
+                                className="w-12 text-center text-xs border border-stone-200 rounded-lg py-1 focus:outline-none focus:border-[#143628]"
                               />
                               <button
                                 type="button"
                                 onClick={() => updateQuantity(item.menu.id, item.quantity + 1)}
-                                className="w-7 h-7 flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700 cursor-pointer"
+                                className="w-7 h-7 flex items-center justify-center rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-bold text-stone-700 cursor-pointer"
                                 aria-label={`Tambah porsi ${item.menu.name}`}
                               >
                                 +
@@ -893,7 +893,7 @@ export default function RestoranDashboardClient({
 
                       {posMode === "PENJUALAN" ? (
                         <div>
-                          <span className="block text-xs font-semibold text-gray-700 mb-1.5">
+                          <span className="block text-xs font-semibold text-stone-700 mb-1.5">
                             Metode Pembayaran
                           </span>
                           <div className="grid grid-cols-2 gap-1.5">
@@ -905,7 +905,7 @@ export default function RestoranDashboardClient({
                                 className={`py-1.5 rounded-lg text-xs font-semibold transition text-center cursor-pointer ${
                                   paymentMethod === m
                                     ? "bg-[#143628] text-white"
-                                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                                    : "bg-stone-100 text-stone-600 hover:bg-stone-200"
                                 }`}
                               >
                                 {m === "TUNAI"
@@ -954,7 +954,7 @@ export default function RestoranDashboardClient({
                       <div>
                         <label
                           htmlFor={`${baseId}-pos-note`}
-                          className="block text-xs font-semibold text-gray-700 mb-1"
+                          className="block text-xs font-semibold text-stone-700 mb-1"
                         >
                           {posMode === "KONSUMSI_SENDIRI"
                             ? "Catatan Konsumsi (Opsional)"
@@ -970,14 +970,14 @@ export default function RestoranDashboardClient({
                           }
                           value={customerNote}
                           onChange={(e) => setCustomerNote(e.target.value)}
-                          className="w-full border border-gray-200 rounded-xl p-2 text-xs outline-none focus:border-[#143628]"
+                          className="w-full border border-stone-200 rounded-xl p-2 text-xs outline-none focus:border-[#143628]"
                         />
                       </div>
 
                       <div>
                         <label
                           htmlFor={`${baseId}-pos-date`}
-                          className="block text-xs font-semibold text-gray-700 mb-1"
+                          className="block text-xs font-semibold text-stone-700 mb-1"
                         >
                           {posMode === "KONSUMSI_SENDIRI"
                             ? "Tanggal Konsumsi"
@@ -989,19 +989,19 @@ export default function RestoranDashboardClient({
                           required
                           value={saleDate}
                           onChange={(e) => setSaleDate(e.target.value)}
-                          className="w-full border border-gray-200 rounded-xl p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                          className="w-full border border-stone-200 rounded-xl p-2 text-xs outline-none focus:border-[#143628] bg-white"
                         />
                       </div>
 
-                      <div className="space-y-1 text-sm border-t border-gray-100 pt-3">
-                        <div className="flex justify-between text-gray-600 text-xs">
+                      <div className="space-y-1 text-sm border-t border-stone-100 pt-3">
+                        <div className="flex justify-between text-stone-600 text-xs">
                           <span>Jumlah Item / Porsi</span>
                           <span>
                             {cart.length} menu ({totalCartPortions} porsi)
                           </span>
                         </div>
                         <div className="flex justify-between font-bold text-base">
-                          <span className="text-gray-900">
+                          <span className="text-stone-900">
                             {posMode === "KONSUMSI_SENDIRI"
                               ? "Potong Saldo Pendapatan"
                               : "Total Tagihan"}
@@ -1023,7 +1023,7 @@ export default function RestoranDashboardClient({
                         <button
                           type="button"
                           onClick={() => updateCartAndPersist([])}
-                          className="px-3 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold text-xs transition cursor-pointer"
+                          className="px-3 py-3 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl font-semibold text-xs transition cursor-pointer"
                         >
                           Kosongkan
                         </button>
@@ -1064,7 +1064,7 @@ export default function RestoranDashboardClient({
             className="flex items-center justify-between gap-3 bg-[#143628] hover:bg-[#0e271d] text-white px-4 py-3 rounded-2xl shadow-lg border border-[#143628]"
           >
             <div>
-              <span className="text-[11px] text-lime-200 font-medium block">
+              <span className="text-[11px] text-[#E2B563] font-medium block">
                 {cart.length} menu ({totalCartPortions} porsi)
               </span>
               <span className="text-sm font-bold">

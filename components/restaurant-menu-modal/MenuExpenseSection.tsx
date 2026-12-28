@@ -70,7 +70,7 @@ export default function MenuExpenseSection({
           <div>
             <label
               htmlFor={`${baseId}-unit-cost`}
-              className="block text-xs font-medium text-slate-700 mb-1"
+              className="block text-xs font-medium text-stone-700 mb-1"
             >
               Modal per {yieldUnit} (Rp)
             </label>
@@ -81,14 +81,14 @@ export default function MenuExpenseSection({
               placeholder="cth: 10000"
               value={unitCostInput}
               onChange={(e) => onUnitCostChange(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+              className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
             />
           </div>
 
           <div>
             <label
               htmlFor={`${baseId}-portions-biasa`}
-              className="block text-xs font-medium text-slate-700 mb-1"
+              className="block text-xs font-medium text-stone-700 mb-1"
             >
               Jumlah {yieldUnit} (Batch)
             </label>
@@ -99,14 +99,14 @@ export default function MenuExpenseSection({
               required
               value={portionProduced}
               onChange={(e) => onPortionProducedChange(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+              className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
             />
           </div>
 
           <div>
             <label
               htmlFor={`${baseId}-total-exp-biasa`}
-              className="block text-xs font-medium text-slate-700 mb-1"
+              className="block text-xs font-medium text-stone-700 mb-1"
             >
               Total Pengeluaran Menu (Rp){" "}
               <span className="text-rose-700">*</span>
@@ -119,7 +119,7 @@ export default function MenuExpenseSection({
               placeholder="cth: 200000"
               value={expenseAmount}
               onChange={(e) => onTotalExpenseChange(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+              className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
             />
           </div>
         </div>
@@ -145,7 +145,7 @@ export default function MenuExpenseSection({
               key={pct}
               type="button"
               onClick={() => onApplyRecommendedPrice(pct)}
-              className="px-2 py-1 rounded bg-white border border-slate-300 hover:bg-sky-100 text-[11px] font-semibold text-slate-800 cursor-pointer"
+              className="px-2 py-1 rounded bg-white border border-stone-300 hover:bg-sky-100 text-[11px] font-semibold text-stone-800 cursor-pointer"
             >
               +{pct}%
             </button>
@@ -181,14 +181,14 @@ export default function MenuExpenseSection({
 
       {showExpenseBreakdown && (
         <div className="bg-white border border-amber-200 rounded-lg p-3 space-y-2.5">
-          <p className="text-[11px] text-slate-600">
+          <p className="text-[11px] text-stone-600">
             Masukkan rincian biaya tambahan di luar bahan baku stok (opsional):
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             <div>
               <label
                 htmlFor={`${baseId}-ing-main`}
-                className="block text-[10px] font-medium text-slate-600 mb-0.5"
+                className="block text-[10px] font-medium text-stone-600 mb-0.5"
               >
                 Bahan Utama
               </label>
@@ -199,13 +199,13 @@ export default function MenuExpenseSection({
                 placeholder="0"
                 value={mainIngredientCost}
                 onChange={(e) => onMainIngredientCostChange(e.target.value)}
-                className="w-full border border-slate-300 rounded-md p-1.5 text-xs"
+                className="w-full border border-stone-300 rounded-md p-1.5 text-xs"
               />
             </div>
             <div>
               <label
                 htmlFor={`${baseId}-ing-spice`}
-                className="block text-[10px] font-medium text-slate-600 mb-0.5"
+                className="block text-[10px] font-medium text-stone-600 mb-0.5"
               >
                 Bumbu &amp; Pelengkap
               </label>
@@ -216,13 +216,13 @@ export default function MenuExpenseSection({
                 placeholder="0"
                 value={spiceCost}
                 onChange={(e) => onSpiceCostChange(e.target.value)}
-                className="w-full border border-slate-300 rounded-md p-1.5 text-xs"
+                className="w-full border border-stone-300 rounded-md p-1.5 text-xs"
               />
             </div>
             <div>
               <label
                 htmlFor={`${baseId}-ing-gas`}
-                className="block text-[10px] font-medium text-slate-600 mb-0.5"
+                className="block text-[10px] font-medium text-stone-600 mb-0.5"
               >
                 Minyak &amp; Gas Masak
               </label>
@@ -233,13 +233,13 @@ export default function MenuExpenseSection({
                 placeholder="0"
                 value={gasOilCost}
                 onChange={(e) => onGasOilCostChange(e.target.value)}
-                className="w-full border border-slate-300 rounded-md p-1.5 text-xs"
+                className="w-full border border-stone-300 rounded-md p-1.5 text-xs"
               />
             </div>
             <div>
               <label
                 htmlFor={`${baseId}-ing-pack`}
-                className="block text-[10px] font-medium text-slate-600 mb-0.5"
+                className="block text-[10px] font-medium text-stone-600 mb-0.5"
               >
                 Kemasan / Bungkus
               </label>
@@ -250,13 +250,13 @@ export default function MenuExpenseSection({
                 placeholder="0"
                 value={packagingCost}
                 onChange={(e) => onPackagingCostChange(e.target.value)}
-                className="w-full border border-slate-300 rounded-md p-1.5 text-xs"
+                className="w-full border border-stone-300 rounded-md p-1.5 text-xs"
               />
             </div>
             <div>
               <label
                 htmlFor={`${baseId}-ing-other`}
-                className="block text-[10px] font-medium text-slate-600 mb-0.5"
+                className="block text-[10px] font-medium text-stone-600 mb-0.5"
               >
                 Tenaga / Lainnya
               </label>
@@ -267,12 +267,12 @@ export default function MenuExpenseSection({
                 placeholder="0"
                 value={laborOtherCost}
                 onChange={(e) => onLaborOtherCostChange(e.target.value)}
-                className="w-full border border-slate-300 rounded-md p-1.5 text-xs"
+                className="w-full border border-stone-300 rounded-md p-1.5 text-xs"
               />
             </div>
           </div>
-          <div className="flex justify-between items-center pt-1.5 border-t border-slate-100">
-            <span className="text-xs font-semibold text-slate-700">
+          <div className="flex justify-between items-center pt-1.5 border-t border-stone-100">
+            <span className="text-xs font-semibold text-stone-700">
               Total Rincian: Rp {breakdownSum.toLocaleString("id-ID")}
             </span>
             <button
@@ -290,7 +290,7 @@ export default function MenuExpenseSection({
         <div>
           <label
             htmlFor={`${baseId}-total-exp-belum`}
-            className="block text-xs font-medium text-slate-700 mb-1"
+            className="block text-xs font-medium text-stone-700 mb-1"
           >
             Total HPP / Pengeluaran Batch (Rp){" "}
             <span className="text-rose-700">*</span>
@@ -303,14 +303,14 @@ export default function MenuExpenseSection({
             placeholder="cth: 150000"
             value={expenseAmount}
             onChange={(e) => onTotalExpenseChange(e.target.value)}
-            className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+            className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
           />
         </div>
 
         <div>
           <label
             htmlFor={`${baseId}-portions-belum`}
-            className="block text-xs font-medium text-slate-700 mb-1"
+            className="block text-xs font-medium text-stone-700 mb-1"
           >
             Estimasi Jadi Berapa {yieldUnit}?
           </label>
@@ -321,7 +321,7 @@ export default function MenuExpenseSection({
             required
             value={portionProduced}
             onChange={(e) => onPortionProducedChange(e.target.value)}
-            className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+            className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
           />
         </div>
       </div>

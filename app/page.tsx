@@ -17,42 +17,63 @@ export default async function HomePage() {
     if (role === "ADMIN") redirect("/admin");
   }
 
-  // Jika belum login, tampilkan Landing Page Publik dengan Desain Editorial Warm & Profesional
+  // Landing Page Publik — Editorial Warm Farm-to-Table
   return (
     <div className="min-h-screen bg-[#F7F6F2] text-[#1C1F1D] flex flex-col font-sans scroll-smooth">
-      {/* Notice Banner */}
-      <div className="bg-[#1C1F1D] text-amber-200 px-4 py-2 text-center text-xs font-medium">
-        <strong>Pemberitahuan Uji Coba Sistem:</strong> Seluruh data pada platform ini bersifat simulasi rantai pasok pangan.
+      {/* Notice Banner Halus */}
+      <div className="bg-[#1C1F1D] text-stone-200 px-4 py-2 text-center text-xs">
+        <span className="font-semibold text-[#E2B563]">Masa Uji Coba Sistem</span>
+        <span className="mx-2 text-stone-500">·</span>
+        <span>Seluruh data pada aplikasi ini bersifat simulasi pengujian rantai pasok, mohon tidak menggunakan data identitas asli.</span>
       </div>
 
-      {/* Navbar Sticky */}
-      <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-[#E5E2DA]">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="text-xl font-black text-[#143628] tracking-tight">AgriApp</span>
-            <span className="hidden sm:inline-block text-[11px] bg-[#143628]/5 text-[#143628] font-semibold px-3 py-1 rounded-full border border-[#143628]/15">
-              B2B Farm-to-Table Hub
-            </span>
-          </div>
+      {/* Navbar Sticky 3-Zona Bersih */}
+      <header className="sticky top-0 z-50 bg-[#F7F6F2]/92 backdrop-blur-md border-b border-[#E5E2DA]">
+        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-8">
+          <Link
+            href="/"
+            className="font-serif text-xl font-bold text-[#143628] tracking-tight whitespace-nowrap shrink-0"
+          >
+            AgriApp
+          </Link>
 
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-stone-600">
-            <a href="#cara-kerja" className="hover:text-[#143628] transition-colors">Cara Kerja</a>
-            <a href="#keunggulan" className="hover:text-[#143628] transition-colors">Keunggulan Ekosistem</a>
-            <Link href="/menu" className="hover:text-[#143628] transition-colors font-semibold text-[#143628]">
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-stone-600">
+            <a
+              href="#cara-kerja"
+              className="hover:text-[#143628] transition-colors whitespace-nowrap shrink-0"
+            >
+              Cara Kerja
+            </a>
+            <a
+              href="#keunggulan"
+              className="hover:text-[#143628] transition-colors whitespace-nowrap shrink-0"
+            >
+              Keunggulan
+            </a>
+            <Link
+              href="/menu"
+              className="hover:text-[#143628] transition-colors whitespace-nowrap shrink-0"
+            >
               Etalase Restoran
+            </Link>
+            <Link
+              href="/login"
+              className="hover:text-[#143628] transition-colors whitespace-nowrap shrink-0"
+            >
+              Masuk
             </Link>
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 shrink-0">
             <Link
               href="/login"
-              className="text-xs sm:text-sm font-semibold text-stone-700 hover:text-stone-900 px-4 py-2 rounded-xl transition"
+              className="md:hidden text-xs font-semibold text-stone-700 hover:text-[#143628] px-3 py-2 transition whitespace-nowrap"
             >
               Masuk
             </Link>
             <Link
               href="/register"
-              className="text-xs sm:text-sm font-semibold bg-[#143628] hover:bg-[#0e271d] text-white px-4 py-2.5 rounded-xl transition shadow-sm"
+              className="text-xs sm:text-sm font-semibold bg-[#143628] hover:bg-[#0e271d] text-white px-4 py-2.5 rounded-xl transition shadow-2xs whitespace-nowrap shrink-0"
             >
               Daftar Sekarang
             </Link>
@@ -61,166 +82,227 @@ export default async function HomePage() {
       </header>
 
       <main className="flex-1">
-        {/* Hero Section (Split 2-Column with Editorial Visual) */}
+        {/* Hero Section — Split 2 Kolom Editorial */}
         <section className="max-w-7xl mx-auto px-6 py-12 lg:py-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-[#143628]/8 text-[#143628] border border-[#143628]/20">
-                <span>Rantai Pasok Pangan Terverifikasi</span>
-              </div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+            <div className="lg:col-span-7 flex flex-col justify-center space-y-6">
+              <p className="text-xs font-semibold tracking-wide text-[#9A6A1B]">
+                Ekosistem Rantai Pasok Pangan Terverifikasi · Hulu ke Hilir
+              </p>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.1] text-[#1C1F1D]">
-                Bahan Baku Segar, <br className="hidden sm:inline" />
+              <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight leading-[1.08] text-[#1C1F1D] text-balance">
+                Bahan Baku Segar,{" "}
                 <span className="text-[#143628]">Langsung dari Petani.</span>
               </h1>
 
               <p className="text-base sm:text-lg text-stone-600 max-w-xl leading-relaxed">
-                Menghubungkan Petani Pemasok, Toko Hub kurasi mutu, dan Dapur Restoran dalam satu ekosistem B2B transparan, bebas tengkulak, dan berstandar harga acuan pemerintah.
+                Platform B2B pangan yang menghubungkan Petani Pemasok, Toko Hub kurasi mutu, dan Dapur Restoran dalam satu alur transparan berstandar harga acuan pemerintah.
               </p>
 
-              <div className="flex flex-col sm:flex-row gap-3 pt-2">
+              <div className="flex flex-col sm:flex-row gap-3 pt-1">
                 <Link
                   href="/register"
-                  className="px-6 py-3.5 bg-[#143628] hover:bg-[#0e271d] text-white font-bold rounded-xl transition text-center shadow-md text-sm"
+                  className="px-6 py-3.5 bg-[#143628] hover:bg-[#0e271d] text-white font-semibold rounded-xl transition text-center shadow-sm text-sm whitespace-nowrap"
                 >
                   Daftar &amp; Mulai Sekarang
                 </Link>
                 <Link
                   href="/menu"
-                  className="px-6 py-3.5 bg-white hover:bg-stone-100 text-[#143628] font-bold border border-stone-300 rounded-xl transition text-center text-sm"
+                  className="px-6 py-3.5 bg-white hover:bg-[#EFECE4] text-[#143628] font-semibold border border-[#D9D4C8] rounded-xl transition text-center text-sm whitespace-nowrap"
                 >
-                  Jelajahi Etalase Restoran →
+                  Lihat Etalase Restoran
                 </Link>
               </div>
 
-              <div className="grid grid-cols-3 gap-6 pt-8 border-t border-stone-300/60">
+              {/* Pilar Nilai Tanpa Kotak Berat */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-8 mt-2 border-t border-[#E5E2DA]">
                 <div>
-                  <p className="text-2xl font-black text-[#143628]">100%</p>
-                  <p className="text-xs text-stone-500 mt-0.5">Asal Petani Transparan</p>
+                  <p className="font-serif text-xl font-bold text-[#143628]">100% Transparan</p>
+                  <p className="text-xs text-stone-600 mt-1 leading-relaxed">
+                    Harga asal petani tercatat jelas hingga ke etalase dapur.
+                  </p>
                 </div>
                 <div>
-                  <p className="text-2xl font-black text-[#143628]">Bapanas</p>
-                  <p className="text-xs text-stone-500 mt-0.5">Acuan Harga Pemerintah</p>
+                  <p className="font-serif text-xl font-bold text-[#143628]">Acuan Bapanas</p>
+                  <p className="text-xs text-stone-600 mt-1 leading-relaxed">
+                    Pemantauan deviasi harga otomatis berbasis standar resmi.
+                  </p>
                 </div>
                 <div>
-                  <p className="text-2xl font-black text-[#143628]">Real-Time</p>
-                  <p className="text-xs text-stone-500 mt-0.5">Kurasi Mutu &amp; Stok</p>
+                  <p className="font-serif text-xl font-bold text-[#143628]">Kurasi Mutu</p>
+                  <p className="text-xs text-stone-600 mt-1 leading-relaxed">
+                    Verifikasi stok dan kesegaran harian oleh Toko Hub mitra.
+                  </p>
                 </div>
               </div>
             </div>
 
-            <div className="lg:col-span-5 relative">
-              <div className="relative h-96 lg:h-[480px] w-full rounded-3xl overflow-hidden shadow-xl border border-stone-200 bg-stone-200">
+            {/* Kolom Visual Foto Lokal */}
+            <div className="lg:col-span-5 relative min-h-[340px] lg:min-h-[480px]">
+              <div className="relative h-full w-full rounded-3xl overflow-hidden border border-[#E5E2DA] bg-[#EAE6DC] shadow-sm">
                 <Image
-                  src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=1000"
-                  alt="Hasil panen segar pertanian"
+                  src="/images/hero-harvest.jpg"
+                  alt="Hasil panen sayuran segar lokal dalam keranjang anyaman bambu"
                   fill
-                  sizes="(max-width: 1024px) 100vw, 40vw"
+                  sizes="(max-width: 1024px) 100vw, 42vw"
                   className="object-cover"
                   priority
                   unoptimized
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent flex flex-col justify-end p-6 text-white">
-                  <span className="text-xs uppercase tracking-widest text-emerald-300 font-bold">Kualitas Terjamin</span>
-                  <p className="text-lg font-bold">Pasokan Sayur &amp; Komoditas Segar Harian</p>
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0D231A]/80 via-[#0D231A]/20 to-transparent flex flex-col justify-end p-6 text-white">
+                  <p className="text-xs font-medium text-[#E2B563]">
+                    Pasokan Harian Terverifikasi
+                  </p>
+                  <p className="font-serif text-xl font-semibold leading-snug mt-0.5">
+                    Komoditas Kebun Segar Siap Masuk Dapur Restoran
+                  </p>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Cara Kerja Ekosistem (Full-width Dark Forest Contrast Band) */}
+        {/* Cara Kerja Ekosistem — Kontras Gelap Forest Penuh */}
         <section id="cara-kerja" className="bg-[#143628] text-white py-20 px-6">
           <div className="max-w-7xl mx-auto space-y-12">
-            <div className="text-center max-w-2xl mx-auto space-y-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-300 bg-white/10 px-3 py-1 rounded-full">
-                Alur Terpadu
-              </span>
-              <h2 className="text-3xl font-black tracking-tight">
+            <div className="max-w-2xl space-y-2.5">
+              <p className="text-xs font-semibold tracking-wide text-[#E2B563]">
+                Alur Terpadu Ekosistem
+              </p>
+              <h2 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-balance">
                 Cara Kerja Ekosistem AgriApp
               </h2>
-              <p className="text-stone-200 text-sm">
-                Tiga pilar peran yang saling bersinergi untuk menjaga kualitas bahan baku dan keadilan harga dari hulu ke hilir.
+              <p className="text-stone-300 text-sm sm:text-base leading-relaxed">
+                Tiga peran utama yang saling terhubung untuk menjaga kualitas bahan baku, kestabilan harga, dan ketepatan pasokan harian.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-white/5 border border-white/10 p-8 rounded-2xl backdrop-blur-sm space-y-4">
-                <span className="text-3xl font-black text-amber-400">01</span>
-                <h3 className="text-lg font-bold">Petani Unggah Panen</h3>
+              <div className="bg-white/[0.05] border border-white/12 p-7 rounded-2xl space-y-3.5">
+                <span className="font-serif text-3xl font-bold text-[#E2B563] block">01</span>
+                <h3 className="text-lg font-bold text-white">Petani Unggah Panen</h3>
                 <p className="text-sm text-stone-300 leading-relaxed">
-                  Petani mendaftarkan komoditas segar dengan foto panen real-time, jumlah stok, modal tani, dan perbandingan harga acuan pemerintah.
+                  Petani mendaftarkan komoditas segar lengkap dengan foto panen aktual, stok kebun, modal tani, serta perbandingan harga acuan BPS/Bapanas.
                 </p>
               </div>
 
-              <div className="bg-white/5 border border-white/10 p-8 rounded-2xl backdrop-blur-sm space-y-4">
-                <span className="text-3xl font-black text-amber-400">02</span>
-                <h3 className="text-lg font-bold">Toko Hub Kurasi Mutu</h3>
+              <div className="bg-white/[0.05] border border-white/12 p-7 rounded-2xl space-y-3.5">
+                <span className="font-serif text-3xl font-bold text-[#E2B563] block">02</span>
+                <h3 className="text-lg font-bold text-white">Toko Hub Kurasi Mutu</h3>
                 <p className="text-sm text-stone-300 leading-relaxed">
-                  Toko Hub memeriksa kualitas hasil panen, membeli putus stok petani, dan menampilkannya di etalase grosir terstandar.
+                  Toko Hub memeriksa mutu hasil panen, bernegosiasi atau membeli putus stok petani, dan menampilkannya di etalase grosir terstandar.
                 </p>
               </div>
 
-              <div className="bg-white/5 border border-white/10 p-8 rounded-2xl backdrop-blur-sm space-y-4">
-                <span className="text-3xl font-black text-amber-400">03</span>
-                <h3 className="text-lg font-bold">Restoran Pesan &amp; Terima</h3>
+              <div className="bg-white/[0.05] border border-white/12 p-7 rounded-2xl space-y-3.5">
+                <span className="font-serif text-3xl font-bold text-[#E2B563] block">03</span>
+                <h3 className="text-lg font-bold text-white">Restoran Pesan &amp; Olah</h3>
                 <p className="text-sm text-stone-300 leading-relaxed">
-                  Restoran memesan bahan baku langsung, mengelola HPP menu dapur, dan menerima pengiriman terjadwal dengan surat jalan digital.
+                  Restoran memesan bahan lintas Hub, menghitung HPP menu dapur secara otomatis, dan menerbitkan etalase menu publik untuk pelanggan.
                 </p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Keunggulan & Etalase Callout */}
+        {/* Keunggulan Ekosistem */}
         <section id="keunggulan" className="max-w-7xl mx-auto px-6 py-20 space-y-12">
-          <div className="text-center max-w-2xl mx-auto space-y-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#143628]">
-              Teknologi &amp; Transparansi
-            </span>
-            <h2 className="text-3xl font-black tracking-tight text-[#1C1F1D]">
-              Dirancang untuk Efisiensi Dapur &amp; Kesejahteraan Tani
-            </h2>
-            <p className="text-stone-600 text-sm">
-              Fitur lengkap yang mendampingi setiap transaksi dari kebun hingga meja penyajian.
-            </p>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#E5E2DA] pb-6">
+            <div className="max-w-2xl space-y-2">
+              <p className="text-xs font-semibold text-[#9A6A1B]">
+                Fitur Inti Platform
+              </p>
+              <h2 className="font-serif text-3xl font-bold tracking-tight text-[#1C1F1D] text-balance">
+                Dirancang untuk Efisiensi Dapur dan Keadilan Harga Tani
+              </h2>
+            </div>
+            <Link
+              href="/menu"
+              className="text-sm font-semibold text-[#143628] hover:underline whitespace-nowrap shrink-0"
+            >
+              Buka Direktori Etalase Restoran →
+            </Link>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-xs space-y-2">
-              <h3 className="font-bold text-[#143628]">Harga Acuan Bapanas</h3>
-              <p className="text-xs text-stone-600 leading-relaxed">
-                Pemantauan deviasi harga otomatis terhadap standar pemerintah untuk melindungi stabilitas pasar.
+            <div className="bg-white p-6 rounded-2xl border border-[#E5E2DA] space-y-2.5">
+              <p className="text-xs font-bold text-[#9A6A1B]">01</p>
+              <h3 className="font-bold text-[#143628] text-base">Acuan Harga Bapanas</h3>
+              <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                Deteksi otomatis deviasi harga di atas batas acuan pemerintah demi transparansi transaksi.
               </p>
             </div>
 
-            <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-xs space-y-2">
-              <h3 className="font-bold text-[#143628]">Kalkulator HPP Menu</h3>
-              <p className="text-xs text-stone-600 leading-relaxed">
-                Restoran dapat menghitung modal per porsi menu berdasarkan bahan baku yang dibeli dari Hub.
+            <div className="bg-white p-6 rounded-2xl border border-[#E5E2DA] space-y-2.5">
+              <p className="text-xs font-bold text-[#9A6A1B]">02</p>
+              <h3 className="font-bold text-[#143628] text-base">Ruang Negosiasi Langsung</h3>
+              <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                Tawar-menawar langsung antara penjual dan pembeli dengan kesepakatan harga yang langsung menjadi pesanan resmi.
               </p>
             </div>
 
-            <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-xs space-y-2">
-              <h3 className="font-bold text-[#143628]">Ruang Negosiasi</h3>
-              <p className="text-xs text-stone-600 leading-relaxed">
-                Komunikasi tawar-menawar langsung antara penjual dan pembeli tanpa perantara tengkulak.
+            <div className="bg-white p-6 rounded-2xl border border-[#E5E2DA] space-y-2.5">
+              <p className="text-xs font-bold text-[#9A6A1B]">03</p>
+              <h3 className="font-bold text-[#143628] text-base">Kalkulasi HPP &amp; Laba</h3>
+              <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                Pembukuan arus kas otomatis untuk Petani, Toko Hub, hingga perhitungan modal per porsi Restoran.
               </p>
             </div>
 
-            <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-xs space-y-2">
-              <h3 className="font-bold text-[#143628]">Etalase Publik Restoran</h3>
-              <p className="text-xs text-stone-600 leading-relaxed">
-                Setiap restoran memiliki etalase menu digital yang dapat dibagikan kepada pelanggan umum.
+            <div className="bg-white p-6 rounded-2xl border border-[#E5E2DA] space-y-2.5">
+              <p className="text-xs font-bold text-[#9A6A1B]">04</p>
+              <h3 className="font-bold text-[#143628] text-base">Etalase Menu Publik</h3>
+              <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                Setiap mitra restoran memiliki halaman menu digital untuk pemesanan langsung oleh pelanggan.
               </p>
+            </div>
+          </div>
+
+          {/* CTA Penutup Hangat */}
+          <div className="bg-[#EBF1EC] border border-[#CFDCD2] rounded-3xl p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="space-y-1.5 max-w-xl">
+              <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#143628]">
+                Siap bergabung dalam ekosistem rantai pasok pangan?
+              </h3>
+              <p className="text-sm text-stone-600">
+                Daftar sebagai Petani, Toko Hub, Restoran, atau Pembeli Makanan hanya dalam beberapa menit.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3 shrink-0">
+              <Link
+                href="/register"
+                className="px-6 py-3 bg-[#143628] hover:bg-[#0e271d] text-white text-sm font-semibold rounded-xl transition whitespace-nowrap"
+              >
+                Buat Akun Sekarang
+              </Link>
+              <Link
+                href="/login"
+                className="px-6 py-3 bg-white hover:bg-[#F7F6F2] text-[#143628] border border-[#C5D4C9] text-sm font-semibold rounded-xl transition whitespace-nowrap"
+              >
+                Masuk Akun
+              </Link>
             </div>
           </div>
         </section>
       </main>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-stone-200 py-8 px-6 text-center text-xs text-stone-500">
-        <p>© 2026 AgriApp Indonesia · Platform Rantai Pasok Pangan Terpadu</p>
+      <footer className="bg-white border-t border-[#E5E2DA] py-8 px-6">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
+          <p className="font-serif font-bold text-sm text-[#143628]">AgriApp</p>
+          <p>© 2026 AgriApp Indonesia · Platform Rantai Pasok Pangan Terpadu</p>
+          <div className="flex items-center gap-4">
+            <Link href="/menu" className="hover:text-[#143628] transition">
+              Etalase Restoran
+            </Link>
+            <Link href="/login" className="hover:text-[#143628] transition">
+              Masuk
+            </Link>
+            <Link href="/register" className="hover:text-[#143628] transition">
+              Daftar
+            </Link>
+          </div>
+        </div>
       </footer>
     </div>
   );

@@ -48,20 +48,20 @@ export default function WafSimulatorPanel({
   onSimulateAttack,
 }: WafSimulatorPanelProps) {
   return (
-    <div className="bg-slate-50 border border-slate-200 p-3.5 rounded-md space-y-2.5">
+    <div className="bg-stone-50 border border-stone-200 p-3.5 rounded-md space-y-2.5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <h3 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+          <h3 className="text-xs font-bold text-stone-800 flex items-center gap-1.5">
             <span>Simulator Pengujian Pertahanan WAF</span>
-            <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px]">
+            <span className="px-1.5 py-0.5 rounded bg-stone-200 text-stone-700 text-[10px]">
               Mode Pengujian / Evaluasi TA
             </span>
           </h3>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-stone-500">
             Uji respon dan pencatatan WAF secara langsung terhadap skenario serangan keamanan umum.
           </p>
         </div>
-        <span className="text-[11px] text-slate-400">Klik tombol untuk memicu simulasi:</span>
+        <span className="text-[11px] text-stone-400">Klik tombol untuk memicu simulasi:</span>
       </div>
 
       <div className="flex flex-wrap gap-2 pt-1">
@@ -71,7 +71,7 @@ export default function WafSimulatorPanel({
             type="button"
             onClick={() => onSimulateAttack(scenario.type)}
             disabled={disabled}
-            className={`px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-slate-100 border rounded-md transition shadow-sm cursor-pointer disabled:opacity-50 ${scenario.className}`}
+            className={`px-2.5 py-1.5 text-xs font-medium bg-white hover:bg-stone-100 border rounded-md transition shadow-sm cursor-pointer disabled:opacity-50 ${scenario.className}`}
           >
             {scenario.label}
           </button>

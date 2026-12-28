@@ -56,10 +56,10 @@ export default function RestaurantMenuModal({
       maxWidthClass="max-w-xl"
     >
       <div className="space-y-4">
-        <div className="flex justify-between items-center border-b border-slate-200 pb-3">
+        <div className="flex justify-between items-center border-b border-stone-200 pb-3">
           <h2
             id={`${baseId}-menu-modal-title`}
-            className="font-bold text-slate-900 text-sm sm:text-base"
+            className="font-bold text-stone-900 text-sm sm:text-base"
           >
             {editingMenu
               ? `Edit Menu & Hitungan: ${editingMenu.name}`
@@ -68,7 +68,7 @@ export default function RestaurantMenuModal({
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-500 hover:text-slate-700 text-sm p-1 cursor-pointer"
+            className="text-stone-500 hover:text-stone-700 text-sm p-1 cursor-pointer"
             aria-label="Tutup dialog"
           >
             ✕
@@ -80,7 +80,7 @@ export default function RestaurantMenuModal({
             role="alert"
             className="bg-rose-50 border border-rose-300 text-rose-900 rounded-xl p-3 text-xs space-y-1"
           >
-            <p className="font-bold">⚠️ Bahan untuk menu tidak ada!</p>
+            <p className="font-bold">Bahan untuk menu tidak ada!</p>
             <p className="text-[11px] leading-relaxed">
               Belum ada stok bahan pokok yang sampai/tersedia di restoran Anda.
               Selesaikan pesanan bahan baku dari Hub atau tambah stok bahan
@@ -211,10 +211,10 @@ export default function RestaurantMenuModal({
           <div>
             <label
               htmlFor={`${baseId}-menu-notes`}
-              className="block text-xs font-medium text-slate-700 mb-1"
+              className="block text-xs font-medium text-stone-700 mb-1"
             >
               Catatan / Deskripsi Menu{" "}
-              <span className="text-slate-500 font-normal">(Opsional)</span>
+              <span className="text-stone-500 font-normal">(Opsional)</span>
             </label>
             <input
               id={`${baseId}-menu-notes`}
@@ -222,7 +222,7 @@ export default function RestaurantMenuModal({
               placeholder="cth: Pakai bahan kol & tomat dari Sentra Hub Cisarua"
               value={form.menuNotes}
               onChange={(e) => form.setMenuNotes(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+              className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
             />
           </div>
 
@@ -246,11 +246,11 @@ export default function RestaurantMenuModal({
             />
           )}
 
-          <div className="flex gap-2 pt-2 border-t border-slate-200">
+          <div className="flex gap-2 pt-2 border-t border-stone-200">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+              className="flex-1 py-2 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg cursor-pointer"
             >
               Batal
             </button>

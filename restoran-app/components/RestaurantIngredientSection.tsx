@@ -134,17 +134,17 @@ export default function RestaurantIngredientSection({
     : 0;
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-slate-100 pb-3">
+    <div className="bg-white rounded-xl border border-stone-200 p-4 sm:p-5 shadow-2xs space-y-4">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-stone-100 pb-3">
         <div>
-          <h2 className="text-sm sm:text-base font-bold text-slate-900 flex flex-wrap items-center gap-2">
+          <h2 className="text-sm sm:text-base font-bold text-stone-900 flex flex-wrap items-center gap-2">
             <span>Stok Bahan Pokok Dibeli &amp; Pemakaian HPP</span>
             <span className="text-[10px] bg-emerald-50 text-[#143628] font-bold px-2 py-0.5 rounded-full border border-emerald-200">
               {totals.availableCount} bahan tersedia • Nilai sisa Rp{" "}
               {totals.totalRemainingValue.toLocaleString("id-ID")}
             </span>
           </h2>
-          <p className="text-xs text-slate-600 mt-0.5">
+          <p className="text-xs text-stone-600 mt-0.5">
             Bahan baku dari pesanan Hub yang sudah diterima otomatis masuk ke sini. Setiap pemakaian untuk menu jual akan mengurangi sisa stok dan menjadi acuan HPP.
           </p>
         </div>
@@ -152,18 +152,18 @@ export default function RestaurantIngredientSection({
         <button
           type="button"
           onClick={() => setIsAddIngOpen(true)}
-          className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold transition cursor-pointer shrink-0"
+          className="px-3 py-1.5 rounded-lg bg-white hover:bg-stone-50 text-stone-700 border border-stone-300 text-xs font-semibold transition cursor-pointer shrink-0"
         >
           + Tambah Stok Bahan Manual
         </button>
       </div>
 
       {ingredients.length === 0 ? (
-        <div className="text-center py-8 px-4 bg-slate-50 rounded-xl border border-dashed border-slate-300 space-y-2">
-          <p className="text-xs sm:text-sm font-bold text-slate-900">
+        <div className="text-center py-8 px-4 bg-stone-50 rounded-xl border border-dashed border-stone-300 space-y-2">
+          <p className="text-xs sm:text-sm font-bold text-stone-900">
             Belum ada stok bahan pokok yang tercatat
           </p>
-          <p className="text-xs text-slate-600 max-w-xl mx-auto">
+          <p className="text-xs text-stone-600 max-w-xl mx-auto">
             Pesanan bahan baku yang sudah diterima (status <strong>SELESAI</strong>) otomatis muncul di sini, atau tambahkan stok bahan manual untuk mulai menghitung HPP menu.
           </p>
         </div>
@@ -184,15 +184,15 @@ export default function RestaurantIngredientSection({
                 key={ing.id}
                 className={`rounded-xl border p-3.5 flex flex-col justify-between gap-2.5 ${
                   ing.remainingQty <= 0
-                    ? "bg-slate-50 border-slate-200 opacity-80"
-                    : "bg-white border-slate-200"
+                    ? "bg-stone-50 border-stone-200 opacity-80"
+                    : "bg-white border-stone-200"
                 }`}
               >
                 <div className="space-y-1.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <h3 className="font-bold text-slate-900 text-sm truncate">{ing.name}</h3>
-                      <span className="text-[10px] font-mono text-slate-500 block">
+                      <h3 className="font-bold text-stone-900 text-sm truncate">{ing.name}</h3>
+                      <span className="text-[10px] font-mono text-stone-500 block">
                         {ing.orderNumber ? `#${ing.orderNumber}` : "Stok Dapur"} •{" "}
                         {new Date(ing.purchasedAt).toLocaleDateString("id-ID", {
                           day: "numeric",
@@ -212,17 +212,17 @@ export default function RestaurantIngredientSection({
                     </span>
                   </div>
 
-                  <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div className="w-full h-1.5 bg-stone-100 rounded-full overflow-hidden">
                     <div
                       className="h-full bg-[#143628] transition-all"
                       style={{ width: `${pctRemaining}%` }}
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-1 text-[11px] text-slate-600 pt-0.5">
+                  <div className="grid grid-cols-2 gap-1 text-[11px] text-stone-600 pt-0.5">
                     <span>
                       Dibeli:{" "}
-                      <strong className="text-slate-800">
+                      <strong className="text-stone-800">
                         {ing.purchasedQty} {ing.unit}
                       </strong>
                     </span>
@@ -234,7 +234,7 @@ export default function RestaurantIngredientSection({
                     </span>
                     <span>
                       Harga/unit:{" "}
-                      <strong className="text-slate-800">
+                      <strong className="text-stone-800">
                         Rp {ing.costPerUnit.toLocaleString("id-ID")}
                       </strong>
                     </span>
@@ -248,7 +248,7 @@ export default function RestaurantIngredientSection({
                 </div>
 
                 {ing.remainingQty > 0 && (
-                  <div className="flex gap-1.5 pt-1 border-t border-slate-100">
+                  <div className="flex gap-1.5 pt-1 border-t border-stone-100">
                     <button
                       type="button"
                       onClick={() => onCreateMenuFromIngredient(ing)}
@@ -274,12 +274,12 @@ export default function RestaurantIngredientSection({
       )}
 
       {usages.length > 0 && (
-        <div className="pt-2 border-t border-slate-100 space-y-2">
+        <div className="pt-2 border-t border-stone-100 space-y-2">
           <div className="flex justify-between items-center text-xs">
-            <span className="font-bold text-slate-800">
+            <span className="font-bold text-stone-800">
               Riwayat Pemakaian Bahan Pokok ke Menu (Acuan HPP)
             </span>
-            <span className="font-semibold text-slate-600">
+            <span className="font-semibold text-stone-600">
               Total HPP Bahan Terpakai: Rp {totals.totalUsedHpp.toLocaleString("id-ID")}
             </span>
           </div>
@@ -287,13 +287,13 @@ export default function RestaurantIngredientSection({
             {usages.map((u) => (
               <div
                 key={u.id}
-                className="p-2.5 rounded-lg border border-slate-100 bg-slate-50/70 flex justify-between items-center gap-2 text-xs"
+                className="p-2.5 rounded-lg border border-stone-100 bg-stone-50/70 flex justify-between items-center gap-2 text-xs"
               >
                 <div className="min-w-0 space-y-0.5">
-                  <div className="font-semibold text-slate-900 truncate">
+                  <div className="font-semibold text-stone-900 truncate">
                     {u.ingredientName} → <span className="text-[#143628]">{u.menuName}</span>
                   </div>
-                  <div className="text-[11px] text-slate-600 truncate">
+                  <div className="text-[11px] text-stone-600 truncate">
                     Pakai {u.quantityUsed} {u.unit} @ Rp {u.unitCost.toLocaleString("id-ID")} •{" "}
                     {new Date(u.usedAt).toLocaleDateString("id-ID", {
                       day: "numeric",
@@ -302,13 +302,13 @@ export default function RestaurantIngredientSection({
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="font-bold text-slate-900">
+                  <span className="font-bold text-stone-900">
                     HPP Rp {u.totalCost.toLocaleString("id-ID")}
                   </span>
                   <button
                     type="button"
                     onClick={() => setDeleteUsageTarget(u)}
-                    className="text-slate-500 hover:text-rose-700 p-1 text-xs cursor-pointer"
+                    className="text-stone-500 hover:text-rose-700 p-1 text-xs cursor-pointer"
                     title="Batalkan pemakaian bahan ini (stok dikembalikan)"
                     aria-label={`Hapus pemakaian ${u.ingredientName}`}
                   >
@@ -329,14 +329,14 @@ export default function RestaurantIngredientSection({
       >
         {usageTargetIng && (
           <div className="space-y-4">
-            <div className="flex justify-between items-center border-b border-slate-200 pb-3">
-              <h3 id={`${baseId}-use-ing-title`} className="font-bold text-slate-900 text-sm">
+            <div className="flex justify-between items-center border-b border-stone-200 pb-3">
+              <h3 id={`${baseId}-use-ing-title`} className="font-bold text-stone-900 text-sm">
                 Pakai Bahan Pokok: {usageTargetIng.name}
               </h3>
               <button
                 type="button"
                 onClick={() => setUsageTargetIng(null)}
-                className="text-slate-500 hover:text-slate-700 text-sm p-1 cursor-pointer"
+                className="text-stone-500 hover:text-stone-700 text-sm p-1 cursor-pointer"
               >
                 ✕
               </button>
@@ -354,7 +354,7 @@ export default function RestaurantIngredientSection({
               <div>
                 <label
                   htmlFor={`${baseId}-usage-menu`}
-                  className="block text-xs font-medium text-slate-700 mb-1"
+                  className="block text-xs font-medium text-stone-700 mb-1"
                 >
                   Pilih Menu Tujuan
                 </label>
@@ -363,7 +363,7 @@ export default function RestaurantIngredientSection({
                   required
                   value={usageMenuId}
                   onChange={(e) => setUsageMenuId(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg p-2 text-xs bg-white outline-none focus:border-[#143628]"
+                  className="w-full border border-stone-300 rounded-lg p-2 text-xs bg-white outline-none focus:border-[#143628]"
                 >
                   {menus.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -377,7 +377,7 @@ export default function RestaurantIngredientSection({
                 <div>
                   <label
                     htmlFor={`${baseId}-usage-qty`}
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-xs font-medium text-stone-700 mb-1"
                   >
                     Jumlah Dipakai ({usageTargetIng.unit})
                   </label>
@@ -390,13 +390,13 @@ export default function RestaurantIngredientSection({
                     required
                     value={usageQty}
                     onChange={(e) => setUsageQty(e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+                    className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor={`${baseId}-usage-added-stock`}
-                    className="block text-xs font-medium text-slate-700 mb-1"
+                    className="block text-xs font-medium text-stone-700 mb-1"
                   >
                     Tambah Stok Jadi (Opsional)
                   </label>
@@ -407,7 +407,7 @@ export default function RestaurantIngredientSection({
                     max="100000"
                     value={usageAddedStock}
                     onChange={(e) => setUsageAddedStock(e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+                    className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
                   />
                 </div>
               </div>
@@ -422,7 +422,7 @@ export default function RestaurantIngredientSection({
               <div>
                 <label
                   htmlFor={`${baseId}-usage-notes`}
-                  className="block text-xs font-medium text-slate-700 mb-1"
+                  className="block text-xs font-medium text-stone-700 mb-1"
                 >
                   Catatan (Opsional)
                 </label>
@@ -432,15 +432,15 @@ export default function RestaurantIngredientSection({
                   placeholder="cth: Masak batch siang 20 potong"
                   value={usageNotes}
                   onChange={(e) => setUsageNotes(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+                  className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
                 />
               </div>
 
-              <div className="flex gap-2 pt-2 border-t border-slate-200">
+              <div className="flex gap-2 pt-2 border-t border-stone-200">
                 <button
                   type="button"
                   onClick={() => setUsageTargetIng(null)}
-                  className="flex-1 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                  className="flex-1 py-2 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg cursor-pointer"
                 >
                   Batal
                 </button>
@@ -468,14 +468,14 @@ export default function RestaurantIngredientSection({
         maxWidthClass="max-w-md"
       >
         <div className="space-y-4">
-          <div className="flex justify-between items-center border-b border-slate-200 pb-3">
-            <h3 id={`${baseId}-add-ing-title`} className="font-bold text-slate-900 text-sm">
+          <div className="flex justify-between items-center border-b border-stone-200 pb-3">
+            <h3 id={`${baseId}-add-ing-title`} className="font-bold text-stone-900 text-sm">
               Tambah Stok Bahan Pokok Manual
             </h3>
             <button
               type="button"
               onClick={() => setIsAddIngOpen(false)}
-              className="text-slate-500 hover:text-slate-700 text-sm p-1 cursor-pointer"
+              className="text-stone-500 hover:text-stone-700 text-sm p-1 cursor-pointer"
             >
               ✕
             </button>
@@ -485,7 +485,7 @@ export default function RestaurantIngredientSection({
             <div>
               <label
                 htmlFor={`${baseId}-manual-ing-name`}
-                className="block text-xs font-medium text-slate-700 mb-1"
+                className="block text-xs font-medium text-stone-700 mb-1"
               >
                 Nama Bahan Pokok
               </label>
@@ -496,7 +496,7 @@ export default function RestaurantIngredientSection({
                 placeholder="cth: Dada Ayam Fillet / Tepung Terigu"
                 value={ingName}
                 onChange={(e) => setIngName(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+                className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
               />
             </div>
 
@@ -504,7 +504,7 @@ export default function RestaurantIngredientSection({
               <div>
                 <label
                   htmlFor={`${baseId}-manual-ing-qty`}
-                  className="block text-xs font-medium text-slate-700 mb-1"
+                  className="block text-xs font-medium text-stone-700 mb-1"
                 >
                   Jumlah Beli
                 </label>
@@ -517,13 +517,13 @@ export default function RestaurantIngredientSection({
                   placeholder="cth: 10"
                   value={ingQty}
                   onChange={(e) => setIngQty(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+                  className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
                 />
               </div>
               <div>
                 <label
                   htmlFor={`${baseId}-manual-ing-unit`}
-                  className="block text-xs font-medium text-slate-700 mb-1"
+                  className="block text-xs font-medium text-stone-700 mb-1"
                 >
                   Satuan
                 </label>
@@ -534,13 +534,13 @@ export default function RestaurantIngredientSection({
                   placeholder="kg / liter"
                   value={ingUnit}
                   onChange={(e) => setIngUnit(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+                  className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
                 />
               </div>
               <div>
                 <label
                   htmlFor={`${baseId}-manual-ing-cost`}
-                  className="block text-xs font-medium text-slate-700 mb-1"
+                  className="block text-xs font-medium text-stone-700 mb-1"
                 >
                   Harga/Unit (Rp)
                 </label>
@@ -552,16 +552,16 @@ export default function RestaurantIngredientSection({
                   placeholder="cth: 45000"
                   value={ingCostPerUnit}
                   onChange={(e) => setIngCostPerUnit(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+                  className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
                 />
               </div>
             </div>
 
-            <div className="flex gap-2 pt-2 border-t border-slate-200">
+            <div className="flex gap-2 pt-2 border-t border-stone-200">
               <button
                 type="button"
                 onClick={() => setIsAddIngOpen(false)}
-                className="flex-1 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                className="flex-1 py-2 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg cursor-pointer"
               >
                 Batal
               </button>

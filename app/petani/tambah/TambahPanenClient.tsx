@@ -131,7 +131,7 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
     return {
       status: "FAIR",
       badge: "Harga Wajar & Sesuai Acuan",
-      color: "bg-lime-50 text-[#143628] border-lime-300",
+      color: "bg-[#EBF1EC] text-[#143628] border-[#C5D7CA]",
       message: `Harga Anda kompetitif dan sesuai rentang acuan resmi ${matchedBenchmark.source} (Rp ${refPrice.toLocaleString("id-ID")} - Rp ${consumerRef.toLocaleString("id-ID")}).`,
     };
   }, [matchedBenchmark, priceFarmer]);
@@ -229,14 +229,14 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
     <div className="p-4 max-w-3xl mx-auto space-y-4 font-sans">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Tambah Hasil Panen Baru</h1>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <h1 className="text-xl font-bold text-stone-900">Tambah Hasil Panen Baru</h1>
+          <p className="text-xs text-stone-500 mt-0.5">
             Daftarkan komoditas dengan acuan harga resmi pemerintah dan kalkulator biaya tanaman.
           </p>
         </div>
         <Link
           href="/petani"
-          className="text-xs text-gray-600 hover:text-gray-900 font-medium px-3 py-1.5 border border-gray-200 rounded-lg bg-white"
+          className="text-xs text-stone-600 hover:text-stone-900 font-medium px-3 py-1.5 border border-stone-200 rounded-lg bg-white"
         >
           Kembali ke Dashboard
         </Link>
@@ -248,7 +248,7 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
           <button
             type="button"
             onClick={() => setErrorMessage(null)}
-            className="text-gray-400 hover:text-gray-600 p-1 text-xs cursor-pointer"
+            className="text-stone-400 hover:text-stone-600 p-1 text-xs cursor-pointer"
           >
             ✕
           </button>
@@ -257,8 +257,8 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
 
       {/* Quick Chips Acuan Pemerintah */}
       {benchmarkPrices.length > 0 && (
-        <div className="bg-white p-3.5 rounded-xl border border-gray-200 shadow-2xs space-y-1.5">
-          <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block">
+        <div className="bg-white p-3.5 rounded-xl border border-stone-200 shadow-2xs space-y-1.5">
+          <span className="text-[11px] font-bold text-stone-500 uppercase tracking-wider block">
             Pilih Cepat Komoditas Standar Pemerintah:
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -274,7 +274,7 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
                 className={`text-xs px-2.5 py-1 rounded-full border transition cursor-pointer ${
                   name.toLowerCase() === b.commodityName.toLowerCase()
                     ? "bg-[#143628] text-white border-[#143628] font-bold"
-                    : "bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200 font-medium"
+                    : "bg-stone-50 hover:bg-stone-100 text-stone-700 border-stone-200 font-medium"
                 }`}
               >
                 {b.commodityName} (Rp {b.priceFarmer.toLocaleString("id-ID")})
@@ -285,11 +285,11 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
       )}
 
       {/* Form Utama */}
-      <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs space-y-4">
+      <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs space-y-4">
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* 1. Nama Komoditas */}
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label className="block text-xs font-semibold text-stone-700 mb-1">
               Nama Komoditas Hasil Panen
             </label>
             <input
@@ -298,13 +298,13 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
               placeholder="Contoh: Cabai Rawit Merah, Bawang Merah, Wortel Organik"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg p-2.5 text-xs outline-none focus:border-[#143628] text-gray-900 bg-white"
+              className="w-full border border-stone-300 rounded-lg p-2.5 text-xs outline-none focus:border-[#143628] text-stone-900 bg-white"
             />
           </div>
 
           {/* Kartu Acuan Resmi Pemerintah Jika Ada Kecocokan */}
           {matchedBenchmark && (
-            <div className="bg-linear-to-r from-lime-50/70 to-emerald-50/50 border border-lime-300 p-3.5 rounded-xl space-y-2 animate-in fade-in duration-150">
+            <div className="bg-linear-to-r from-[#EBF1EC] to-[#F7F6F2] border border-[#C5D7CA] p-3.5 rounded-xl space-y-2 animate-in fade-in duration-150">
               <div className="flex justify-between items-start gap-2">
                 <div className="flex items-center gap-1.5">
                   <span className="text-base"> </span>
@@ -312,7 +312,7 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
                     <span className="text-xs font-bold text-[#143628] block">
                       Harga Acuan Resmi {matchedBenchmark.source} ({matchedBenchmark.commodityName})
                     </span>
-                    <span className="text-[11px] text-gray-500">
+                    <span className="text-[11px] text-stone-500">
                       Wilayah: {matchedBenchmark.region || "Nasional"} • {matchedBenchmark.notes || "Panel Harga Pangan"}
                     </span>
                   </div>
@@ -326,15 +326,15 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 pt-1 border-t border-lime-200/60 text-xs">
+              <div className="grid grid-cols-2 gap-3 pt-1 border-t border-[#C5D7CA] text-xs">
                 <div>
-                  <span className="text-gray-500 block text-[11px]">Batas Beli Wajar di Petani:</span>
+                  <span className="text-stone-500 block text-[11px]">Batas Beli Wajar di Petani:</span>
                   <span className="font-extrabold text-[#143628] text-sm">
                     Rp {matchedBenchmark.priceFarmer.toLocaleString("id-ID")} / {matchedBenchmark.unit}
                   </span>
                 </div>
                 <div>
-                  <span className="text-gray-500 block text-[11px]">Batas Wajar Restoran (HET):</span>
+                  <span className="text-stone-500 block text-[11px]">Batas Wajar Restoran (HET):</span>
                   <span className="font-extrabold text-blue-900 text-sm">
                     Rp {matchedBenchmark.priceConsumer.toLocaleString("id-ID")} / {matchedBenchmark.unit}
                   </span>
@@ -346,7 +346,7 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
           {/* 2. Jumlah Stok & Satuan */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 mb-1">
                 Jumlah Stok Panen
               </label>
               <input
@@ -356,15 +356,15 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
                 placeholder="Contoh: 100"
                 value={stock}
                 onChange={(e) => setStock(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg p-2.5 text-xs outline-none focus:border-[#143628] text-gray-900 bg-white"
+                className="w-full border border-stone-300 rounded-lg p-2.5 text-xs outline-none focus:border-[#143628] text-stone-900 bg-white"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Satuan</label>
+              <label className="block text-xs font-semibold text-stone-700 mb-1">Satuan</label>
               <select
                 value={unit}
                 onChange={(e) => setUnit(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg p-2.5 text-xs outline-none focus:border-[#143628] text-gray-900 bg-white cursor-pointer"
+                className="w-full border border-stone-300 rounded-lg p-2.5 text-xs outline-none focus:border-[#143628] text-stone-900 bg-white cursor-pointer"
               >
                 <option value="kg">Kilogram (kg)</option>
                 <option value="ikat">Ikat</option>
@@ -377,7 +377,7 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
           {/* 3. Harga Jual Petani & Modal Pokok Tani */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 mb-1">
                 Harga Jual ke Hub (Rp / {unit})
               </label>
               <input
@@ -387,7 +387,7 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
                 placeholder="Contoh: 28000"
                 value={priceFarmer}
                 onChange={(e) => setPriceFarmer(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg p-2.5 text-xs outline-none focus:border-[#143628] text-gray-900 bg-white font-bold"
+                className="w-full border border-stone-300 rounded-lg p-2.5 text-xs outline-none focus:border-[#143628] text-stone-900 bg-white font-bold"
               />
               {priceEvaluation && (
                 <div className={`mt-1.5 p-2 rounded-lg border text-[11px] ${priceEvaluation.color}`}>
@@ -399,7 +399,7 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
 
             <div>
               <div className="flex justify-between items-center mb-1">
-                <label className="text-xs font-semibold text-gray-700">
+                <label className="text-xs font-semibold text-stone-700">
                   Modal per {unit} (HPP Pokok)
                 </label>
                 <button
@@ -418,9 +418,9 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
                 placeholder="cth: 14000 (bibit/pupuk/upah)"
                 value={costFarmer}
                 onChange={(e) => setCostFarmer(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg p-2.5 text-xs outline-none focus:border-[#143628] text-gray-900 bg-white"
+                className="w-full border border-stone-300 rounded-lg p-2.5 text-xs outline-none focus:border-[#143628] text-stone-900 bg-white"
               />
-              <span className="text-[11px] text-gray-400 mt-1 block">
+              <span className="text-[11px] text-stone-400 mt-1 block">
                 {calculatedDetails
                   ? `✓ Dihitung dari rincian kebutuhan tanaman (Total Biaya Rp ${calculatedDetails.totalCropCost.toLocaleString("id-ID")})`
                   : "Estimasi total pengeluaran per satuan panen untuk menghitung untung bersih"}
@@ -432,20 +432,20 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
               PANEL KALKULATOR KEBUTUHAN TANAMAN
              ======================================================== */}
           {showCalculator && (
-            <div className="bg-lime-50/50 rounded-2xl border-2 border-lime-300 p-4 space-y-3 animate-in fade-in duration-150">
-              <div className="flex justify-between items-center border-b border-lime-200 pb-2">
+            <div className="bg-[#EBF1EC] rounded-2xl border-2 border-[#C5D7CA] p-4 space-y-3 animate-in fade-in duration-150">
+              <div className="flex justify-between items-center border-b border-[#C5D7CA] pb-2">
                 <div>
                   <h3 className="text-xs font-bold text-[#143628] flex items-center gap-1.5">
                     <span> Kalkulator Kebutuhan Tanaman & Laba Bersih</span>
                   </h3>
-                  <p className="text-[11px] text-gray-600 mt-0.5">
+                  <p className="text-[11px] text-stone-600 mt-0.5">
                     Masukkan pengeluaran kebutuhan bertani Anda, sistem akan menghitung HPP modal dan simulasi keuntungan bersih secara otomatis.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowCalculator(false)}
-                  className="text-gray-400 hover:text-gray-600 text-xs p-1"
+                  className="text-stone-400 hover:text-stone-600 text-xs p-1"
                 >
                   ✕
                 </button>
@@ -453,7 +453,7 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                 <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-stone-700 mb-1">
                     1. Biaya Benih / Bibit (Rp)
                   </label>
                   <input
@@ -462,12 +462,12 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
                     placeholder="cth: 200000"
                     value={seedCost}
                     onChange={(e) => setSeedCost(e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg p-2 text-xs bg-white outline-none focus:border-[#143628]"
+                    className="w-full border border-stone-300 rounded-lg p-2 text-xs bg-white outline-none focus:border-[#143628]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-stone-700 mb-1">
                     2. Biaya Pupuk & Nutrisi (Rp)
                   </label>
                   <input
@@ -476,12 +476,12 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
                     placeholder="cth: 450000 (NPK/Urea/Kandang)"
                     value={fertilizerCost}
                     onChange={(e) => setFertilizerCost(e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg p-2 text-xs bg-white outline-none focus:border-[#143628]"
+                    className="w-full border border-stone-300 rounded-lg p-2 text-xs bg-white outline-none focus:border-[#143628]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-stone-700 mb-1">
                     3. Obat & Pestisida Hama (Rp)
                   </label>
                   <input
@@ -490,12 +490,12 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
                     placeholder="cth: 150000"
                     value={pesticideCost}
                     onChange={(e) => setPesticideCost(e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg p-2 text-xs bg-white outline-none focus:border-[#143628]"
+                    className="w-full border border-stone-300 rounded-lg p-2 text-xs bg-white outline-none focus:border-[#143628]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-stone-700 mb-1">
                     4. Tenaga Kerja & Olah Lahan (Rp)
                   </label>
                   <input
@@ -504,12 +504,12 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
                     placeholder="cth: 500000 (cangkul/buruh petik)"
                     value={laborCost}
                     onChange={(e) => setLaborCost(e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg p-2 text-xs bg-white outline-none focus:border-[#143628]"
+                    className="w-full border border-stone-300 rounded-lg p-2 text-xs bg-white outline-none focus:border-[#143628]"
                   />
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-semibold text-gray-700 mb-1">
+                  <label className="block text-[11px] font-semibold text-stone-700 mb-1">
                     5. Operasional Kebun Lainnya (Rp)
                   </label>
                   <input
@@ -518,33 +518,33 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
                     placeholder="cth: 100000 (BBM pompa air, mulsa plastik, tali ajir)"
                     value={otherCost}
                     onChange={(e) => setOtherCost(e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg p-2 text-xs bg-white outline-none focus:border-[#143628]"
+                    className="w-full border border-stone-300 rounded-lg p-2 text-xs bg-white outline-none focus:border-[#143628]"
                   />
                 </div>
               </div>
 
               {/* Rangkuman Hasil Kalkulasi */}
-              <div className="bg-white p-3 rounded-xl border border-lime-300 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <div className="bg-white p-3 rounded-xl border border-[#C5D7CA] grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                 <div>
-                  <span className="text-gray-500 text-[11px] block">Total Biaya Tanaman:</span>
-                  <span className="font-bold text-gray-900 text-sm">
+                  <span className="text-stone-500 text-[11px] block">Total Biaya Tanaman:</span>
+                  <span className="font-bold text-stone-900 text-sm">
                     Rp {cropCostCalc.totalCropCost.toLocaleString("id-ID")}
                   </span>
                 </div>
                 <div>
-                  <span className="text-gray-500 text-[11px] block">Modal HPP Pokok:</span>
+                  <span className="text-stone-500 text-[11px] block">Modal HPP Pokok:</span>
                   <span className="font-bold text-[#143628] text-sm">
                     Rp {cropCostCalc.costPerUnit.toLocaleString("id-ID")} / {unit}
                   </span>
                 </div>
                 <div>
-                  <span className="text-gray-500 text-[11px] block">Estimasi Omzet:</span>
-                  <span className="font-bold text-gray-900 text-sm">
+                  <span className="text-stone-500 text-[11px] block">Estimasi Omzet:</span>
+                  <span className="font-bold text-stone-900 text-sm">
                     Rp {cropCostCalc.totalOmzet.toLocaleString("id-ID")}
                   </span>
                 </div>
                 <div>
-                  <span className="text-gray-500 text-[11px] block">Simulasi Laba Bersih:</span>
+                  <span className="text-stone-500 text-[11px] block">Simulasi Laba Bersih:</span>
                   <span
                     className={`font-black text-sm ${
                       cropCostCalc.netProfit >= 0 ? "text-[#143628]" : "text-rose-600"
@@ -570,7 +570,7 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
 
           {/* 4. Foto Panen */}
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label className="block text-xs font-semibold text-stone-700 mb-1">
               Foto Komoditas Panen
             </label>
             <input
@@ -580,11 +580,11 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
               accept="image/*"
               onChange={handleImageChange}
               disabled={compressing}
-              className="w-full text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 cursor-pointer disabled:opacity-50"
+              className="w-full text-xs text-stone-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-stone-100 file:text-stone-700 hover:file:bg-stone-200 cursor-pointer disabled:opacity-50"
             />
-            {compressing && <p className="text-[10px] text-gray-500 mt-1">Mengompres foto...</p>}
+            {compressing && <p className="text-[10px] text-stone-500 mt-1">Mengompres foto...</p>}
             {previewUrl && !compressing && (
-              <div className="mt-2 relative rounded-xl overflow-hidden border border-gray-200 w-full h-40">
+              <div className="mt-2 relative rounded-xl overflow-hidden border border-stone-200 w-full h-40">
                 <Image src={previewUrl} alt="Preview" fill className="object-cover" unoptimized />
                 <button
                   type="button"
@@ -592,7 +592,7 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
                     setSelectedImage(null);
                     setPreviewUrl(null);
                   }}
-                  className="absolute top-2 right-2 bg-gray-900/80 text-white text-[10px] px-2 py-0.5 rounded cursor-pointer"
+                  className="absolute top-2 right-2 bg-stone-900/80 text-white text-[10px] px-2 py-0.5 rounded cursor-pointer"
                 >
                   Batal
                 </button>

@@ -59,34 +59,32 @@ export default function HarvestCollectionSection({
     <div className="space-y-6">
       {/* Baris 4 Metrik Utama (KPI) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-2xs">
-          <span className="text-xs font-semibold text-gray-500 block">Total Panen Terdaftar</span>
-          <p className="text-xl font-bold text-gray-900 mt-1">{stats.totalProducts} Komoditas</p>
-          <p className="text-[11px] text-gray-400 mt-0.5">Seluruh hasil panen kebun</p>
+        <div className="bg-white p-4 rounded-xl border border-[#E5E2DA] shadow-2xs">
+          <span className="text-xs font-semibold text-stone-500 block">Total Panen Terdaftar</span>
+          <p className="text-xl font-bold text-stone-900 mt-1">{stats.totalProducts} Komoditas</p>
+          <p className="text-[11px] text-stone-400 mt-0.5">Seluruh hasil panen kebun</p>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-2xs">
-          <span className="text-xs font-semibold text-gray-500 block">Diverifikasi Toko Hub</span>
-          <p className="text-xl font-bold text-gray-900 mt-1">{stats.verifiedCount} Panen</p>
-          <p className="text-[11px] text-gray-400 mt-0.5">Siap didistribusi ke restoran</p>
+        <div className="bg-white p-4 rounded-xl border border-[#E5E2DA] shadow-2xs">
+          <span className="text-xs font-semibold text-stone-500 block">Diverifikasi Toko Hub</span>
+          <p className="text-xl font-bold text-stone-900 mt-1">{stats.verifiedCount} Panen</p>
+          <p className="text-[11px] text-stone-400 mt-0.5">Siap didistribusi ke restoran</p>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-2xs">
-          <span className="text-xs font-semibold text-gray-500 block">Total Unit Terjual</span>
-          <p className="text-xl font-bold text-gray-900 mt-1">{stats.totalSoldUnits} Unit</p>
-          <p className="text-[11px] text-gray-400 mt-0.5">Telah terserap pasar</p>
+        <div className="bg-white p-4 rounded-xl border border-[#E5E2DA] shadow-2xs">
+          <span className="text-xs font-semibold text-stone-500 block">Total Unit Terjual</span>
+          <p className="text-xl font-bold text-stone-900 mt-1">{stats.totalSoldUnits} Unit</p>
+          <p className="text-[11px] text-stone-400 mt-0.5">Telah terserap pasar</p>
         </div>
 
-        <div className="bg-linear-to-br from-white to-lime-50/40 p-4 rounded-2xl border-2 border-[#143628] shadow-xs relative overflow-hidden">
-          <div>
-            <span className="text-xs font-bold text-[#143628] uppercase tracking-wide block">
-              Estimasi Omzet Penjualan
-            </span>
-          </div>
-          <p className="text-2xl font-black text-[#143628] mt-1">
+        <div className="bg-[#EBF1EC] p-4 rounded-xl border border-[#C5D7CA] shadow-2xs">
+          <span className="text-xs font-semibold text-[#143628] block">
+            Estimasi Omzet Penjualan
+          </span>
+          <p className="text-2xl font-extrabold text-[#143628] mt-1">
             Rp {stats.totalRevenue.toLocaleString("id-ID")}
           </p>
-          <p className="text-[11px] text-[#143628]/80 font-medium mt-0.5">
+          <p className="text-[11px] text-[#143628]/75 font-medium mt-0.5">
             Total bruto omzet dari Toko Hub
           </p>
         </div>
@@ -105,24 +103,24 @@ export default function HarvestCollectionSection({
 
         {/* Kanan — Koleksi Panen Saya (Full width saat Form Cepat tertutup) */}
         <div className={`${showAddForm ? "w-full lg:w-[62%]" : "w-full"} space-y-4`}>
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-gray-200 pb-3">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-[#E5E2DA] pb-3">
             <div>
-              <h2 className="text-base font-bold text-gray-900">
+              <h2 className="text-base font-bold text-stone-900">
                 Koleksi Panen Saya ({products.length})
               </h2>
-              <span className="text-xs text-gray-500">Status verifikasi dan stok komoditas</span>
+              <span className="text-xs text-stone-500">Status verifikasi dan stok komoditas</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               {/* Filter Tab Panen */}
-              <div className="flex bg-gray-100 p-0.5 rounded-xl border border-gray-200 text-xs font-semibold">
+              <div className="flex bg-[#F1EFE9] p-0.5 rounded-xl border border-[#E5E2DA] text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => setHarvestFilter("SEMUA")}
                   className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                     harvestFilter === "SEMUA"
                       ? "bg-white text-[#143628] font-bold shadow-2xs"
-                      : "text-gray-600 hover:text-gray-900"
+                      : "text-stone-600 hover:text-stone-900"
                   }`}
                 >
                   Semua ({products.length})
@@ -133,7 +131,7 @@ export default function HarvestCollectionSection({
                   className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                     harvestFilter === "AKTIF"
                       ? "bg-white text-[#143628] font-bold shadow-2xs"
-                      : "text-gray-600 hover:text-gray-900"
+                      : "text-stone-600 hover:text-stone-900"
                   }`}
                 >
                   Tersedia ({products.filter((p) => p.stock > 0).length})
@@ -144,7 +142,7 @@ export default function HarvestCollectionSection({
                   className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                     harvestFilter === "HABIS"
                       ? "bg-white text-[#143628] font-bold shadow-2xs"
-                      : "text-gray-600 hover:text-gray-900"
+                      : "text-stone-600 hover:text-stone-900"
                   }`}
                 >
                   Habis/Arsip ({products.filter((p) => p.stock === 0).length})
@@ -154,7 +152,7 @@ export default function HarvestCollectionSection({
               <button
                 type="button"
                 onClick={onToggleAddForm}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 transition cursor-pointer"
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#E5E2DA] bg-white hover:bg-[#F1EFE9] text-stone-700 transition cursor-pointer"
               >
                 {showAddForm ? "Tutup Form Cepat" : "Input Cepat"}
               </button>
@@ -169,15 +167,15 @@ export default function HarvestCollectionSection({
           </div>
 
           {filteredProducts.length === 0 ? (
-            <div className="bg-white p-8 rounded-2xl border border-gray-200 text-center">
-              <p className="font-semibold text-gray-800 text-sm">
+            <div className="bg-white p-8 rounded-2xl border border-[#E5E2DA] text-center">
+              <p className="font-semibold text-stone-800 text-sm">
                 {harvestFilter === "AKTIF"
                   ? "Tidak ada komoditas aktif dengan stok tersedia."
                   : harvestFilter === "HABIS"
                   ? "Belum ada komoditas panen yang habis atau diarsipkan."
                   : "Belum ada panen yang didaftarkan"}
               </p>
-              <p className="text-xs text-gray-400 mt-1">
+              <p className="text-xs text-stone-400 mt-1">
                 {harvestFilter === "SEMUA"
                   ? "Klik '+ Upload Panen Baru' atau 'Input Cepat' untuk mengunggah komoditas hasil tani Anda."
                   : "Ganti filter ke 'Semua' untuk melihat seluruh komoditas hasil panen Anda."}
@@ -194,11 +192,11 @@ export default function HarvestCollectionSection({
                 return (
                   <div
                     key={item.id}
-                    className="bg-white rounded-2xl border border-gray-200 overflow-hidden flex flex-col justify-between shadow-2xs hover:shadow-sm transition"
+                    className="bg-white rounded-2xl border border-[#E5E2DA] overflow-hidden flex flex-col justify-between shadow-2xs hover:shadow-sm transition"
                   >
                     <div>
                       {/* Foto */}
-                      <div className="relative h-44 w-full bg-gray-100 overflow-hidden">
+                      <div className="relative h-44 w-full bg-stone-100 overflow-hidden">
                         {imgValid && item.imageUrl ? (
                           <Image
                             src={item.imageUrl}
@@ -209,7 +207,7 @@ export default function HarvestCollectionSection({
                             unoptimized
                           />
                         ) : (
-                          <div className="w-full h-full flex flex-col items-center justify-center text-gray-400 text-xs bg-gray-50">
+                          <div className="w-full h-full flex flex-col items-center justify-center text-stone-400 text-xs bg-[#F1EFE9]">
                             <span>Belum ada foto</span>
                           </div>
                         )}
@@ -217,11 +215,11 @@ export default function HarvestCollectionSection({
                         {/* Badge Status Verifikasi */}
                         <div className="absolute top-2.5 left-2.5 z-10">
                           {item.isVerified ? (
-                            <span className="bg-[#143628] text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-2xs">
+                            <span className="bg-[#143628]/95 text-white text-[10px] font-semibold px-2 py-0.5 rounded-md shadow-2xs">
                               Diverifikasi Hub
                             </span>
                           ) : (
-                            <span className="bg-gray-800/80 backdrop-blur-xs text-white text-[10px] font-medium px-2 py-0.5 rounded-full shadow-2xs">
+                            <span className="bg-stone-900/80 backdrop-blur-xs text-white text-[10px] font-medium px-2 py-0.5 rounded-md shadow-2xs">
                               Menunggu Verifikasi
                             </span>
                           )}
@@ -230,11 +228,11 @@ export default function HarvestCollectionSection({
                         {/* Badge Status Stok */}
                         <div className="absolute top-2.5 right-2.5 z-10">
                           {item.stock > 0 ? (
-                            <span className="bg-[#84cc16] text-[#143628] text-[10px] font-bold px-2 py-0.5 rounded-full shadow-2xs">
+                            <span className="bg-[#EBF1EC]/95 text-[#143628] border border-[#C5D7CA] text-[10px] font-semibold px-2 py-0.5 rounded-md shadow-2xs">
                               Stok Tersedia
                             </span>
                           ) : (
-                            <span className="bg-rose-700 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full shadow-2xs">
+                            <span className="bg-rose-700 text-white text-[10px] font-semibold px-2 py-0.5 rounded-md shadow-2xs">
                               Panen Habis
                             </span>
                           )}
@@ -244,15 +242,15 @@ export default function HarvestCollectionSection({
                       {/* Detail Panen */}
                       <div className="p-4 space-y-2.5">
                         <div className="flex justify-between items-start gap-2">
-                          <h3 className="font-bold text-gray-900 text-sm line-clamp-1">{item.name}</h3>
-                          <span className="text-xs font-extrabold text-[#143628] bg-lime-50 border border-lime-200 px-2 py-0.5 rounded shrink-0">
+                          <h3 className="font-bold text-stone-900 text-sm line-clamp-1">{item.name}</h3>
+                          <span className="text-xs font-bold text-[#143628] bg-[#EBF1EC] border border-[#C5D7CA] px-2 py-0.5 rounded-md shrink-0">
                             Rp {item.priceFarmer.toLocaleString("id-ID")}/{item.unit}
                           </span>
                         </div>
 
-                        <div className="text-xs text-gray-600 space-y-1 bg-gray-50/70 p-2.5 rounded-xl border border-gray-100">
+                        <div className="text-xs text-stone-600 space-y-1 bg-[#F7F6F2] p-2.5 rounded-xl border border-[#E5E2DA]/80">
                           <div className="flex justify-between">
-                            <span className="text-gray-500">Sisa Stok:</span>
+                            <span className="text-stone-500">Sisa Stok:</span>
                             <strong
                               className={
                                 item.stock > 0
@@ -265,21 +263,21 @@ export default function HarvestCollectionSection({
                           </div>
                           {item.costFarmer ? (
                             <div className="flex justify-between">
-                              <span className="text-gray-500">Modal Bibit:</span>
-                              <span className="text-gray-700 font-medium">
+                              <span className="text-stone-500">Modal Bibit:</span>
+                              <span className="text-stone-700 font-medium">
                                 Rp {item.costFarmer.toLocaleString("id-ID")}/{item.unit}
                               </span>
                             </div>
                           ) : null}
                           <div className="flex justify-between">
-                            <span className="text-gray-500">Terjual:</span>
-                            <strong className="text-gray-800">
+                            <span className="text-stone-500">Terjual:</span>
+                            <strong className="text-stone-800">
                               {item.soldQuantity || 0} {item.unit}
                             </strong>
                           </div>
                           {item.verifiedBy && (
-                            <div className="pt-1 border-t border-gray-200/60 text-[11px] text-gray-600">
-                              Diambil Toko Hub: <strong>{item.verifiedBy.name}</strong>
+                            <div className="pt-1 border-t border-[#E5E2DA] text-[11px] text-stone-600">
+                              Diambil Toko Hub: <strong className="text-stone-800">{item.verifiedBy.name}</strong>
                             </div>
                           )}
                         </div>
@@ -287,11 +285,11 @@ export default function HarvestCollectionSection({
                     </div>
 
                     {/* Action Buttons: 3 Tombol Aksi (Edit Panen, Tandai Habis, Hapus) */}
-                    <div className="p-3.5 pt-0 border-t border-gray-100 mt-2 flex items-center gap-1.5">
+                    <div className="p-3.5 pt-2 border-t border-[#E5E2DA]/70 mt-1 flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => onEditProduct(item)}
-                        className="flex-1 py-1.5 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition cursor-pointer text-center"
+                        className="flex-1 py-1.5 text-xs font-semibold text-stone-700 bg-[#F1EFE9] hover:bg-stone-200 rounded-lg transition cursor-pointer text-center"
                       >
                         Edit Panen
                       </button>

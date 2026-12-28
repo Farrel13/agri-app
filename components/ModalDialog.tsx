@@ -72,7 +72,7 @@ export default function ModalDialog({
           onClose();
         }
       }}
-      className={`m-auto bg-white rounded-2xl border border-slate-200 shadow-xl w-[calc(100%-2rem)] ${maxWidthClass} max-h-[90vh] overflow-y-auto overscroll-contain ${paddingClass} backdrop:bg-black/45 backdrop:backdrop-blur-[2px] fixed inset-0`}
+      className={`m-auto bg-white rounded-2xl border border-stone-200 shadow-xl w-[calc(100%-2rem)] ${maxWidthClass} max-h-[90vh] overflow-y-auto overscroll-contain ${paddingClass} backdrop:bg-black/45 backdrop:backdrop-blur-[2px] fixed inset-0`}
     >
       {isOpen ? children : null}
     </dialog>

@@ -27,7 +27,7 @@ export default function Navbar() {
   const publicMenuHref = `/menu/${encodeURIComponent(username)}`;
 
   return (
-    <header className="bg-white border-b border-gray-200 sticky top-0 z-40 font-sans shadow-2xs">
+    <header className="bg-white border-b border-stone-200 sticky top-0 z-40 font-sans shadow-2xs">
       <div className="max-w-7xl mx-auto px-4 h-15 flex justify-between items-center gap-4">
         <div className="flex items-center gap-3 sm:gap-5">
           <button
@@ -36,7 +36,7 @@ export default function Navbar() {
             aria-expanded={mobileMenuOpen}
             aria-controls={mobileMenuId}
             aria-label="Buka menu navigasi"
-            className="sm:hidden p-1.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition cursor-pointer"
+            className="sm:hidden p-1.5 rounded-lg text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition cursor-pointer"
           >
             {mobileMenuOpen ? (
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -51,7 +51,7 @@ export default function Navbar() {
 
           <Link href="/" className="font-extrabold text-[#143628] text-lg flex items-center gap-2 tracking-tight">
             <span>RestoranApp</span>
-            <span className="hidden md:inline-block text-[10px] font-bold bg-lime-100 text-[#143628] border border-lime-300 px-2 py-0.5 rounded-full">
+            <span className="hidden md:inline-block text-[10px] font-bold bg-[#EBF1EC] text-[#143628] border border-[#C5D7CA] px-2 py-0.5 rounded-full">
               {restoName}
             </span>
           </Link>
@@ -62,8 +62,8 @@ export default function Navbar() {
               aria-current={pathname === "/" ? "page" : undefined}
               className={`px-3 py-1.5 rounded-lg transition ${
                 pathname === "/"
-                  ? "bg-lime-50 text-[#143628] font-bold border border-lime-300 underline decoration-2 underline-offset-4"
-                  : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                  ? "bg-[#EBF1EC] text-[#143628] font-bold border border-[#C5D7CA] underline decoration-2 underline-offset-4"
+                  : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
               }`}
             >
               Menu &amp; Kasir
@@ -73,8 +73,8 @@ export default function Navbar() {
               aria-current={pathname === "/keuangan" ? "page" : undefined}
               className={`px-3 py-1.5 rounded-lg transition ${
                 pathname === "/keuangan"
-                  ? "bg-lime-50 text-[#143628] font-bold border border-lime-300 underline decoration-2 underline-offset-4"
-                  : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                  ? "bg-[#EBF1EC] text-[#143628] font-bold border border-[#C5D7CA] underline decoration-2 underline-offset-4"
+                  : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
               }`}
             >
               Kelola Menu &amp; Keuangan
@@ -84,8 +84,8 @@ export default function Navbar() {
               aria-current={pathname.startsWith("/menu/") ? "page" : undefined}
               className={`px-3 py-1.5 rounded-lg transition ${
                 pathname.startsWith("/menu/")
-                  ? "bg-lime-50 text-[#143628] font-bold border border-lime-300 underline decoration-2 underline-offset-4"
-                  : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                  ? "bg-[#EBF1EC] text-[#143628] font-bold border border-[#C5D7CA] underline decoration-2 underline-offset-4"
+                  : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
               }`}
             >
               Etalase Publik
@@ -94,11 +94,11 @@ export default function Navbar() {
         </div>
 
         <div className="flex gap-2 sm:gap-3 items-center">
-          <div className="hidden sm:flex items-center gap-1.5 bg-gray-50 border border-gray-200 px-2.5 py-1 rounded-xl text-xs">
-            <span className="font-semibold text-gray-800 max-w-35 truncate" title={restoName}>
+          <div className="hidden sm:flex items-center gap-1.5 bg-stone-50 border border-stone-200 px-2.5 py-1 rounded-xl text-xs">
+            <span className="font-semibold text-stone-800 max-w-35 truncate" title={restoName}>
               {username}
             </span>
-            <span className="text-gray-400 font-light">/</span>
+            <span className="text-stone-400 font-light">/</span>
             <span className="font-bold text-[#143628] text-[11px] tracking-wide">
               Restoran
             </span>
@@ -115,12 +115,12 @@ export default function Navbar() {
       </div>
 
       {mobileMenuOpen && (
-        <div id={mobileMenuId} className="sm:hidden border-t border-gray-100 bg-white px-4 py-3 space-y-2">
-          <div className="text-[11px] text-gray-500 font-medium px-2.5 py-1.5 bg-gray-50 rounded-xl border border-gray-100 flex justify-between items-center">
+        <div id={mobileMenuId} className="sm:hidden border-t border-stone-100 bg-white px-4 py-3 space-y-2">
+          <div className="text-[11px] text-stone-500 font-medium px-2.5 py-1.5 bg-stone-50 rounded-xl border border-stone-100 flex justify-between items-center">
             <span>
-              Restoran: <strong className="text-gray-800">{restoName}</strong>
+              Restoran: <strong className="text-stone-800">{restoName}</strong>
             </span>
-            <span className="bg-lime-100 text-[#143628] font-bold px-2 py-0.5 rounded-full text-[10px]">
+            <span className="bg-[#EBF1EC] text-[#143628] font-bold px-2 py-0.5 rounded-full text-[10px]">
               @{username}
             </span>
           </div>
@@ -131,8 +131,8 @@ export default function Navbar() {
               aria-current={pathname === "/" ? "page" : undefined}
               className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                 pathname === "/"
-                  ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
-                  : "text-gray-600 hover:bg-gray-50"
+                  ? "bg-[#EBF1EC] text-[#143628] font-bold border border-[#C5D7CA]"
+                  : "text-stone-600 hover:bg-stone-50"
               }`}
             >
               Menu &amp; Kasir
@@ -142,8 +142,8 @@ export default function Navbar() {
               aria-current={pathname === "/keuangan" ? "page" : undefined}
               className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                 pathname === "/keuangan"
-                  ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
-                  : "text-gray-600 hover:bg-gray-50"
+                  ? "bg-[#EBF1EC] text-[#143628] font-bold border border-[#C5D7CA]"
+                  : "text-stone-600 hover:bg-stone-50"
               }`}
             >
               Kelola Menu &amp; Keuangan
@@ -153,8 +153,8 @@ export default function Navbar() {
               aria-current={pathname.startsWith("/menu/") ? "page" : undefined}
               className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                 pathname.startsWith("/menu/")
-                  ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
-                  : "text-gray-600 hover:bg-gray-50"
+                  ? "bg-[#EBF1EC] text-[#143628] font-bold border border-[#C5D7CA]"
+                  : "text-stone-600 hover:bg-stone-50"
               }`}
             >
               Etalase Publik Pelanggan

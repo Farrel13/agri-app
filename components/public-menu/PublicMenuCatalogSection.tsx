@@ -66,7 +66,7 @@ export default function PublicMenuCatalogSection({
               Cari menu di restoran ini
             </label>
             <svg
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-500 pointer-events-none"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -89,14 +89,14 @@ export default function PublicMenuCatalogSection({
               autoCapitalize="none"
               spellCheck={false}
               enterKeyHint="search"
-              className="pl-10 pr-8 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 w-full focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs"
+              className="pl-10 pr-8 py-2.5 rounded-xl border border-stone-300 bg-white text-sm text-stone-900 w-full focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => onSearchChange("")}
                 aria-label="Hapus pencarian"
-                className="absolute inset-y-0 right-3 flex items-center text-slate-500 hover:text-slate-700 text-sm cursor-pointer"
+                className="absolute inset-y-0 right-3 flex items-center text-stone-500 hover:text-stone-700 text-sm cursor-pointer"
               >
                 ✕
               </button>
@@ -111,7 +111,7 @@ export default function PublicMenuCatalogSection({
               id={`${baseId}-pub-sort`}
               value={sortBy}
               onChange={(e) => onSortChange(e.target.value as MenuSortOption)}
-              className="w-full sm:w-auto px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs cursor-pointer"
+              className="w-full sm:w-auto px-3 py-2.5 rounded-xl border border-stone-300 bg-white text-xs font-semibold text-stone-700 focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs cursor-pointer"
             >
               <option value="POPULAR">Urutkan: Paling Laris</option>
               <option value="PRICE_ASC">Harga Terendah</option>
@@ -130,7 +130,7 @@ export default function PublicMenuCatalogSection({
               className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
                 selectedCategory === cat
                   ? "bg-[#143628] text-white border-[#143628] shadow-2xs"
-                  : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+                  : "bg-white text-stone-700 border-stone-300 hover:bg-stone-50"
               }`}
             >
               {cat === "ALL" ? "Semua Menu" : MENU_CATEGORY_LABELS[cat] || cat}
@@ -140,13 +140,13 @@ export default function PublicMenuCatalogSection({
       </search>
 
       {filteredMenus.length === 0 ? (
-        <div className="py-16 text-center bg-white rounded-2xl border border-slate-200 p-8 space-y-3">
-          <p className="font-bold text-slate-900 text-sm">
+        <div className="py-16 text-center bg-white rounded-2xl border border-stone-200 p-8 space-y-3">
+          <p className="font-bold text-stone-900 text-sm">
             {totalMenuCount === 0
               ? "Belum ada menu yang dipublikasikan oleh restoran ini"
               : "Menu tidak ditemukan"}
           </p>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-stone-600">
             {totalMenuCount === 0
               ? isOwner
                 ? "Tambahkan menu pertama Anda untuk mulai dijual kepada pembeli di etalase publik."
@@ -186,47 +186,47 @@ export default function PublicMenuCatalogSection({
             return (
               <article
                 key={menu.id}
-                className="bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md transition-shadow p-4 flex flex-col justify-between gap-3"
+                className="bg-white rounded-2xl border border-[#E5E2DA] shadow-2xs hover:shadow-md transition-shadow p-4 flex flex-col justify-between gap-3"
               >
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
                     <span
-                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${catBadge}`}
+                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border ${catBadge}`}
                     >
                       {MENU_CATEGORY_LABELS[menu.category] || menu.category}
                     </span>
-                    <div className="flex items-center gap-1">
-                      {menu.stock <= 0 ? (
-                        <span className="text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full">
-                          Habis ({menu.stock} {unitLabel})
-                        </span>
-                      ) : menu.stock <= 5 ? (
-                        <span className="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">
-                          Sisa {menu.stock} {unitLabel}
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-semibold bg-emerald-50 text-[#143628] border border-emerald-200 px-2 py-0.5 rounded-full">
-                          Stok: {menu.stock} {unitLabel}
-                        </span>
-                      )}
+                    <div className="flex items-center gap-1.5 text-stone-500">
+                      <span
+                        className={
+                          menu.stock <= 0
+                            ? "font-semibold text-rose-700"
+                            : menu.stock <= 5
+                            ? "font-semibold text-amber-800"
+                            : "font-medium text-stone-600"
+                        }
+                      >
+                        {menu.stock <= 0
+                          ? "Habis"
+                          : menu.stock <= 5
+                          ? `Sisa ${menu.stock} ${unitLabel}`
+                          : `Stok ${menu.stock} ${unitLabel}`}
+                      </span>
                       {menu.soldCount > 0 && (
-                        <span className="text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full">
-                          Terjual {menu.soldCount}
-                        </span>
+                        <span>· {menu.soldCount} terjual</span>
                       )}
                     </div>
                   </div>
 
-                  <h2 className="font-bold text-slate-900 text-base leading-snug">
+                  <h2 className="font-bold text-stone-900 text-base leading-snug">
                     {menu.name}
                   </h2>
 
                   {menu.notes ? (
-                    <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-stone-500 line-clamp-2 leading-relaxed">
                       {menu.notes}
                     </p>
                   ) : (
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-stone-500">
                       Sajian segar dari dapur {restaurantName}.
                     </p>
                   )}
@@ -236,13 +236,13 @@ export default function PublicMenuCatalogSection({
                       {usedForMenu.slice(0, 3).map((u) => (
                         <span
                           key={u.id}
-                          className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200"
+                          className="text-[10px] px-1.5 py-0.5 rounded bg-[#F1EFE9] text-stone-700 border border-[#E5E2DA]"
                         >
                           {u.ingredientName} ({u.quantityUsed} {u.unit})
                         </span>
                       ))}
                       {usedForMenu.length > 3 && (
-                        <span className="text-[10px] text-slate-500">
+                        <span className="text-[10px] text-stone-500">
                           +{usedForMenu.length - 3} bahan
                         </span>
                       )}
@@ -250,16 +250,16 @@ export default function PublicMenuCatalogSection({
                   )}
 
                   <div className="pt-1 flex items-baseline flex-wrap gap-1.5">
-                    <span className="text-lg font-extrabold text-emerald-700">
+                    <span className="text-lg font-extrabold text-[#143628]">
                       Rp {menu.sellingPrice.toLocaleString("id-ID")}
                     </span>
-                    <span className="text-xs font-medium text-slate-600">
+                    <span className="text-xs font-medium text-stone-500">
                       / {unitLabel}
                     </span>
                     {menu.isClearance &&
                       menu.normalPriceBeforeClearance &&
                       menu.normalPriceBeforeClearance > menu.sellingPrice && (
-                        <span className="text-xs text-slate-400 line-through">
+                        <span className="text-xs text-stone-400 line-through">
                           Rp{" "}
                           {menu.normalPriceBeforeClearance.toLocaleString(
                             "id-ID"
@@ -268,11 +268,11 @@ export default function PublicMenuCatalogSection({
                       )}
                   </div>
                   {menu.isClearance && (
-                    <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200 text-[10px] font-bold">
-                      <span>🏷️ Diskon Tutup</span>
+                    <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-semibold">
+                      <span>Diskon Tutup</span>
                       {menu.clearanceNote && (
                         <span className="font-normal">
-                          • {menu.clearanceNote}
+                          · {menu.clearanceNote}
                         </span>
                       )}
                     </div>
@@ -284,7 +284,7 @@ export default function PublicMenuCatalogSection({
                     <button
                       type="button"
                       disabled
-                      className="w-full py-2.5 px-3 rounded-xl text-xs font-bold bg-slate-100 text-slate-500 border border-slate-200 cursor-not-allowed"
+                      className="w-full py-2.5 px-3 rounded-xl text-xs font-bold bg-stone-100 text-stone-500 border border-stone-200 cursor-not-allowed"
                     >
                       Stok Menu Habis
                     </button>
@@ -300,7 +300,7 @@ export default function PublicMenuCatalogSection({
                           onChange={(e) =>
                             onCustomQtyChange(menu.id, e.target.value)
                           }
-                          className="w-16 border border-slate-300 rounded-xl px-2 py-2 text-xs text-center font-bold text-slate-900 outline-none focus:border-[#143628]"
+                          className="w-16 border border-stone-300 rounded-xl px-2 py-2 text-xs text-center font-bold text-stone-900 outline-none focus:border-[#143628]"
                         />
                         <button
                           type="button"
@@ -308,7 +308,7 @@ export default function PublicMenuCatalogSection({
                           onClick={() => onAddToCart(menu, parsedCustomQty)}
                           className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition shadow-xs ${
                             inCartQty >= menu.stock
-                              ? "bg-slate-100 text-slate-500 border border-slate-200 cursor-not-allowed"
+                              ? "bg-stone-100 text-stone-500 border border-stone-200 cursor-not-allowed"
                               : "bg-[#143628] hover:bg-[#0e271d] text-white cursor-pointer active:scale-[0.99]"
                           }`}
                         >
@@ -333,11 +333,11 @@ export default function PublicMenuCatalogSection({
                   )}
 
                   {isOwner && (
-                    <div className="flex gap-1.5 pt-1 border-t border-slate-100">
+                    <div className="flex gap-1.5 pt-1 border-t border-stone-100">
                       <button
                         type="button"
                         onClick={() => onEditMenu(menu)}
-                        className="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition cursor-pointer"
+                        className="flex-1 py-1.5 px-2.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] font-semibold transition cursor-pointer"
                       >
                         Edit Menu
                       </button>

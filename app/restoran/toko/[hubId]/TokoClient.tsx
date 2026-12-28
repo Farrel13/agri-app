@@ -170,7 +170,7 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-[#F7F6F2]">
       {/* Toast / Feedback Notifikasi */}
       {message && (
         <div
@@ -193,26 +193,25 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
       )}
 
       {/* Header Hero Toko Hub */}
-      <div className="bg-white border-b border-gray-100 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 py-6 flex justify-between items-center gap-4">
+      <div className="bg-white border-b border-[#E5E2DA]">
+        <div className="max-w-7xl mx-auto px-4 py-6 flex flex-wrap justify-between items-center gap-4">
           {/* Info Toko */}
           <div>
-            <span className="text-xs text-[#143628] font-bold uppercase tracking-wide">
+            <span className="text-[11px] text-[#9A6A1B] font-semibold uppercase tracking-[0.14em]">
               Toko Hub Terverifikasi
             </span>
-            <h1 className="text-2xl font-bold text-gray-900 mt-1">{hubUser.name}</h1>
-            <p className="text-sm text-gray-500 mt-1">
-              {products.length} produk segar tersedia
+            <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-stone-900 mt-1">
+              {hubUser.name}
+            </h1>
+            <p className="text-xs sm:text-sm text-stone-500 mt-1">
+              {products.length} produk segar tersedia · Dikurasi langsung oleh Mitra Hub
             </p>
-            <span className="inline-flex mt-2 text-xs bg-lime-50 text-[#143628] px-2 py-0.5 rounded-full border border-lime-200 font-semibold">
-              Dikurasi Hub
-            </span>
           </div>
 
           {/* Tombol Kembali */}
           <Link
             href="/restoran"
-            className="bg-white border border-gray-200 rounded-xl px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition shrink-0"
+            className="bg-white border border-[#E5E2DA] rounded-xl px-4 py-2 text-sm font-medium text-stone-700 hover:bg-[#F1EFE9] transition shrink-0"
           >
             ← Kembali ke Katalog
           </Link>
@@ -227,7 +226,7 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
             {/* Search Bar */}
             <div className="relative">
               <svg
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+                className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400 pointer-events-none"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -244,12 +243,12 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={`Cari bahan di Toko ${hubUser.name}...`}
-                className="pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm w-full focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] transition"
+                className="pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 bg-white text-sm w-full focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] transition"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery("")}
-                  className="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-gray-600 text-sm"
+                  className="absolute inset-y-0 right-3 flex items-center text-stone-400 hover:text-stone-600 text-sm"
                 >
                   ✕
                 </button>
@@ -259,13 +258,13 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
             {/* Grid Produk */}
             {filteredProducts.length === 0 ? (
               <div className="mt-4 py-16 text-center">
-                <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                  <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="w-12 h-12 bg-stone-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <svg className="w-5 h-5 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                   </svg>
                 </div>
-                <p className="font-semibold text-gray-700">Bahan tidak ditemukan</p>
-                <p className="text-gray-400 text-sm mt-1">
+                <p className="font-semibold text-stone-700">Bahan tidak ditemukan</p>
+                <p className="text-stone-400 text-sm mt-1">
                   {searchQuery
                     ? `Tidak ada bahan yang cocok dengan "${searchQuery}".`
                     : "Toko ini belum memiliki bahan baku yang siap dijual saat ini."}
@@ -274,7 +273,7 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
-                    className="mt-4 px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition"
+                    className="mt-4 px-4 py-2 bg-white border border-stone-200 rounded-xl text-sm font-medium text-stone-700 hover:bg-stone-50 transition"
                   >
                     Reset Pencarian
                   </button>
@@ -289,10 +288,10 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
                   return (
                     <div
                       key={item.id}
-                      className="bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-md transition-shadow flex flex-col"
+                      className="bg-white rounded-2xl overflow-hidden border border-stone-100 shadow-sm hover:shadow-md transition-shadow flex flex-col"
                     >
                       {/* Zona Gambar */}
-                      <div className="h-48 relative bg-gray-100">
+                      <div className="h-48 relative bg-stone-100">
                         {validImage && item.imageUrl ? (
                           <Image
                             src={item.imageUrl}
@@ -302,11 +301,11 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
                             unoptimized
                           />
                         ) : (
-                          <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-gray-50">
-                            <svg className="w-8 h-8 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-stone-50">
+                            <svg className="w-8 h-8 text-stone-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                             </svg>
-                            <span className="text-gray-400 text-xs">Belum ada foto</span>
+                            <span className="text-stone-400 text-xs">Belum ada foto</span>
                           </div>
                         )}
 
@@ -318,25 +317,25 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
                         )}
 
                         {/* Badge stok kanan atas */}
-                        <span className="absolute top-2 right-2 bg-gray-900/60 text-white text-[10px] px-2 py-0.5 rounded-full">
+                        <span className="absolute top-2 right-2 bg-stone-900/60 text-white text-[10px] px-2 py-0.5 rounded-full">
                           Stok: {item.stock} {item.unit}
                         </span>
                       </div>
 
                       {/* Body Kartu */}
                       <div className="p-4 flex flex-col flex-1">
-                        <h3 className="font-semibold text-gray-900 text-sm leading-snug">
+                        <h3 className="font-semibold text-stone-900 text-sm leading-snug">
                           {item.name}
                         </h3>
 
                         {/* Info Petani */}
-                        <p className="text-xs text-gray-400 mt-1">
+                        <p className="text-xs text-stone-400 mt-1">
                           {item.user?.name || "Mitra Petani"}
                         </p>
 
                         {/* Deskripsi */}
                         {item.description && (
-                          <p className="text-xs text-gray-500 line-clamp-2 mt-1">
+                          <p className="text-xs text-stone-500 line-clamp-2 mt-1">
                             {item.description}
                           </p>
                         )}
@@ -346,7 +345,7 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
                           <span className="text-lg font-bold text-[#143628]">
                             Rp {(item.priceHub || 0).toLocaleString("id-ID")}
                           </span>
-                          <span className="text-xs text-gray-400">/ {item.unit}</span>
+                          <span className="text-xs text-stone-400">/ {item.unit}</span>
                         </div>
 
                         {/* Badge Standar Acuan Pemerintah BPS / Bapanas */}
@@ -360,13 +359,13 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
                           const isFair = (item.priceHub || 0) <= bench.priceConsumer;
                           return (
                             <div
-                              className={`mt-1.5 px-2 py-0.5 rounded text-[10px] flex items-center justify-between border ${
+                              className={`mt-1.5 px-2 py-0.5 rounded-md text-[10px] flex items-center justify-between border ${
                                 isFair
-                                  ? "bg-lime-50 text-[#143628] border-lime-200"
+                                  ? "bg-[#EBF1EC] text-[#143628] border-[#C5D7CA]"
                                   : "bg-amber-50 text-amber-800 border-amber-200"
                               }`}
                             >
-                              <span className="font-semibold">🏛️ Acuan {bench.source}:</span>
+                              <span className="font-semibold">Acuan {bench.source}:</span>
                               <span>
                                 HET Rp {bench.priceConsumer.toLocaleString("id-ID")}/{item.unit} (
                                 {isFair ? "Harga Wajar ✓" : "Di Atas Acuan"})
@@ -382,7 +381,7 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
                         {item.stock <= 0 ? (
                           <button
                             disabled
-                            className="w-full mt-3 py-2.5 rounded-xl text-sm font-semibold bg-gray-100 text-gray-400 cursor-not-allowed"
+                            className="w-full mt-3 py-2.5 rounded-xl text-sm font-semibold bg-stone-100 text-stone-400 cursor-not-allowed"
                           >
                             Stok Habis
                           </button>
@@ -411,31 +410,31 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
 
           {/* Kolom Kanan: Keranjang (sticky di lg, tampil di bawah di mobile) */}
           <div className="w-full lg:w-80 shrink-0 sticky top-20">
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4">
+            <div className="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 space-y-4">
               {/* Header Keranjang */}
-              <div className="flex justify-between items-center border-b border-gray-100 pb-3">
-                <span className="font-bold text-gray-900 text-sm">Keranjang Toko Ini</span>
-                <span className="bg-lime-100 text-[#143628] text-xs font-bold px-2.5 py-0.5 rounded-full">
+              <div className="flex justify-between items-center border-b border-stone-100 pb-3">
+                <span className="font-bold text-stone-900 text-sm">Keranjang Toko Ini</span>
+                <span className="bg-[#EBF1EC] text-[#143628] text-xs font-bold px-2.5 py-0.5 rounded-full">
                   {cart.reduce((sum, i) => sum + i.quantity, 0)} item
                 </span>
               </div>
 
               {/* Keranjang Kosong */}
               {cart.length === 0 ? (
-                <div className="py-8 text-center text-gray-400 text-xs">
+                <div className="py-8 text-center text-stone-400 text-xs">
                   Belum ada item dari toko ini di keranjang.
                 </div>
               ) : (
                 <div className="space-y-3">
                   {/* Daftar Item */}
-                  <div className="divide-y divide-gray-50 max-h-72 overflow-y-auto pr-1">
+                  <div className="divide-y divide-stone-50 max-h-72 overflow-y-auto pr-1">
                     {cart.map((item) => (
                       <div
                         key={item.product.id}
                         className="flex justify-between items-center py-2"
                       >
                         <div className="flex-1 min-w-0 pr-2">
-                          <p className="text-sm font-medium text-gray-800 truncate">
+                          <p className="text-sm font-medium text-stone-800 truncate">
                             {item.product.name}
                           </p>
                           <p className="text-xs text-[#143628] font-semibold">
@@ -452,7 +451,7 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
                                 item.product.stock
                               )
                             }
-                            className="w-7 h-7 flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700 cursor-pointer"
+                            className="w-7 h-7 flex items-center justify-center rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-bold text-stone-700 cursor-pointer"
                             aria-label="Kurangi jumlah"
                           >
                             -
@@ -469,7 +468,7 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
                                 item.product.stock
                               )
                             }
-                            className="w-11 text-center text-xs border border-gray-200 rounded-lg py-1 focus:outline-none focus:border-[#143628]"
+                            className="w-11 text-center text-xs border border-stone-200 rounded-lg py-1 focus:outline-none focus:border-[#143628]"
                           />
                           <button
                             type="button"
@@ -480,7 +479,7 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
                                 item.product.stock
                               )
                             }
-                            className="w-7 h-7 flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700 cursor-pointer"
+                            className="w-7 h-7 flex items-center justify-center rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-bold text-stone-700 cursor-pointer"
                             aria-label="Tambah jumlah"
                           >
                             +
@@ -499,9 +498,9 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
                   </div>
 
                   {/* Ringkasan Total */}
-                  <div className="border-t border-gray-100 pt-3">
+                  <div className="border-t border-stone-100 pt-3">
                     <div className="flex justify-between font-bold text-base">
-                      <span className="text-gray-900">Total</span>
+                      <span className="text-stone-900">Total</span>
                       <span className="text-[#143628]">
                         Rp {totalAmount.toLocaleString("id-ID")}
                       </span>

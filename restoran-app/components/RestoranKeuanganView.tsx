@@ -443,9 +443,9 @@ export default function RestoranKeuanganView({
       )}
 
       {/* Header Bar: Filter Periode & Tombol Aksi */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 bg-white p-3.5 rounded-xl border border-stone-200 shadow-2xs">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-xs font-bold text-slate-600 mr-1">Periode:</span>
+          <span className="text-xs font-bold text-stone-600 mr-1">Periode:</span>
           {(["SEMUA", "BULAN_INI", "HARI_INI"] as const).map((filter) => (
             <button
               key={filter}
@@ -454,7 +454,7 @@ export default function RestoranKeuanganView({
               className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
                 timeFilter === filter
                   ? "bg-[#143628] text-white shadow-2xs"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  : "bg-stone-100 text-stone-700 hover:bg-stone-200"
               }`}
             >
               {filter === "SEMUA" ? "Semua Waktu" : filter === "BULAN_INI" ? "Bulan Ini" : "Hari Ini"}
@@ -493,7 +493,7 @@ export default function RestoranKeuanganView({
           <button
             type="button"
             onClick={() => setIsAddingExpense(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold rounded-lg transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-stone-50 text-stone-700 border border-stone-300 text-xs font-semibold rounded-lg transition cursor-pointer"
           >
             <span>+</span> Catat Pengeluaran Dapur
           </button>
@@ -502,7 +502,7 @@ export default function RestoranKeuanganView({
 
       {/* 3 Kartu Ringkasan Keuangan */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="finance-card bg-white p-5 rounded-xl border border-slate-200 border-l-4 border-l-emerald-700 shadow-2xs">
+        <div className="finance-card bg-white p-5 rounded-xl border border-stone-200 shadow-2xs">
           <div className="flex justify-between items-start gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
               1. Pendapatan &amp; Saldo
@@ -523,7 +523,7 @@ export default function RestoranKeuanganView({
                 )
             ).toLocaleString("id-ID")}
           </p>
-          <div className="text-xs text-slate-600 mt-1.5 flex flex-col gap-0.5">
+          <div className="text-xs text-stone-600 mt-1.5 flex flex-col gap-0.5">
             <span>
               Omzet Penjualan ({filteredFinancial.totalSoldPortions} porsi):{" "}
               <strong className="text-emerald-800">
@@ -546,34 +546,34 @@ export default function RestoranKeuanganView({
           </div>
         </div>
 
-        <div className="finance-card bg-white p-5 rounded-xl border border-slate-200 border-l-4 border-l-slate-500 shadow-2xs">
+        <div className="finance-card bg-white p-5 rounded-xl border border-stone-200 shadow-2xs">
           <div className="flex justify-between items-start gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+            <span className="text-xs font-bold uppercase tracking-wider text-stone-700">
               2. Total Pengeluaran
             </span>
-            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300 shrink-0">
+            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-700 border border-stone-300 shrink-0">
               ↓ Biaya
             </span>
           </div>
-          <p className="text-2xl font-black text-slate-900 mt-2">
+          <p className="text-2xl font-black text-stone-900 mt-2">
             Rp {filteredFinancial.totalExpense.toLocaleString("id-ID")}
           </p>
-          <div className="text-xs text-slate-600 mt-1.5 flex flex-col gap-0.5">
+          <div className="text-xs text-stone-600 mt-1.5 flex flex-col gap-0.5">
             <span>
               Pengeluaran Menu:{" "}
-              <strong className="text-slate-800">
+              <strong className="text-stone-800">
                 Rp {filteredFinancial.totalMenuExpense.toLocaleString("id-ID")}
               </strong>
             </span>
             <span>
               Belanja Bahan Hub:{" "}
-              <strong className="text-slate-800">
+              <strong className="text-stone-800">
                 Rp {filteredFinancial.totalHubOrderExpense.toLocaleString("id-ID")}
               </strong>
             </span>
             <span>
               Operasional Dapur:{" "}
-              <strong className="text-slate-800">
+              <strong className="text-stone-800">
                 Rp {filteredFinancial.totalManualExpense.toLocaleString("id-ID")}
               </strong>
             </span>
@@ -614,7 +614,7 @@ export default function RestoranKeuanganView({
           </p>
           <p
             className={`text-xs font-medium mt-1 ${
-              filteredFinancial.netProfit >= 0 ? "text-slate-700" : "text-rose-800"
+              filteredFinancial.netProfit >= 0 ? "text-stone-700" : "text-rose-800"
             }`}
           >
             Pendapatan bersih menu restoran Anda
@@ -636,7 +636,7 @@ export default function RestoranKeuanganView({
           <p className="text-2xl sm:text-3xl font-black text-white">
             Rp {effectiveBalance.availableBalance.toLocaleString("id-ID")}
           </p>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-200">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-200">
             <span>
               Total Penjualan:{" "}
               <strong className="text-emerald-200">
@@ -685,19 +685,19 @@ export default function RestoranKeuanganView({
       />
 
       {/* Hitungan per Menu Restoran */}
-      <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-slate-100 pb-3">
+      <div className="bg-white rounded-xl border border-stone-200 p-4 sm:p-5 shadow-2xs space-y-4">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-stone-100 pb-3">
           <div>
             <h2
               id={`${baseId}-menu-table-heading`}
-              className="text-sm sm:text-base font-bold text-slate-900 flex flex-wrap items-center gap-2"
+              className="text-sm sm:text-base font-bold text-stone-900 flex flex-wrap items-center gap-2"
             >
               <span>Daftar &amp; Hitungan Keuangan Menu Restoran</span>
               <span className="text-[10px] bg-emerald-50 text-[#143628] font-bold px-2 py-0.5 rounded-full border border-emerald-200">
                 Pengeluaran → Pendapatan
               </span>
             </h2>
-            <p className="text-xs text-slate-600 mt-1">
+            <p className="text-xs text-stone-600 mt-1">
               Semua menu di bawah hanya milik restoran Anda. Kelola modal per menu, harga jual, BEP, dan konversi ke pendapatan.
             </p>
           </div>
@@ -706,7 +706,7 @@ export default function RestoranKeuanganView({
             <button
               type="button"
               onClick={() => openCreateMenuModal("BIASA_HITUNG")}
-              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-800 border border-slate-300 hover:bg-slate-200 transition cursor-pointer"
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-stone-100 text-stone-800 border border-stone-300 hover:bg-stone-200 transition cursor-pointer"
             >
               + Mode Biasa Hitung Harga
             </button>
@@ -721,18 +721,18 @@ export default function RestoranKeuanganView({
         </div>
 
         {menus.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-stone-50 border border-stone-200 rounded-xl p-3.5">
             <div>
-              <span className="text-[11px] font-semibold text-slate-600 block">
+              <span className="text-[11px] font-semibold text-stone-600 block">
                 Total Semua Pengeluaran Menu
               </span>
-              <span className="text-base font-extrabold text-slate-900">
+              <span className="text-base font-extrabold text-stone-900">
                 Rp {allMenusTotals.totalMenuExpense.toLocaleString("id-ID")}
               </span>
             </div>
 
             <div>
-              <span className="text-[11px] font-semibold text-slate-600 block">
+              <span className="text-[11px] font-semibold text-stone-600 block">
                 Total Semua Pendapatan ({allMenusTotals.totalSoldPortions} porsi)
               </span>
               <span className="text-base font-extrabold text-emerald-700">
@@ -741,7 +741,7 @@ export default function RestoranKeuanganView({
             </div>
 
             <div>
-              <span className="text-[11px] font-semibold text-slate-600 block">
+              <span className="text-[11px] font-semibold text-stone-600 block">
                 Total Dari Pengeluaran → Pendapatan
               </span>
               <span
@@ -752,20 +752,20 @@ export default function RestoranKeuanganView({
                 {allMenusTotals.totalActualNet >= 0 ? "+" : ""}Rp{" "}
                 {allMenusTotals.totalActualNet.toLocaleString("id-ID")}
               </span>
-              <span className="text-[10px] text-slate-600 block">
+              <span className="text-[10px] text-stone-600 block">
                 ({allMenusTotals.totalActualRoi >= 0 ? "+" : ""}
                 {allMenusTotals.totalActualRoi}% dari pengeluaran menu)
               </span>
             </div>
 
             <div>
-              <span className="text-[11px] font-semibold text-slate-600 block">
+              <span className="text-[11px] font-semibold text-stone-600 block">
                 Estimasi Jika Semua Porsi Laku
               </span>
-              <span className="text-base font-bold text-slate-800">
+              <span className="text-base font-bold text-stone-800">
                 Rp {allMenusTotals.totalProjectedRevenue.toLocaleString("id-ID")}
               </span>
-              <span className="text-[10px] text-slate-600 block">
+              <span className="text-[10px] text-stone-600 block">
                 Potensi selisih: {allMenusTotals.totalProjectedNet >= 0 ? "+" : ""}Rp{" "}
                 {allMenusTotals.totalProjectedNet.toLocaleString("id-ID")}
               </span>
@@ -774,11 +774,11 @@ export default function RestoranKeuanganView({
         )}
 
         {menus.length === 0 ? (
-          <div className="text-center py-10 px-4 bg-slate-50 rounded-xl border border-dashed border-slate-300 space-y-2">
-            <p className="text-sm font-bold text-slate-900">
+          <div className="text-center py-10 px-4 bg-stone-50 rounded-xl border border-dashed border-stone-300 space-y-2">
+            <p className="text-sm font-bold text-stone-900">
               Belum ada menu restoran yang dicatat
             </p>
-            <p className="text-xs text-slate-600 max-w-xl mx-auto">
+            <p className="text-xs text-stone-600 max-w-xl mx-auto">
               Tambahkan menu khas restoran Anda seperti <em>Nasi Goreng Spesial, Ayam Bakar, Soto Ayam, atau Es Teh</em> untuk mulai tampil di kasir dan etalase pelanggan.
             </p>
             <div className="pt-2">
@@ -796,10 +796,10 @@ export default function RestoranKeuanganView({
             tabIndex={0}
             role="region"
             aria-labelledby={`${baseId}-menu-table-heading`}
-            className="table-wrapper rounded-lg border border-slate-200 focus-visible:outline-2 focus-visible:outline-[#143628]"
+            className="table-wrapper rounded-lg border border-stone-200 focus-visible:outline-2 focus-visible:outline-[#143628]"
           >
             <table className="responsive-menu-table w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-700 border-b border-slate-200">
+              <thead className="bg-stone-50 text-stone-700 border-b border-stone-200">
                 <tr>
                   <th scope="col" className="p-3 font-semibold">
                     Menu &amp; Cara Hitung
@@ -821,7 +821,7 @@ export default function RestoranKeuanganView({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-stone-100">
                 {menus.map((menu) => {
                   const calc = calculateMenuMetrics({
                     expenseAmount: menu.expenseAmount,
@@ -831,11 +831,11 @@ export default function RestoranKeuanganView({
                   });
 
                   return (
-                    <tr key={menu.id} className="hover:bg-slate-50/70 transition">
+                    <tr key={menu.id} className="hover:bg-stone-50/70 transition">
                       <th scope="row" className="p-3 font-normal text-left align-top">
-                        <div className="font-bold text-slate-900 text-sm">{menu.name}</div>
+                        <div className="font-bold text-stone-900 text-sm">{menu.name}</div>
                         <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                          <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-medium">
+                          <span className="px-1.5 py-0.5 rounded bg-stone-100 text-stone-700 text-[10px] font-medium">
                             {MENU_CATEGORY_LABELS[menu.category] || menu.category}
                           </span>
                           <span
@@ -851,25 +851,25 @@ export default function RestoranKeuanganView({
                           </span>
                         </div>
                         {menu.notes && (
-                          <p className="text-[11px] text-slate-600 mt-1 line-clamp-1">{menu.notes}</p>
+                          <p className="text-[11px] text-stone-600 mt-1 line-clamp-1">{menu.notes}</p>
                         )}
                       </th>
 
                       <td data-label="Pengeluaran" className="p-3 text-right align-top">
-                        <div className="font-bold text-slate-900">
+                        <div className="font-bold text-stone-900">
                           Rp {menu.expenseAmount.toLocaleString("id-ID")}
                         </div>
-                        <div className="text-[11px] text-slate-600">
+                        <div className="text-[11px] text-stone-600">
                           {menu.portionProduced} {menu.yieldUnit || "porsi"} (≈ Rp{" "}
                           {calc.costPerPortion.toLocaleString("id-ID")}/{menu.yieldUnit || "porsi"})
                         </div>
                       </td>
 
                       <td data-label="Harga Jual" className="p-3 text-right align-top">
-                        <div className="font-bold text-slate-900">
+                        <div className="font-bold text-stone-900">
                           Rp {menu.sellingPrice.toLocaleString("id-ID")} / {menu.yieldUnit || "porsi"}
                         </div>
-                        <div className="text-[11px] text-slate-600">
+                        <div className="text-[11px] text-stone-600">
                           Balik modal: {calc.bepPortions} {menu.yieldUnit || "porsi"}
                         </div>
                         <div className="text-[10px] text-emerald-700 font-medium">
@@ -879,12 +879,12 @@ export default function RestoranKeuanganView({
                       </td>
 
                       <td data-label="Terjual" className="p-3 text-center align-top">
-                        <div className="font-extrabold text-slate-900 text-sm">
+                        <div className="font-extrabold text-stone-900 text-sm">
                           {menu.soldCount} {menu.yieldUnit || "porsi"}
                         </div>
                         <div
                           className={`text-[10px] font-bold mt-0.5 ${
-                            menu.stock <= 0 ? "text-rose-700" : "text-slate-600"
+                            menu.stock <= 0 ? "text-rose-700" : "text-stone-600"
                           }`}
                         >
                           {menu.stock <= 0 ? `Habis (${menu.stock})` : `Stok: ${menu.stock}`}
@@ -911,7 +911,7 @@ export default function RestoranKeuanganView({
                         <div className="font-extrabold text-emerald-700 text-sm">
                           Rp {calc.actualRevenue.toLocaleString("id-ID")}
                         </div>
-                        <div className="text-[11px] text-slate-600">
+                        <div className="text-[11px] text-stone-600">
                           Dari Rp {menu.expenseAmount.toLocaleString("id-ID")} → Rp{" "}
                           {calc.actualRevenue.toLocaleString("id-ID")}
                         </div>
@@ -931,7 +931,7 @@ export default function RestoranKeuanganView({
                           <button
                             type="button"
                             onClick={() => openEditMenuModal(menu)}
-                            className="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition cursor-pointer"
+                            className="px-2.5 py-1 rounded bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] font-semibold transition cursor-pointer"
                           >
                             Edit
                           </button>
@@ -948,13 +948,13 @@ export default function RestoranKeuanganView({
                   );
                 })}
               </tbody>
-              <tfoot className="bg-slate-50 border-t-2 border-slate-300 font-bold text-slate-900">
+              <tfoot className="bg-stone-50 border-t-2 border-stone-300 font-bold text-stone-900">
                 <tr>
                   <td className="p-3">Total Semua Menu ({menus.length} menu)</td>
-                  <td className="p-3 text-right text-slate-900">
+                  <td className="p-3 text-right text-stone-900">
                     Rp {allMenusTotals.totalMenuExpense.toLocaleString("id-ID")}
                   </td>
-                  <td className="p-3 text-right text-slate-500 font-medium">—</td>
+                  <td className="p-3 text-right text-stone-500 font-medium">—</td>
                   <td className="p-3 text-center">{allMenusTotals.totalSoldPortions} porsi</td>
                   <td className="p-3 text-right">
                     <div className="text-emerald-700">
@@ -979,18 +979,18 @@ export default function RestoranKeuanganView({
 
       {/* Arus Kas: Riwayat Penjualan Menu & Pengeluaran Dapur */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-xl border border-slate-200 shadow-2xs p-4 space-y-3">
-          <div className="flex justify-between items-center border-b border-slate-100 pb-2">
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+        <div className="bg-white rounded-xl border border-stone-200 shadow-2xs p-4 space-y-3">
+          <div className="flex justify-between items-center border-b border-stone-100 pb-2">
+            <h3 className="text-sm font-bold text-stone-900 flex items-center gap-1.5">
               <span className="text-emerald-700 font-bold">↑</span> Riwayat Penjualan Menu
             </h3>
-            <span className="text-xs text-slate-600 font-medium">
+            <span className="text-xs text-stone-600 font-medium">
               {filteredFinancial.sales.length} catatan
             </span>
           </div>
 
           {filteredFinancial.sales.length === 0 ? (
-            <div className="text-center py-8 text-slate-600 text-xs">
+            <div className="text-center py-8 text-stone-600 text-xs">
               Belum ada penjualan menu yang dicatat pada periode ini.
             </div>
           ) : (
@@ -998,14 +998,14 @@ export default function RestoranKeuanganView({
               {filteredFinancial.sales.map((sale) => (
                 <div
                   key={sale.id}
-                  className="p-2.5 rounded-md border border-slate-100 bg-slate-50/70 flex justify-between items-center gap-2 text-xs"
+                  className="p-2.5 rounded-md border border-stone-100 bg-stone-50/70 flex justify-between items-center gap-2 text-xs"
                 >
                   <div className="space-y-0.5">
-                    <div className="font-semibold text-slate-900">
+                    <div className="font-semibold text-stone-900">
                       {sale.menuName}{" "}
-                      <span className="text-slate-600 font-normal">({sale.portionsSold} porsi)</span>
+                      <span className="text-stone-600 font-normal">({sale.portionsSold} porsi)</span>
                     </div>
-                    <div className="text-[11px] text-slate-600">
+                    <div className="text-[11px] text-stone-600">
                       {new Date(sale.soldAt).toLocaleDateString("id-ID", {
                         day: "numeric",
                         month: "short",
@@ -1023,7 +1023,7 @@ export default function RestoranKeuanganView({
                     <button
                       type="button"
                       onClick={() => setDeleteSaleTarget(sale)}
-                      className="text-slate-500 hover:text-rose-700 p-1 text-xs cursor-pointer"
+                      className="text-stone-500 hover:text-rose-700 p-1 text-xs cursor-pointer"
                       title="Hapus catatan penjualan ini"
                       aria-label={`Hapus penjualan ${sale.menuName}`}
                     >
@@ -1036,18 +1036,18 @@ export default function RestoranKeuanganView({
           )}
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 shadow-2xs p-4 space-y-3">
-          <div className="flex justify-between items-center border-b border-slate-100 pb-2">
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-              <span className="text-slate-600 font-bold">↓</span> Pengeluaran Operasional Dapur
+        <div className="bg-white rounded-xl border border-stone-200 shadow-2xs p-4 space-y-3">
+          <div className="flex justify-between items-center border-b border-stone-100 pb-2">
+            <h3 className="text-sm font-bold text-stone-900 flex items-center gap-1.5">
+              <span className="text-stone-600 font-bold">↓</span> Pengeluaran Operasional Dapur
             </h3>
-            <span className="text-xs text-slate-600 font-medium">
+            <span className="text-xs text-stone-600 font-medium">
               {filteredFinancial.manualExpenses.length} catatan
             </span>
           </div>
 
           {filteredFinancial.manualExpenses.length === 0 ? (
-            <div className="text-center py-8 text-slate-600 text-xs">
+            <div className="text-center py-8 text-stone-600 text-xs">
               Belum ada catatan pengeluaran operasional dapur.
             </div>
           ) : (
@@ -1055,12 +1055,12 @@ export default function RestoranKeuanganView({
               {filteredFinancial.manualExpenses.map((exp) => (
                 <div
                   key={exp.id}
-                  className="p-2.5 rounded-md border border-slate-100 bg-slate-50/70 flex justify-between items-center gap-2 text-xs"
+                  className="p-2.5 rounded-md border border-stone-100 bg-stone-50/70 flex justify-between items-center gap-2 text-xs"
                 >
                   <div className="space-y-0.5">
-                    <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                    <div className="font-semibold text-stone-900 flex items-center gap-1.5">
                       <span>{exp.title}</span>
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-200 text-slate-700">
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-stone-200 text-stone-700">
                         {exp.category === "BAHAN_DAPUR"
                           ? "Bahan Dapur"
                           : exp.category === "OPERASIONAL"
@@ -1070,7 +1070,7 @@ export default function RestoranKeuanganView({
                           : "Lainnya"}
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-600">
+                    <div className="text-[11px] text-stone-600">
                       {new Date(exp.date).toLocaleDateString("id-ID", {
                         day: "numeric",
                         month: "short",
@@ -1081,13 +1081,13 @@ export default function RestoranKeuanganView({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <div className="font-bold text-slate-900 text-right">
+                    <div className="font-bold text-stone-900 text-right">
                       - Rp {exp.amount.toLocaleString("id-ID")}
                     </div>
                     <button
                       type="button"
                       onClick={() => setDeleteExpenseTarget(exp)}
-                      className="text-slate-500 hover:text-rose-700 p-1 text-xs cursor-pointer"
+                      className="text-stone-500 hover:text-rose-700 p-1 text-xs cursor-pointer"
                       title="Hapus pengeluaran ini"
                       aria-label={`Hapus pengeluaran ${exp.title}`}
                     >
@@ -1102,18 +1102,18 @@ export default function RestoranKeuanganView({
       </div>
 
       {/* Riwayat Konsumsi Sendiri (Dipotong dari Saldo Pendapatan Menu) */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-2xs p-4 space-y-3">
-        <div className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-2">
+      <div className="bg-white rounded-xl border border-stone-200 shadow-2xs p-4 space-y-3">
+        <div className="flex flex-wrap justify-between items-center gap-2 border-b border-stone-100 pb-2">
           <div>
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+            <h3 className="text-sm font-bold text-stone-900 flex items-center gap-1.5">
               <span className="text-amber-700 font-bold">↘</span> Riwayat Konsumsi Sendiri (Saldo Pendapatan)
             </h3>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-stone-500">
               Porsi menu yang dikonsumsi sendiri — mengurangi stok dan saldo pendapatan penjualan menu.
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-600 font-medium">
+            <span className="text-xs text-stone-600 font-medium">
               {filteredFinancial.periodConsumptions.length} catatan ({filteredFinancial.totalSelfConsumptionPortions} porsi • Rp{" "}
               {filteredFinancial.totalSelfConsumptionAmount.toLocaleString("id-ID")})
             </span>
@@ -1130,7 +1130,7 @@ export default function RestoranKeuanganView({
         </div>
 
         {filteredFinancial.periodConsumptions.length === 0 ? (
-          <div className="text-center py-6 text-slate-600 text-xs">
+          <div className="text-center py-6 text-stone-600 text-xs">
             Belum ada catatan konsumsi sendiri pada periode ini.
           </div>
         ) : (
@@ -1141,11 +1141,11 @@ export default function RestoranKeuanganView({
                 className="p-2.5 rounded-lg border border-amber-100 bg-amber-50/40 flex justify-between items-center gap-2 text-xs"
               >
                 <div className="space-y-0.5 min-w-0">
-                  <div className="font-semibold text-slate-900 truncate">
+                  <div className="font-semibold text-stone-900 truncate">
                     {c.menuName}{" "}
-                    <span className="text-slate-600 font-normal">({c.portions} porsi)</span>
+                    <span className="text-stone-600 font-normal">({c.portions} porsi)</span>
                   </div>
-                  <div className="text-[11px] text-slate-600 truncate">
+                  <div className="text-[11px] text-stone-600 truncate">
                     {new Date(c.consumedAt).toLocaleDateString("id-ID", {
                       day: "numeric",
                       month: "short",
@@ -1162,7 +1162,7 @@ export default function RestoranKeuanganView({
                   <button
                     type="button"
                     onClick={() => setDeleteConsumptionTarget(c)}
-                    className="text-slate-500 hover:text-rose-700 p-1 text-xs cursor-pointer"
+                    className="text-stone-500 hover:text-rose-700 p-1 text-xs cursor-pointer"
                     title="Hapus catatan konsumsi sendiri ini"
                     aria-label={`Hapus konsumsi sendiri ${c.menuName}`}
                   >
@@ -1177,17 +1177,17 @@ export default function RestoranKeuanganView({
 
       {/* Riwayat Pembelian Menu dari Restoran Lain (Otomatis Potong Saldo Pendapatan) */}
       {filteredFinancial.periodBalanceMenuOrders.length > 0 && (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-2xs p-4 space-y-3">
-          <div className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 pb-2">
+        <div className="bg-white rounded-xl border border-stone-200 shadow-2xs p-4 space-y-3">
+          <div className="flex flex-wrap justify-between items-center gap-2 border-b border-stone-100 pb-2">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <h3 className="text-sm font-bold text-stone-900 flex items-center gap-1.5">
                 <span className="text-amber-700 font-bold">↘</span> Pembelian Menu Restoran (Potong Saldo Pendapatan)
               </h3>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-stone-500">
                 Pembelian menu dari etalase restoran lain menggunakan saldo pendapatan penjualan menu.
               </p>
             </div>
-            <span className="text-xs text-slate-600 font-medium">
+            <span className="text-xs text-stone-600 font-medium">
               {filteredFinancial.periodBalanceMenuOrders.length} pesanan (Rp{" "}
               {filteredFinancial.totalExternalMenuOrderAmount.toLocaleString("id-ID")})
             </span>
@@ -1200,13 +1200,13 @@ export default function RestoranKeuanganView({
                 className="p-2.5 rounded-lg border border-amber-100 bg-amber-50/40 flex justify-between items-center gap-2 text-xs"
               >
                 <div className="space-y-0.5 min-w-0">
-                  <div className="font-semibold text-slate-900 truncate">
+                  <div className="font-semibold text-stone-900 truncate">
                     #{ord.orderNumber} • {ord.restaurant.name}
                   </div>
-                  <div className="text-[11px] text-slate-600 truncate">
+                  <div className="text-[11px] text-stone-600 truncate">
                     {ord.items.map((it) => `${it.menuName} x${it.quantity}`).join(", ")}
                   </div>
-                  <div className="text-[10px] text-slate-600">
+                  <div className="text-[10px] text-stone-600">
                     {new Date(ord.paidAt || ord.createdAt).toLocaleDateString("id-ID", {
                       day: "numeric",
                       month: "short",
@@ -1246,14 +1246,14 @@ export default function RestoranKeuanganView({
         maxWidthClass="max-w-md"
       >
         <div className="space-y-4">
-          <div className="flex justify-between items-center border-b border-slate-200 pb-3">
-            <h1 id={`${baseId}-sale-modal-title`} className="font-bold text-slate-900 text-sm">
+          <div className="flex justify-between items-center border-b border-stone-200 pb-3">
+            <h1 id={`${baseId}-sale-modal-title`} className="font-bold text-stone-900 text-sm">
               Catat Penjualan Menu (Pemasukan)
             </h1>
             <button
               type="button"
               onClick={() => setIsSaleModalOpen(false)}
-              className="text-slate-500 hover:text-slate-700 text-sm p-1 cursor-pointer"
+              className="text-stone-500 hover:text-stone-700 text-sm p-1 cursor-pointer"
               aria-label="Tutup dialog"
             >
               ✕
@@ -1262,7 +1262,7 @@ export default function RestoranKeuanganView({
 
           <form method="POST" onSubmit={handleRecordSale} className="space-y-3">
             <div>
-              <label htmlFor={`${baseId}-sale-menu`} className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor={`${baseId}-sale-menu`} className="block text-xs font-medium text-stone-700 mb-1">
                 Pilih Menu Restoran
               </label>
               <select
@@ -1270,7 +1270,7 @@ export default function RestoranKeuanganView({
                 required
                 value={saleMenuId}
                 onChange={(e) => setSaleMenuId(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
               >
                 {menus.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -1282,7 +1282,7 @@ export default function RestoranKeuanganView({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor={`${baseId}-sale-portions`} className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor={`${baseId}-sale-portions`} className="block text-xs font-medium text-stone-700 mb-1">
                   Jumlah Porsi
                 </label>
                 <input
@@ -1293,12 +1293,12 @@ export default function RestoranKeuanganView({
                   max="100000"
                   value={salePortions}
                   onChange={(e) => setSalePortions(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+                  className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
                 />
               </div>
 
               <div>
-                <label htmlFor={`${baseId}-sale-date`} className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor={`${baseId}-sale-date`} className="block text-xs font-medium text-stone-700 mb-1">
                   Tanggal
                 </label>
                 <input
@@ -1307,14 +1307,14 @@ export default function RestoranKeuanganView({
                   required
                   value={saleDate}
                   onChange={(e) => setSaleDate(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                  className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
                 />
               </div>
             </div>
 
             {selectedSaleMenu && (
               <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-2.5 text-xs flex justify-between items-center">
-                <span className="text-slate-700">Total Pendapatan Masuk:</span>
+                <span className="text-stone-700">Total Pendapatan Masuk:</span>
                 <span className="font-extrabold text-emerald-700 text-sm">
                   + Rp{" "}
                   {(
@@ -1325,8 +1325,8 @@ export default function RestoranKeuanganView({
             )}
 
             <div>
-              <label htmlFor={`${baseId}-sale-notes`} className="block text-xs font-medium text-slate-700 mb-1">
-                Catatan <span className="text-slate-500 font-normal">(Opsional)</span>
+              <label htmlFor={`${baseId}-sale-notes`} className="block text-xs font-medium text-stone-700 mb-1">
+                Catatan <span className="text-stone-500 font-normal">(Opsional)</span>
               </label>
               <input
                 id={`${baseId}-sale-notes`}
@@ -1334,15 +1334,15 @@ export default function RestoranKeuanganView({
                 placeholder="cth: Makan di tempat / Meja 3"
                 value={saleNotes}
                 onChange={(e) => setSaleNotes(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+                className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
               />
             </div>
 
-            <div className="flex gap-2 pt-2 border-t border-slate-200">
+            <div className="flex gap-2 pt-2 border-t border-stone-200">
               <button
                 type="button"
                 onClick={() => setIsSaleModalOpen(false)}
-                className="flex-1 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                className="flex-1 py-2 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg cursor-pointer"
               >
                 Batal
               </button>
@@ -1366,14 +1366,14 @@ export default function RestoranKeuanganView({
         maxWidthClass="max-w-md"
       >
         <div className="space-y-4">
-          <div className="flex justify-between items-center border-b border-slate-200 pb-3">
-            <h2 id={`${baseId}-self-consume-modal-title`} className="font-bold text-slate-900 text-sm">
+          <div className="flex justify-between items-center border-b border-stone-200 pb-3">
+            <h2 id={`${baseId}-self-consume-modal-title`} className="font-bold text-stone-900 text-sm">
               Konsumsi Sendiri (Saldo Pendapatan Menu)
             </h2>
             <button
               type="button"
               onClick={() => setIsSelfConsumeModalOpen(false)}
-              className="text-slate-500 hover:text-slate-700 text-sm p-1 cursor-pointer"
+              className="text-stone-500 hover:text-stone-700 text-sm p-1 cursor-pointer"
               aria-label="Tutup dialog"
             >
               ✕
@@ -1391,7 +1391,7 @@ export default function RestoranKeuanganView({
             <div>
               <label
                 htmlFor={`${baseId}-self-consume-menu`}
-                className="block text-xs font-medium text-slate-700 mb-1"
+                className="block text-xs font-medium text-stone-700 mb-1"
               >
                 Pilih Menu untuk Dikonsumsi Sendiri
               </label>
@@ -1400,7 +1400,7 @@ export default function RestoranKeuanganView({
                 required
                 value={selfConsumeMenuId}
                 onChange={(e) => setSelfConsumeMenuId(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
               >
                 {menus.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -1414,7 +1414,7 @@ export default function RestoranKeuanganView({
               <div>
                 <label
                   htmlFor={`${baseId}-self-consume-portions`}
-                  className="block text-xs font-medium text-slate-700 mb-1"
+                  className="block text-xs font-medium text-stone-700 mb-1"
                 >
                   Jumlah Porsi
                 </label>
@@ -1426,14 +1426,14 @@ export default function RestoranKeuanganView({
                   max={Math.max(1, selectedSelfConsumeMenu?.stock ?? 100000)}
                   value={selfConsumePortions}
                   onChange={(e) => setSelfConsumePortions(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+                  className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor={`${baseId}-self-consume-date`}
-                  className="block text-xs font-medium text-slate-700 mb-1"
+                  className="block text-xs font-medium text-stone-700 mb-1"
                 >
                   Tanggal Konsumsi
                 </label>
@@ -1443,7 +1443,7 @@ export default function RestoranKeuanganView({
                   required
                   value={selfConsumeDate}
                   onChange={(e) => setSelfConsumeDate(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                  className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
                 />
               </div>
             </div>
@@ -1488,9 +1488,9 @@ export default function RestoranKeuanganView({
             <div>
               <label
                 htmlFor={`${baseId}-self-consume-notes`}
-                className="block text-xs font-medium text-slate-700 mb-1"
+                className="block text-xs font-medium text-stone-700 mb-1"
               >
-                Catatan <span className="text-slate-500 font-normal">(Opsional)</span>
+                Catatan <span className="text-stone-500 font-normal">(Opsional)</span>
               </label>
               <input
                 id={`${baseId}-self-consume-notes`}
@@ -1498,15 +1498,15 @@ export default function RestoranKeuanganView({
                 placeholder="cth: Makan siang pemilik / makan malam staf"
                 value={selfConsumeNotes}
                 onChange={(e) => setSelfConsumeNotes(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+                className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
               />
             </div>
 
-            <div className="flex gap-2 pt-2 border-t border-slate-200">
+            <div className="flex gap-2 pt-2 border-t border-stone-200">
               <button
                 type="button"
                 onClick={() => setIsSelfConsumeModalOpen(false)}
-                className="flex-1 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                className="flex-1 py-2 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg cursor-pointer"
               >
                 Batal
               </button>
@@ -1535,14 +1535,14 @@ export default function RestoranKeuanganView({
         maxWidthClass="max-w-md"
       >
         <div className="space-y-4">
-          <div className="flex justify-between items-center border-b border-slate-200 pb-3">
-            <h1 id={`${baseId}-exp-modal-title`} className="font-bold text-slate-900 text-sm">
+          <div className="flex justify-between items-center border-b border-stone-200 pb-3">
+            <h1 id={`${baseId}-exp-modal-title`} className="font-bold text-stone-900 text-sm">
               Catat Pengeluaran Operasional Dapur
             </h1>
             <button
               type="button"
               onClick={() => setIsAddingExpense(false)}
-              className="text-slate-500 hover:text-slate-700 text-sm p-1 cursor-pointer"
+              className="text-stone-500 hover:text-stone-700 text-sm p-1 cursor-pointer"
               aria-label="Tutup dialog"
             >
               ✕
@@ -1551,7 +1551,7 @@ export default function RestoranKeuanganView({
 
           <form method="POST" onSubmit={handleAddExpense} className="space-y-3">
             <div>
-              <label htmlFor={`${baseId}-exp-title`} className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor={`${baseId}-exp-title`} className="block text-xs font-medium text-stone-700 mb-1">
                 Keterangan Pengeluaran
               </label>
               <input
@@ -1561,13 +1561,13 @@ export default function RestoranKeuanganView({
                 placeholder="cth: Gas LPG 12kg / Belanja Bumbu"
                 value={expenseTitle}
                 onChange={(e) => setExpenseTitle(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+                className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor={`${baseId}-exp-amount`} className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor={`${baseId}-exp-amount`} className="block text-xs font-medium text-stone-700 mb-1">
                   Jumlah Biaya (Rp)
                 </label>
                 <input
@@ -1578,19 +1578,19 @@ export default function RestoranKeuanganView({
                   placeholder="cth: 150000"
                   value={expenseCost}
                   onChange={(e) => setExpenseCost(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+                  className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
                 />
               </div>
 
               <div>
-                <label htmlFor={`${baseId}-exp-cat`} className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor={`${baseId}-exp-cat`} className="block text-xs font-medium text-stone-700 mb-1">
                   Kategori
                 </label>
                 <select
                   id={`${baseId}-exp-cat`}
                   value={expenseCategory}
                   onChange={(e) => setExpenseCategory(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                  className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
                 >
                   <option value="BAHAN_DAPUR">Bahan Dapur &amp; Kemasan</option>
                   <option value="OPERASIONAL">Operasional, Sewa &amp; Gaji</option>
@@ -1601,7 +1601,7 @@ export default function RestoranKeuanganView({
             </div>
 
             <div>
-              <label htmlFor={`${baseId}-exp-date`} className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor={`${baseId}-exp-date`} className="block text-xs font-medium text-stone-700 mb-1">
                 Tanggal Pengeluaran
               </label>
               <input
@@ -1610,13 +1610,13 @@ export default function RestoranKeuanganView({
                 required
                 value={expenseDate}
                 onChange={(e) => setExpenseDate(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
               />
             </div>
 
             <div>
-              <label htmlFor={`${baseId}-exp-notes`} className="block text-xs font-medium text-slate-700 mb-1">
-                Catatan <span className="text-slate-500 font-normal">(Opsional)</span>
+              <label htmlFor={`${baseId}-exp-notes`} className="block text-xs font-medium text-stone-700 mb-1">
+                Catatan <span className="text-stone-500 font-normal">(Opsional)</span>
               </label>
               <input
                 id={`${baseId}-exp-notes`}
@@ -1624,15 +1624,15 @@ export default function RestoranKeuanganView({
                 placeholder="cth: Nota pasar pagi"
                 value={expenseNotes}
                 onChange={(e) => setExpenseNotes(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+                className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
               />
             </div>
 
-            <div className="flex gap-2 pt-2 border-t border-slate-200">
+            <div className="flex gap-2 pt-2 border-t border-stone-200">
               <button
                 type="button"
                 onClick={() => setIsAddingExpense(false)}
-                className="flex-1 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                className="flex-1 py-2 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg cursor-pointer"
               >
                 Batal
               </button>

@@ -61,13 +61,13 @@ export default function ConfirmDialog({
       onClose={handleClose}
       aria-labelledby={titleId}
       aria-describedby={descId}
-      className="m-auto bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-sm p-5 space-y-4 backdrop:bg-black/40 backdrop:backdrop-blur-[2px] fixed inset-0"
+      className="m-auto bg-white rounded-2xl border border-stone-200 shadow-xl w-full max-w-sm p-5 space-y-4 backdrop:bg-black/40 backdrop:backdrop-blur-[2px] fixed inset-0"
     >
       <div className="space-y-1.5">
-        <h3 id={titleId} className="text-base font-bold text-gray-900 leading-snug">
+        <h3 id={titleId} className="text-base font-bold text-stone-900 leading-snug">
           {title}
         </h3>
-        <p id={descId} className="text-xs sm:text-sm text-gray-500 leading-relaxed">
+        <p id={descId} className="text-xs sm:text-sm text-stone-500 leading-relaxed">
           {description}
         </p>
       </div>
@@ -78,7 +78,7 @@ export default function ConfirmDialog({
           onClick={handleCancel}
           disabled={isLoading}
           autoFocus={isDanger}
-          className="px-3.5 py-2 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition cursor-pointer disabled:opacity-50"
+          className="px-3.5 py-2 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-xl transition cursor-pointer disabled:opacity-50"
         >
           {cancelText}
         </button>

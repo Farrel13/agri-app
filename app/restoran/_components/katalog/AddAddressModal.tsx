@@ -27,15 +27,15 @@ export default function AddAddressModal({
     >
       <div className="space-y-4">
         {/* Header Modal */}
-        <div className="flex justify-between items-center border-b border-gray-100 pb-3">
-          <h1 className="font-bold text-gray-900 text-sm">
+        <div className="flex justify-between items-center border-b border-stone-100 pb-3">
+          <h1 className="font-bold text-stone-900 text-sm">
             Tambah Alamat Dapur / Cabang
           </h1>
           <button
             type="button"
             aria-label="Tutup modal alamat"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-lg font-medium cursor-pointer"
+            className="text-stone-400 hover:text-stone-600 text-lg font-medium cursor-pointer"
           >
             ✕
           </button>
@@ -44,7 +44,7 @@ export default function AddAddressModal({
         <form method="POST" onSubmit={onSubmit} className="space-y-3">
           {/* Label Alamat */}
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-stone-700 mb-1">
               Label Alamat
             </label>
             <input
@@ -52,14 +52,14 @@ export default function AddAddressModal({
               name="label"
               required
               placeholder="cth: Dapur Cabang Kemang"
-              className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-[#143628]"
+              className="w-full border border-stone-200 rounded-xl p-2.5 text-xs outline-none focus:border-[#143628]"
             />
           </div>
 
           {/* Nama Penerima & No. WhatsApp */}
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-medium text-stone-700 mb-1">
                 Nama Penerima
               </label>
               <input
@@ -67,11 +67,11 @@ export default function AddAddressModal({
                 name="recipientName"
                 required
                 placeholder="Chef / Manager"
-                className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-[#143628]"
+                className="w-full border border-stone-200 rounded-xl p-2.5 text-xs outline-none focus:border-[#143628]"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-medium text-stone-700 mb-1">
                 No. WhatsApp
               </label>
               <input
@@ -79,14 +79,14 @@ export default function AddAddressModal({
                 name="phoneNumber"
                 required
                 placeholder="08123456789"
-                className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-[#143628]"
+                className="w-full border border-stone-200 rounded-xl p-2.5 text-xs outline-none focus:border-[#143628]"
               />
             </div>
           </div>
 
           {/* Alamat Jalan */}
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-stone-700 mb-1">
               Alamat Jalan dan No
             </label>
             <input
@@ -94,14 +94,14 @@ export default function AddAddressModal({
               name="street"
               required
               placeholder="Jl. Raya Kemang No. 18"
-              className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-[#143628]"
+              className="w-full border border-stone-200 rounded-xl p-2.5 text-xs outline-none focus:border-[#143628]"
             />
           </div>
 
           {/* Kota & Provinsi */}
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-medium text-stone-700 mb-1">
                 Kota / Kab
               </label>
               <input
@@ -109,11 +109,11 @@ export default function AddAddressModal({
                 name="city"
                 required
                 placeholder="Jakarta Selatan"
-                className="w-full border border-gray-200 rounded-xl p-2.5 text-xs outline-none focus:border-[#143628]"
+                className="w-full border border-stone-200 rounded-xl p-2.5 text-xs outline-none focus:border-[#143628]"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-medium text-stone-700 mb-1">
                 Provinsi
               </label>
               <select
@@ -127,7 +127,7 @@ export default function AddAddressModal({
                     ? activeProvince
                     : "DKI Jakarta"
                 }
-                className="w-full border border-gray-200 rounded-xl p-2.5 text-xs bg-white outline-none focus:border-[#143628]"
+                className="w-full border border-stone-200 rounded-xl p-2.5 text-xs bg-white outline-none focus:border-[#143628]"
               >
                 {INDONESIA_PROVINCES.map((prov) => (
                   <option key={prov} value={prov}>
@@ -139,11 +139,11 @@ export default function AddAddressModal({
           </div>
 
           {/* Tombol Aksi */}
-          <div className="flex gap-2 pt-2 border-t border-gray-100">
+          <div className="flex gap-2 pt-2 border-t border-stone-100">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2 text-xs font-medium text-gray-600 bg-gray-100 rounded-xl hover:bg-gray-200 transition"
+              className="flex-1 py-2 text-xs font-medium text-stone-600 bg-stone-100 rounded-xl hover:bg-stone-200 transition"
             >
               Batal
             </button>

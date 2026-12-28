@@ -97,13 +97,13 @@ function EditHarvestForm({ product, onClose, onMessage }: EditHarvestFormProps) 
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center border-b border-gray-200 pb-3">
-        <h1 className="font-bold text-gray-900 text-lg">Edit Data Panen</h1>
+      <div className="flex justify-between items-center border-b border-stone-200 pb-3">
+        <h1 className="font-bold text-stone-900 text-lg">Edit Data Panen</h1>
         <button
           type="button"
           aria-label="Tutup modal edit panen"
           onClick={onClose}
-          className="text-gray-400 hover:text-gray-600 text-lg font-medium cursor-pointer"
+          className="text-stone-400 hover:text-stone-600 text-lg font-medium cursor-pointer"
         >
           ✕
         </button>
@@ -111,34 +111,34 @@ function EditHarvestForm({ product, onClose, onMessage }: EditHarvestFormProps) 
 
       <form method="POST" onSubmit={handleUpdate} className="space-y-3">
         <div>
-          <label className="block text-xs font-medium text-gray-700 mb-1">Nama Komoditas</label>
+          <label className="block text-xs font-medium text-stone-700 mb-1">Nama Komoditas</label>
           <input
             type="text"
             name="name"
             required
             defaultValue={product.name}
-            className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-[#143628] text-sm"
+            className="w-full border border-stone-300 rounded-md p-2 outline-none focus:border-[#143628] text-sm"
           />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Stok Panen</label>
+            <label className="block text-xs font-medium text-stone-700 mb-1">Stok Panen</label>
             <input
               type="number"
               name="stock"
               required
               min="0"
               defaultValue={product.stock}
-              className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-[#143628] text-sm"
+              className="w-full border border-stone-300 rounded-md p-2 outline-none focus:border-[#143628] text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Satuan</label>
+            <label className="block text-xs font-medium text-stone-700 mb-1">Satuan</label>
             <select
               name="unit"
               defaultValue={product.unit}
-              className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-[#143628] bg-white text-sm"
+              className="w-full border border-stone-300 rounded-md p-2 outline-none focus:border-[#143628] bg-white text-sm"
             >
               <option value="kg">kg (Kilogram)</option>
               <option value="ton">ton</option>
@@ -150,7 +150,7 @@ function EditHarvestForm({ product, onClose, onMessage }: EditHarvestFormProps) 
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-stone-700 mb-1">
               Harga Jual Petani (Rp)
             </label>
             <input
@@ -160,20 +160,20 @@ function EditHarvestForm({ product, onClose, onMessage }: EditHarvestFormProps) 
               min="100"
               value={priceFarmerInput}
               onChange={(e) => setPriceFarmerInput(e.target.value)}
-              className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-[#143628] text-sm"
+              className="w-full border border-stone-300 rounded-md p-2 outline-none focus:border-[#143628] text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
-              Modal Tani (Rp) <span className="text-gray-400 font-normal"></span>
+            <label className="block text-xs font-medium text-stone-700 mb-1">
+              Modal Tani (Rp) <span className="text-stone-400 font-normal"></span>
             </label>
             <input
               type="number"
               name="costFarmer"
               min="0"
               defaultValue={product.costFarmer || 0}
-              className="w-full border border-gray-300 rounded-md p-2 outline-none focus:border-[#143628] text-sm"
+              className="w-full border border-stone-300 rounded-md p-2 outline-none focus:border-[#143628] text-sm"
             />
           </div>
         </div>
@@ -209,10 +209,10 @@ function EditHarvestForm({ product, onClose, onMessage }: EditHarvestFormProps) 
 
         {/* Justifikasi & Bukti Nota bila harga di atas batas toleransi BPS */}
         {!isClearance && (
-          <div className="rounded-lg border border-gray-200 bg-gray-50 p-2.5 space-y-2">
-            <label className="block text-[11px] font-semibold text-gray-700">
+          <div className="rounded-lg border border-stone-200 bg-stone-50 p-2.5 space-y-2">
+            <label className="block text-[11px] font-semibold text-stone-700">
               Catatan Justifikasi Harga{" "}
-              <span className="font-normal text-gray-500">
+              <span className="font-normal text-stone-500">
                 (Wajib diisi min. 10 karakter jika harga melebihi batas wajar BPS/Bapanas)
               </span>
             </label>
@@ -221,44 +221,44 @@ function EditHarvestForm({ product, onClose, onMessage }: EditHarvestFormProps) 
               value={priceJustification}
               onChange={(e) => setPriceJustification(e.target.value)}
               placeholder="cth: Biaya pupuk & angkut naik, kualitas organik Grade A"
-              className="w-full border border-gray-300 bg-white rounded-md p-2 text-xs outline-none focus:border-[#143628]"
+              className="w-full border border-stone-300 bg-white rounded-md p-2 text-xs outline-none focus:border-[#143628]"
             />
             <div>
-              <label className="block text-[11px] text-gray-600 mb-1">
+              <label className="block text-[11px] text-stone-600 mb-1">
                 Unggah Bukti Nota Pupuk/Ongkir (Opsional)
               </label>
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-                className="w-full text-[11px] text-gray-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-gray-200 file:text-gray-700 cursor-pointer"
+                className="w-full text-[11px] text-stone-500 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-stone-200 file:text-stone-700 cursor-pointer"
               />
             </div>
           </div>
         )}
 
         <div>
-          <label className="block text-xs font-medium text-gray-700 mb-1">
+          <label className="block text-xs font-medium text-stone-700 mb-1">
             Perbarui Foto Panen (Opsional)
           </label>
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
             onChange={handleEditImageChange}
-            className="w-full text-xs text-gray-500 file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-medium file:bg-gray-100 file:text-gray-700 cursor-pointer"
+            className="w-full text-xs text-stone-500 file:mr-3 file:py-2 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-medium file:bg-stone-100 file:text-stone-700 cursor-pointer"
           />
           {editPreview && (
-            <div className="mt-2 h-28 w-full relative rounded-md overflow-hidden border border-gray-200">
+            <div className="mt-2 h-28 w-full relative rounded-md overflow-hidden border border-stone-200">
               <Image src={editPreview} alt="Preview baru" fill className="object-cover" unoptimized />
             </div>
           )}
         </div>
 
-        <div className="flex gap-3 pt-3 border-t border-gray-200">
+        <div className="flex gap-3 pt-3 border-t border-stone-200">
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 py-2 text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-md"
+            className="flex-1 py-2 text-xs font-medium text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-md"
           >
             Batal
           </button>

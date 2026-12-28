@@ -94,6 +94,6 @@ export const NEGOTIATION_STATUS_BADGE: Record<
   },
   CANCELLED: {
     label: "Dibatalkan",
-    className: "bg-gray-100 text-gray-600 border-gray-200",
+    className: "bg-stone-100 text-stone-600 border-stone-200",
   },
 };

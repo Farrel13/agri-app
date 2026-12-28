@@ -38,7 +38,7 @@ export default function CatalogFiltersBar({
   return (
     <>
       {/* Toggle Filter Wilayah Provinsi */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 shadow-2xs">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 shadow-2xs">
         <div className="flex items-center gap-2.5">
           {activeProvince ? (
             <button
@@ -48,7 +48,7 @@ export default function CatalogFiltersBar({
               aria-label="Filter pedagang hanya di provinsi restoran"
               onClick={onToggleProvince}
               className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#143628]/30 ${
-                onlyMyProvince ? "bg-[#143628]" : "bg-gray-300"
+                onlyMyProvince ? "bg-[#143628]" : "bg-stone-300"
               }`}
             >
               <span
@@ -61,14 +61,14 @@ export default function CatalogFiltersBar({
           <div className="text-xs">
             {activeProvince ? (
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-semibold text-gray-800">
+                <span className="font-semibold text-stone-800">
                   Hanya Provinsi Saya
                 </span>
                 <span
                   className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
                     isProvinceFilterActive
-                      ? "bg-lime-100 text-[#143628]"
-                      : "bg-gray-100 text-gray-500"
+                      ? "bg-[#EBF1EC] text-[#143628]"
+                      : "bg-stone-100 text-stone-500"
                   }`}
                 >
                   {activeProvince}
@@ -76,7 +76,7 @@ export default function CatalogFiltersBar({
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <span className="text-gray-600">
+                <span className="text-stone-600">
                   Belum ada provinsi alamat restoran.
                 </span>
                 <button
@@ -90,7 +90,7 @@ export default function CatalogFiltersBar({
             )}
           </div>
         </div>
-        <span className="text-[11px] text-gray-500">
+        <span className="text-[11px] text-stone-500">
           {isProvinceFilterActive
             ? `${regionProductCount} produk · ${hubOptions.length} Hub di ${activeProvince}`
             : `Semua wilayah · ${totalProductCount} produk`}
@@ -101,7 +101,7 @@ export default function CatalogFiltersBar({
       <div className="flex flex-col sm:flex-row gap-2.5 mb-4">
         <div className="relative flex-1">
           <svg
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400 pointer-events-none"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -118,13 +118,13 @@ export default function CatalogFiltersBar({
             placeholder="Cari nama bahan, toko hub, kota, atau petani..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="pl-10 pr-8 py-2.5 rounded-xl border border-gray-200 bg-white text-sm w-full focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs transition"
+            className="pl-10 pr-8 py-2.5 rounded-xl border border-stone-200 bg-white text-sm w-full focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs transition"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => onSearchChange("")}
-              className="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-gray-600 text-sm cursor-pointer"
+              className="absolute inset-y-0 right-3 flex items-center text-stone-400 hover:text-stone-600 text-sm cursor-pointer"
             >
               ✕
             </button>
@@ -136,7 +136,7 @@ export default function CatalogFiltersBar({
             aria-label="Filter Toko Hub"
             value={effectiveSelectedHub}
             onChange={(e) => onSelectHub(e.target.value)}
-            className="px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs cursor-pointer"
+            className="px-3 py-2.5 rounded-xl border border-stone-200 bg-white text-xs font-semibold text-stone-700 focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs cursor-pointer"
           >
             <option value="ALL">
               {isProvinceFilterActive
@@ -154,7 +154,7 @@ export default function CatalogFiltersBar({
             aria-label="Urutkan Produk"
             value={sortBy}
             onChange={(e) => onSortChange(e.target.value as ProductSortBy)}
-            className="px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs cursor-pointer"
+            className="px-3 py-2.5 rounded-xl border border-stone-200 bg-white text-xs font-semibold text-stone-700 focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] shadow-2xs cursor-pointer"
           >
             <option value="DEFAULT">Urutkan: Terbaru</option>
             <option value="PRICE_ASC">Harga Terendah</option>

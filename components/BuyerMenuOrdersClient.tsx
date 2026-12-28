@@ -80,10 +80,10 @@ export default function BuyerMenuOrdersClient({
     <section className="space-y-3 pt-2">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-extrabold text-slate-900">
+          <h2 className="text-lg font-extrabold text-stone-900">
             Riwayat Pesanan Menu Anda
           </h2>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-stone-600">
             Pantau status transaksi, selesaikan pembayaran, atau batalkan
             pesanan (stok menu otomatis kembali ke persediaan).
           </p>
@@ -124,16 +124,16 @@ export default function BuyerMenuOrdersClient({
           return (
             <div
               key={order.id}
-              className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3"
+              className="bg-white rounded-2xl border border-stone-200 p-4 shadow-2xs space-y-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="text-[11px] font-mono font-bold text-slate-500 block">
+                  <span className="text-[11px] font-mono font-bold text-stone-500 block">
                     #{order.orderNumber}
                   </span>
                   <Link
                     href={`/menu/${encodeURIComponent(order.restaurant.username)}`}
-                    className="text-sm font-bold text-slate-900 hover:text-[#143628]"
+                    className="text-sm font-bold text-stone-900 hover:text-[#143628]"
                   >
                     {order.restaurant.name}
                   </Link>
@@ -159,11 +159,11 @@ export default function BuyerMenuOrdersClient({
                 </span>
               </div>
 
-              <div className="bg-slate-50 rounded-xl p-2.5 space-y-1 text-xs">
+              <div className="bg-stone-50 rounded-xl p-2.5 space-y-1 text-xs">
                 {order.items.map((item) => (
                   <div
                     key={item.id}
-                    className="flex justify-between text-slate-700"
+                    className="flex justify-between text-stone-700"
                   >
                     <span>
                       {item.menuName} x{item.quantity}
@@ -175,9 +175,9 @@ export default function BuyerMenuOrdersClient({
                 ))}
               </div>
 
-              <div className="flex items-center justify-between gap-2 text-xs pt-1 border-t border-slate-100">
+              <div className="flex items-center justify-between gap-2 text-xs pt-1 border-t border-stone-100">
                 <div>
-                  <span className="text-slate-500 block text-[11px]">
+                  <span className="text-stone-500 block text-[11px]">
                     Metode: {order.paymentMethod}
                     {order.sandboxRef ? ` (${order.sandboxRef})` : ""}
                   </span>

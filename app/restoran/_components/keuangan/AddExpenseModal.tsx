@@ -65,7 +65,7 @@ function AddExpenseForm({
   return (
     <>
       <div className="space-y-1">
-        <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider block">
+        <span className="text-[10px] font-bold text-stone-600 uppercase tracking-wider block">
           Pilih Cepat Pengeluaran Restoran / Warung:
         </span>
         <div className="flex flex-wrap gap-1">
@@ -77,7 +77,7 @@ function AddExpenseForm({
                 setExpenseTitle(item.label);
                 setExpenseCategory(item.cat);
               }}
-              className="text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+              className="text-[11px] px-2 py-0.5 rounded bg-stone-100 hover:bg-stone-200 text-stone-700 transition cursor-pointer"
             >
               + {item.label}
             </button>
@@ -89,7 +89,7 @@ function AddExpenseForm({
         <div>
           <label
             htmlFor={`${baseId}-exp-title`}
-            className="block text-xs font-medium text-slate-700 mb-1"
+            className="block text-xs font-medium text-stone-700 mb-1"
           >
             Keterangan Pengeluaran
           </label>
@@ -100,7 +100,7 @@ function AddExpenseForm({
             placeholder="cth: Beli Gas LPG 12kg / Gaji Juru Masak"
             value={expenseTitle}
             onChange={(e) => setExpenseTitle(e.target.value)}
-            className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+            className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
           />
         </div>
 
@@ -108,7 +108,7 @@ function AddExpenseForm({
           <div>
             <label
               htmlFor={`${baseId}-exp-amount`}
-              className="block text-xs font-medium text-slate-700 mb-1"
+              className="block text-xs font-medium text-stone-700 mb-1"
             >
               Jumlah Biaya (Rp)
             </label>
@@ -120,14 +120,14 @@ function AddExpenseForm({
               placeholder="cth: 150000"
               value={expenseCost}
               onChange={(e) => setExpenseCost(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+              className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
             />
           </div>
 
           <div>
             <label
               htmlFor={`${baseId}-exp-cat`}
-              className="block text-xs font-medium text-slate-700 mb-1"
+              className="block text-xs font-medium text-stone-700 mb-1"
             >
               Kategori
             </label>
@@ -135,7 +135,7 @@ function AddExpenseForm({
               id={`${baseId}-exp-cat`}
               value={expenseCategory}
               onChange={(e) => setExpenseCategory(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+              className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
             >
               <option value="BAHAN_DAPUR">Bahan Dapur &amp; Kemasan</option>
               <option value="OPERASIONAL">Operasional, Sewa &amp; Gaji</option>
@@ -148,7 +148,7 @@ function AddExpenseForm({
         <div>
           <label
             htmlFor={`${baseId}-exp-date`}
-            className="block text-xs font-medium text-slate-700 mb-1"
+            className="block text-xs font-medium text-stone-700 mb-1"
           >
             Tanggal Pengeluaran
           </label>
@@ -158,16 +158,16 @@ function AddExpenseForm({
             required
             value={expenseDate}
             onChange={(e) => setExpenseDate(e.target.value)}
-            className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+            className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
           />
         </div>
 
         <div>
           <label
             htmlFor={`${baseId}-exp-notes`}
-            className="block text-xs font-medium text-slate-700 mb-1"
+            className="block text-xs font-medium text-stone-700 mb-1"
           >
-            Catatan Tambahan <span className="text-slate-500 font-normal">(Opsional)</span>
+            Catatan Tambahan <span className="text-stone-500 font-normal">(Opsional)</span>
           </label>
           <input
             id={`${baseId}-exp-notes`}
@@ -175,15 +175,15 @@ function AddExpenseForm({
             placeholder="cth: Nota pembelian warung gas"
             value={expenseNotes}
             onChange={(e) => setExpenseNotes(e.target.value)}
-            className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+            className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
           />
         </div>
 
-        <div className="flex gap-2 pt-2 border-t border-slate-200">
+        <div className="flex gap-2 pt-2 border-t border-stone-200">
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+            className="flex-1 py-2 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg cursor-pointer"
           >
             Batal
           </button>
@@ -217,14 +217,14 @@ export default function AddExpenseModal({
       maxWidthClass="max-w-md"
     >
       <div className="space-y-4">
-        <div className="flex justify-between items-center border-b border-slate-200 pb-3">
-          <h2 id={titleId} className="font-bold text-slate-900 text-sm">
+        <div className="flex justify-between items-center border-b border-stone-200 pb-3">
+          <h2 id={titleId} className="font-bold text-stone-900 text-sm">
             Catat Pengeluaran Operasional Dapur
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-500 hover:text-slate-700 text-sm p-1 cursor-pointer"
+            className="text-stone-500 hover:text-stone-700 text-sm p-1 cursor-pointer"
             aria-label="Tutup dialog"
           >
             ✕

@@ -136,7 +136,7 @@ export default function ChatBot() {
   const createWelcomeMessage = useCallback((): Message => ({
     id: "welcome",
     role: "assistant",
-    content: `Halo, **${userName}**! 👋\n\nSaya **Agri-AI**, asisten cerdas AgriApp. Saya bisa menjawab pertanyaan seputar data ${
+    content: `Halo, **${userName}**.\n\nSaya **Agri-AI**, asisten AgriApp. Saya dapat membantu menjawab pertanyaan seputar data ${
       userRole === "PETANI"
         ? "panen, stok, dan penjualan Anda"
         : userRole === "HUB"
@@ -244,7 +244,7 @@ export default function ChatBot() {
         setMessages((prev) =>
           prev.map((m) =>
             m.id === assistantId
-              ? { ...m, content: `⚠️ ${errMsg}`, isStreaming: false }
+              ? { ...m, content: `Perhatian: ${errMsg}`, isStreaming: false }
               : m
           )
         );
@@ -318,18 +318,18 @@ export default function ChatBot() {
         ref={chatDialogRef}
         popover="manual"
         aria-label="Agri-AI Assistant"
-        className="chatbot-popover fixed inset-auto bottom-24 right-6 m-0 p-0 w-96 max-w-[calc(100vw-2rem)] h-[560px] max-h-[calc(100vh-7rem)] bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden"
+        className="chatbot-popover fixed inset-auto bottom-24 right-6 m-0 p-0 w-96 max-w-[calc(100vw-2rem)] h-[560px] max-h-[calc(100vh-7rem)] bg-white rounded-2xl shadow-2xl border border-[#E5E2DA] overflow-hidden"
       >
         <div className="w-full h-full flex flex-col">
           {/* Header */}
           <div className="bg-[#143628] px-4 py-3 flex items-center justify-between flex-shrink-0">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center">
-                <span className="text-[#143628] text-sm font-bold">AI</span>
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 bg-[#F7F6F2] rounded-full flex items-center justify-center">
+                <span className="text-[#143628] text-xs font-bold">AI</span>
               </div>
               <div>
                 <p className="text-white font-semibold text-sm">Agri-AI</p>
-                <p className="text-lime-200 text-xs">Powered by Gemini</p>
+                <p className="text-[#E2B563] text-[11px]">Asisten Data Rantai Pasok</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -355,23 +355,23 @@ export default function ChatBot() {
           </div>
 
           {/* Messages Area */}
-          <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 bg-[#F8FAFC]">
+          <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 bg-[#F7F6F2]">
             {messages.map((msg) => (
               <div
                 key={msg.id}
                 className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
               >
                 <div
-                  className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm shadow-sm ${
+                  className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm shadow-2xs ${
                     msg.role === "user"
                       ? "bg-[#143628] text-white rounded-br-sm"
-                      : "bg-white text-gray-800 rounded-bl-sm border border-gray-100"
+                      : "bg-white text-stone-800 rounded-bl-sm border border-[#E5E2DA]"
                   }`}
                 >
                   {/* Render basic markdown: bold secara aman tanpa dangerouslySetInnerHTML */}
                   <SafeMarkdown content={msg.content} />
                   {msg.isStreaming && (
-                    <span className="inline-block w-1.5 h-4 bg-[#84cc16] ml-1 animate-pulse rounded" />
+                    <span className="inline-block w-1.5 h-4 bg-[#C68B2C] ml-1 animate-pulse rounded" />
                   )}
                 </div>
               </div>
@@ -381,14 +381,14 @@ export default function ChatBot() {
 
           {/* Suggestions (hanya ketika belum ada percakapan) */}
           {messages.length <= 1 && (
-            <div className="px-3 py-2 border-t border-gray-100 bg-white flex-shrink-0">
-              <p className="text-xs text-gray-400 mb-2">Pertanyaan umum:</p>
-              <div className="flex flex-wrap gap-1">
+            <div className="px-3 py-2 border-t border-stone-100 bg-white flex-shrink-0">
+              <p className="text-xs text-stone-500 mb-2">Pertanyaan umum:</p>
+              <div className="flex flex-wrap gap-1.5">
                 {suggestions.slice(0, 3).map((s) => (
                   <button
                     key={s}
                     onClick={() => sendMessage(s)}
-                    className="text-xs bg-lime-50 text-[#143628] border border-lime-200 rounded-full px-2 py-1 hover:bg-lime-100 transition-colors truncate max-w-full font-medium"
+                    className="text-xs bg-[#EBF1EC] text-[#143628] border border-[#C5D7CA] rounded-lg px-2.5 py-1 hover:bg-[#DDE7DF] transition-colors truncate max-w-full font-medium cursor-pointer"
                     disabled={isLoading}
                   >
                     {s}
@@ -402,7 +402,7 @@ export default function ChatBot() {
           <form
             method="POST"
             onSubmit={handleSubmit}
-            className="px-3 py-3 border-t border-gray-200 bg-white flex items-end gap-2 flex-shrink-0"
+            className="px-3 py-3 border-t border-[#E5E2DA] bg-white flex items-end gap-2 flex-shrink-0"
           >
             <textarea
               ref={inputRef}
@@ -413,12 +413,12 @@ export default function ChatBot() {
               rows={1}
               maxLength={1000}
               disabled={isLoading}
-              className="auto-grow-textarea flex-1 resize-none rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#143628] disabled:opacity-50 max-h-28 min-h-[38px] overflow-auto"
+              className="auto-grow-textarea flex-1 resize-none rounded-xl border border-stone-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#143628]/20 focus:border-[#143628] disabled:opacity-50 max-h-28 min-h-[38px] overflow-auto"
             />
             <button
               type="submit"
               disabled={!inputValue.trim() || isLoading}
-              className="w-9 h-9 bg-[#143628] hover:bg-[#0e271d] disabled:bg-gray-300 text-white rounded-xl flex items-center justify-center transition-colors flex-shrink-0 cursor-pointer"
+              className="w-9 h-9 bg-[#143628] hover:bg-[#0e271d] disabled:bg-stone-300 text-white rounded-xl flex items-center justify-center transition-colors flex-shrink-0 cursor-pointer"
             >
               {isLoading ? (
                 <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">

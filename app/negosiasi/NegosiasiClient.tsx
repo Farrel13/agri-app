@@ -114,16 +114,16 @@ export default function NegosiasiClient({
 
   return (
     <div className="p-4 max-w-7xl mx-auto space-y-4 font-sans">
-      <div className="bg-linear-to-r from-[#143628] to-emerald-900 text-white rounded-2xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-lime-200 text-[11px] font-bold">
-            Ruang Jual-Beli Langsung • Anti-Tengkulak • Bebas Intervensi Admin
-          </div>
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+      <div className="bg-linear-to-r from-[#143628] to-[#0e271d] text-white rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1.5">
+          <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#E2B563]">
+            Ruang Jual-Beli Langsung · Anti-Tengkulak · Bebas Intervensi Admin
+          </span>
+          <h1 className="font-serif text-xl sm:text-2xl font-semibold tracking-tight">
             Ruang Negosiasi Penjual &amp; Pembeli
           </h1>
-          <p className="text-xs sm:text-sm text-emerald-100/90 max-w-2xl">
-            Platform ini hanya menyediakan ruang jual-beli yang aman dan
+          <p className="text-xs sm:text-sm text-white/80 max-w-2xl leading-relaxed">
+            Platform ini menyediakan ruang jual-beli yang aman dan
             transparan. Penjual dan pembeli bebas bernegosiasi langsung tanpa
             perantara tengkulak dan tanpa campur tangan Admin.
           </p>
@@ -136,7 +136,7 @@ export default function NegosiasiClient({
             className={`px-3.5 py-2 rounded-lg transition cursor-pointer ${
               activeTab === "RUANG"
                 ? "bg-white text-[#143628] font-bold"
-                : "text-emerald-100 hover:text-white"
+                : "text-white/80 hover:text-white"
             }`}
           >
             Ruang Aktif ({negotiations.length})
@@ -147,7 +147,7 @@ export default function NegosiasiClient({
             className={`px-3.5 py-2 rounded-lg transition cursor-pointer ${
               activeTab === "KATALOG_NEGO"
                 ? "bg-white text-[#143628] font-bold"
-                : "text-emerald-100 hover:text-white"
+                : "text-white/80 hover:text-white"
             }`}
           >
             Mulai Nego Langsung ({openProducts.length})

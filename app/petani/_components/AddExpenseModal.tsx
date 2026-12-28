@@ -68,13 +68,13 @@ export default function AddExpenseModal({
       maxWidthClass="max-w-md"
     >
       <div className="space-y-4">
-        <div className="flex justify-between items-center border-b border-gray-200 pb-3">
-          <h1 className="font-bold text-gray-900 text-sm">Catat Pengeluaran Baru</h1>
+        <div className="flex justify-between items-center border-b border-stone-200 pb-3">
+          <h1 className="font-bold text-stone-900 text-sm">Catat Pengeluaran Baru</h1>
           <button
             type="button"
             aria-label="Tutup modal pengeluaran"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-sm cursor-pointer"
+            className="text-stone-400 hover:text-stone-600 text-sm cursor-pointer"
           >
             ✕
           </button>
@@ -82,7 +82,7 @@ export default function AddExpenseModal({
 
         {/* Template Cepat Pengeluaran Tani */}
         <div className="space-y-1">
-          <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">
+          <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">
             Pilih Cepat Kategori Pengeluaran:
           </span>
           <div className="flex flex-wrap gap-1">
@@ -94,7 +94,7 @@ export default function AddExpenseModal({
                   setExpenseTitle(item.label);
                   setExpenseCategory(item.cat);
                 }}
-                className="text-[11px] px-2 py-0.5 rounded bg-gray-100 hover:bg-gray-200 text-gray-700 transition cursor-pointer"
+                className="text-[11px] px-2 py-0.5 rounded bg-stone-100 hover:bg-stone-200 text-stone-700 transition cursor-pointer"
               >
                 + {item.label}
               </button>
@@ -104,7 +104,7 @@ export default function AddExpenseModal({
 
         <form method="POST" onSubmit={handleAddExpense} className="space-y-3">
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
+            <label className="block text-xs font-medium text-stone-700 mb-1">
               Keterangan Pengeluaran
             </label>
             <input
@@ -113,18 +113,18 @@ export default function AddExpenseModal({
               placeholder="cth: Beli Pupuk NPK 50kg / Bibit Cabai"
               value={expenseTitle}
               onChange={(e) => setExpenseTitle(e.target.value)}
-              className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628]"
+              className="w-full border border-stone-300 rounded-md p-2 text-xs outline-none focus:border-[#143628]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
-              Tautkan ke Komoditas Panen <span className="text-gray-400 font-normal">(Opsional)</span>
+            <label className="block text-xs font-medium text-stone-700 mb-1">
+              Tautkan ke Komoditas Panen <span className="text-stone-400 font-normal">(Opsional)</span>
             </label>
             <select
               value={expenseProductId}
               onChange={(e) => setExpenseProductId(e.target.value)}
-              className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628] bg-white cursor-pointer"
+              className="w-full border border-stone-300 rounded-md p-2 text-xs outline-none focus:border-[#143628] bg-white cursor-pointer"
             >
               <option value="">Kebun Umum / Seluruh Tanaman</option>
               {products.map((p) => (
@@ -137,7 +137,7 @@ export default function AddExpenseModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-medium text-stone-700 mb-1">
                 Jumlah Biaya (Rp)
               </label>
               <input
@@ -147,16 +147,16 @@ export default function AddExpenseModal({
                 placeholder="cth: 250000"
                 value={expenseAmount}
                 onChange={(e) => setExpenseAmount(e.target.value)}
-                className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628]"
+                className="w-full border border-stone-300 rounded-md p-2 text-xs outline-none focus:border-[#143628]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Kategori</label>
+              <label className="block text-xs font-medium text-stone-700 mb-1">Kategori</label>
               <select
                 value={expenseCategory}
                 onChange={(e) => setExpenseCategory(e.target.value)}
-                className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                className="w-full border border-stone-300 rounded-md p-2 text-xs outline-none focus:border-[#143628] bg-white"
               >
                 <option value="BIBIT_PUPUK">Bibit & Pupuk</option>
                 <option value="OPERASIONAL">Upah & Operasional</option>
@@ -167,34 +167,34 @@ export default function AddExpenseModal({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Tanggal Biaya</label>
+            <label className="block text-xs font-medium text-stone-700 mb-1">Tanggal Biaya</label>
             <input
               type="date"
               required
               value={expenseDate}
               onChange={(e) => setExpenseDate(e.target.value)}
-              className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628] bg-white"
+              className="w-full border border-stone-300 rounded-md p-2 text-xs outline-none focus:border-[#143628] bg-white"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
-              Catatan Tambahan <span className="text-gray-400 font-normal">(Opsional)</span>
+            <label className="block text-xs font-medium text-stone-700 mb-1">
+              Catatan Tambahan <span className="text-stone-400 font-normal">(Opsional)</span>
             </label>
             <input
               type="text"
               placeholder="cth: Bon toko pertanian Berkah Makmur"
               value={expenseNotes}
               onChange={(e) => setExpenseNotes(e.target.value)}
-              className="w-full border border-gray-300 rounded-md p-2 text-xs outline-none focus:border-[#143628]"
+              className="w-full border border-stone-300 rounded-md p-2 text-xs outline-none focus:border-[#143628]"
             />
           </div>
 
-          <div className="flex gap-2 pt-2 border-t border-gray-200">
+          <div className="flex gap-2 pt-2 border-t border-stone-200">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2 text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-md"
+              className="flex-1 py-2 text-xs font-medium text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-md"
             >
               Batal
             </button>

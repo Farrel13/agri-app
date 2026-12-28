@@ -76,7 +76,7 @@ export default function MenuPricingAndSimulationSection({
         <div>
           <label
             htmlFor={`${baseId}-selling-price`}
-            className="block text-xs font-medium text-slate-700 mb-1"
+            className="block text-xs font-medium text-stone-700 mb-1"
           >
             Harga Jual per {yieldUnit} (Rp / {yieldUnit}){" "}
             <span className="text-rose-700">*</span>
@@ -89,10 +89,10 @@ export default function MenuPricingAndSimulationSection({
             placeholder="cth: 18000"
             value={sellingPrice}
             onChange={(e) => onSellingPriceChange(e.target.value)}
-            className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white font-semibold"
+            className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white font-semibold"
           />
           {modalPreview.costPerPortion > 0 && (
-            <div className="text-[11px] text-slate-600 mt-1 flex flex-wrap items-center gap-1.5">
+            <div className="text-[11px] text-stone-600 mt-1 flex flex-wrap items-center gap-1.5">
               <span>
                 HPP/{yieldUnit} ≈{" "}
                 <strong>
@@ -119,7 +119,7 @@ export default function MenuPricingAndSimulationSection({
           <div>
             <label
               htmlFor={`${baseId}-menu-stock`}
-              className="block text-xs font-medium text-slate-700 mb-1"
+              className="block text-xs font-medium text-stone-700 mb-1"
             >
               Stok di Etalase ({yieldUnit})
             </label>
@@ -130,14 +130,14 @@ export default function MenuPricingAndSimulationSection({
               max="1000000"
               value={menuStock}
               onChange={(e) => onMenuStockChange(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+              className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
             />
           </div>
           {!editingMenu ? (
             <div>
               <label
                 htmlFor={`${baseId}-initial-sold`}
-                className="block text-xs font-medium text-slate-700 mb-1"
+                className="block text-xs font-medium text-stone-700 mb-1"
               >
                 Sudah Terjual Berapa {yieldUnit}?
               </label>
@@ -147,15 +147,15 @@ export default function MenuPricingAndSimulationSection({
                 min="0"
                 value={initialSoldCount}
                 onChange={(e) => onInitialSoldCountChange(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+                className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
               />
             </div>
           ) : (
             <div className="flex flex-col justify-center bg-white/80 rounded-lg p-2 border border-emerald-200">
-              <span className="text-[11px] text-slate-600">
+              <span className="text-[11px] text-stone-600">
                 Terjual Saat Ini
               </span>
-              <span className="text-sm font-bold text-slate-900">
+              <span className="text-sm font-bold text-stone-900">
                 {editingMenu.soldCount} {yieldUnit}
               </span>
             </div>
@@ -193,18 +193,18 @@ export default function MenuPricingAndSimulationSection({
 
         <div className="grid grid-cols-2 gap-2 pt-1">
           <div>
-            <span className="text-slate-600 block text-[11px]">
+            <span className="text-stone-600 block text-[11px]">
               Total Pengeluaran Menu
             </span>
-            <span className="font-bold text-slate-900">
+            <span className="font-bold text-stone-900">
               Rp {modalPreview.expenseInput.toLocaleString("id-ID")}
             </span>
           </div>
           <div>
-            <span className="text-slate-600 block text-[11px]">
+            <span className="text-stone-600 block text-[11px]">
               Titik Balik Modal (BEP)
             </span>
-            <span className="font-bold text-slate-900">
+            <span className="font-bold text-stone-900">
               {modalPreview.bepPortions > 0
                 ? `${modalPreview.bepPortions} ${yieldUnit} terjual`
                 : "—"}
@@ -212,9 +212,9 @@ export default function MenuPricingAndSimulationSection({
           </div>
         </div>
 
-        <div className="border-t border-slate-100 pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <div className="bg-slate-50 rounded-md p-2">
-            <span className="text-[10px] text-slate-600 block">
+        <div className="border-t border-stone-100 pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="bg-stone-50 rounded-md p-2">
+            <span className="text-[10px] text-stone-600 block">
               Total Pendapatan ({modalPreview.soldInput} {yieldUnit} terjual)
             </span>
             <span className="font-extrabold text-emerald-700 text-sm">
@@ -234,7 +234,7 @@ export default function MenuPricingAndSimulationSection({
           </div>
 
           <div className="bg-emerald-50/70 rounded-md p-2">
-            <span className="text-[10px] text-slate-600 block">
+            <span className="text-[10px] text-stone-600 block">
               Jika Semua {modalPreview.portionsInput} {yieldUnit} Laku Terjual
             </span>
             <span className="font-extrabold text-emerald-700 text-sm">

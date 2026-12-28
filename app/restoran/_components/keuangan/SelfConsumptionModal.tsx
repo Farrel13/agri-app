@@ -84,7 +84,7 @@ function SelfConsumptionForm({
       <div>
         <label
           htmlFor={`${baseId}-self-consume-menu`}
-          className="block text-xs font-medium text-slate-700 mb-1"
+          className="block text-xs font-medium text-stone-700 mb-1"
         >
           Pilih Menu untuk Dikonsumsi Sendiri
         </label>
@@ -93,7 +93,7 @@ function SelfConsumptionForm({
           required
           value={selfConsumeMenuId}
           onChange={(e) => setSelfConsumeMenuId(e.target.value)}
-          className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+          className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
         >
           {menus.map((m) => (
             <option key={m.id} value={m.id}>
@@ -107,7 +107,7 @@ function SelfConsumptionForm({
         <div>
           <label
             htmlFor={`${baseId}-self-consume-portions`}
-            className="block text-xs font-medium text-slate-700 mb-1"
+            className="block text-xs font-medium text-stone-700 mb-1"
           >
             Jumlah Porsi
           </label>
@@ -119,14 +119,14 @@ function SelfConsumptionForm({
             max={Math.max(1, selectedSelfConsumeMenu?.stock ?? 100000)}
             value={selfConsumePortions}
             onChange={(e) => setSelfConsumePortions(e.target.value)}
-            className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+            className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
           />
         </div>
 
         <div>
           <label
             htmlFor={`${baseId}-self-consume-date`}
-            className="block text-xs font-medium text-slate-700 mb-1"
+            className="block text-xs font-medium text-stone-700 mb-1"
           >
             Tanggal Konsumsi
           </label>
@@ -136,7 +136,7 @@ function SelfConsumptionForm({
             required
             value={selfConsumeDate}
             onChange={(e) => setSelfConsumeDate(e.target.value)}
-            className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
+            className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628] bg-white"
           />
         </div>
       </div>
@@ -178,9 +178,9 @@ function SelfConsumptionForm({
       <div>
         <label
           htmlFor={`${baseId}-self-consume-notes`}
-          className="block text-xs font-medium text-slate-700 mb-1"
+          className="block text-xs font-medium text-stone-700 mb-1"
         >
-          Catatan <span className="text-slate-500 font-normal">(Opsional)</span>
+          Catatan <span className="text-stone-500 font-normal">(Opsional)</span>
         </label>
         <input
           id={`${baseId}-self-consume-notes`}
@@ -188,15 +188,15 @@ function SelfConsumptionForm({
           placeholder="cth: Makan siang pemilik / makan malam staf dapur"
           value={selfConsumeNotes}
           onChange={(e) => setSelfConsumeNotes(e.target.value)}
-          className="w-full border border-slate-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
+          className="w-full border border-stone-300 rounded-lg p-2 text-xs outline-none focus:border-[#143628]"
         />
       </div>
 
-      <div className="flex gap-2 pt-2 border-t border-slate-200">
+      <div className="flex gap-2 pt-2 border-t border-stone-200">
         <button
           type="button"
           onClick={onClose}
-          className="flex-1 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+          className="flex-1 py-2 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 rounded-lg cursor-pointer"
         >
           Batal
         </button>
@@ -237,14 +237,14 @@ export default function SelfConsumptionModal({
       maxWidthClass="max-w-md"
     >
       <div className="space-y-4">
-        <div className="flex justify-between items-center border-b border-slate-200 pb-3">
-          <h2 id={titleId} className="font-bold text-slate-900 text-sm">
+        <div className="flex justify-between items-center border-b border-stone-200 pb-3">
+          <h2 id={titleId} className="font-bold text-stone-900 text-sm">
             Konsumsi Sendiri (Saldo Pendapatan Menu)
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-500 hover:text-slate-700 text-sm p-1 cursor-pointer"
+            className="text-stone-500 hover:text-stone-700 text-sm p-1 cursor-pointer"
             aria-label="Tutup dialog"
           >
             ✕

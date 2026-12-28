@@ -33,8 +33,8 @@ export default function NegotiationChatPanel({
 
   if (!negotiation) {
     return (
-      <div className="lg:col-span-8 bg-white rounded-2xl border border-gray-200 flex flex-col min-h-[540px] max-h-[680px]">
-        <div className="flex-1 flex items-center justify-center p-8 text-center text-xs text-gray-400">
+      <div className="lg:col-span-8 bg-white rounded-2xl border border-stone-200 flex flex-col min-h-[540px] max-h-[680px]">
+        <div className="flex-1 flex items-center justify-center p-8 text-center text-xs text-stone-400">
           Pilih ruang negosiasi di sebelah kiri atau mulai negosiasi baru.
         </div>
       </div>
@@ -72,13 +72,13 @@ export default function NegotiationChatPanel({
   };
 
   return (
-    <div className="lg:col-span-8 bg-white rounded-2xl border border-gray-200 flex flex-col min-h-[540px] max-h-[680px]">
+    <div className="lg:col-span-8 bg-white rounded-2xl border border-stone-200 flex flex-col min-h-[540px] max-h-[680px]">
       {/* Header Detail */}
-      <div className="p-4 border-b border-gray-200 space-y-2.5">
+      <div className="p-4 border-b border-stone-200 space-y-2.5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-base font-bold text-gray-900">
+              <h3 className="text-base font-bold text-stone-900">
                 {negotiation.product.name}
               </h3>
               {negotiation.isDirectFarmer && (
@@ -94,7 +94,7 @@ export default function NegotiationChatPanel({
                 {NEGOTIATION_STATUS_BADGE[negotiation.status].label}
               </span>
             </div>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-xs text-stone-500 mt-0.5">
               Penjual: <strong>{negotiation.seller.name}</strong> (
               {negotiation.seller.role}) {" · "} Pembeli:{" "}
               <strong>{negotiation.buyer.name}</strong> ({negotiation.buyer.role})
@@ -102,7 +102,7 @@ export default function NegotiationChatPanel({
           </div>
 
           <div className="text-right text-xs">
-            <div className="text-gray-500">
+            <div className="text-stone-500">
               Harga Awal: Rp {negotiation.initialPrice.toLocaleString("id-ID")}/
               {negotiation.product.unit}
             </div>
@@ -110,7 +110,7 @@ export default function NegotiationChatPanel({
               Tawaran Kini: Rp {negotiation.offeredPrice.toLocaleString("id-ID")}/
               {negotiation.product.unit}
             </div>
-            <div className="text-[11px] text-gray-600">
+            <div className="text-[11px] text-stone-600">
               Qty:{" "}
               <strong>
                 {negotiation.quantity} {negotiation.product.unit}
@@ -146,7 +146,7 @@ export default function NegotiationChatPanel({
 
         {isActive && (
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <span className="text-[11px] text-gray-500">
+            <span className="text-[11px] text-stone-500">
               {negotiation.lastOfferById === currentUserId
                 ? "Tawaran terakhir berasal dari Anda. Menunggu respons pihak lawan."
                 : "Pihak lawan mengajukan tawaran terbaru. Anda bisa langsung menyepakati atau menawar balik."}
@@ -176,7 +176,7 @@ export default function NegotiationChatPanel({
                 type="button"
                 disabled={loading}
                 onClick={() => onDecision("CANCELLED")}
-                className="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                className="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold cursor-pointer disabled:opacity-50"
               >
                 Batalkan
               </button>
@@ -206,7 +206,7 @@ export default function NegotiationChatPanel({
       </div>
 
       {/* Riwayat Pesan */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/60">
+      <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-stone-50/60">
         {negotiation.messages.map((m) => {
           const isMine = m.senderId === currentUserId;
           return (
@@ -218,12 +218,12 @@ export default function NegotiationChatPanel({
                 className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs space-y-1 shadow-2xs ${
                   isMine
                     ? "bg-[#143628] text-white rounded-br-sm"
-                    : "bg-white border border-gray-200 text-gray-800 rounded-bl-sm"
+                    : "bg-white border border-stone-200 text-stone-800 rounded-bl-sm"
                 }`}
               >
                 <div
                   className={`text-[10px] font-semibold ${
-                    isMine ? "text-lime-200" : "text-gray-500"
+                    isMine ? "text-[#E2B563]" : "text-stone-500"
                   }`}
                 >
                   {m.sender.name} ({m.senderRole})
@@ -233,8 +233,8 @@ export default function NegotiationChatPanel({
                   <div
                     className={`mt-1 pt-1 border-t text-[11px] font-bold ${
                       isMine
-                        ? "border-white/20 text-lime-200"
-                        : "border-gray-100 text-[#143628]"
+                        ? "border-white/20 text-[#E2B563]"
+                        : "border-stone-100 text-[#143628]"
                     }`}
                   >
                     {m.proposedPrice
@@ -247,7 +247,7 @@ export default function NegotiationChatPanel({
                   </div>
                 )}
               </div>
-              <span className="text-[10px] text-gray-400 mt-0.5 px-1">
+              <span className="text-[10px] text-stone-400 mt-0.5 px-1">
                 {new Date(m.createdAt).toLocaleString("id-ID", {
                   day: "2-digit",
                   month: "short",
@@ -264,7 +264,7 @@ export default function NegotiationChatPanel({
       {isActive && (
         <form
           onSubmit={handleSubmit}
-          className="p-3.5 border-t border-gray-200 bg-white space-y-2.5"
+          className="p-3.5 border-t border-stone-200 bg-white space-y-2.5"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
             <input
@@ -273,7 +273,7 @@ export default function NegotiationChatPanel({
               value={counterPrice}
               onChange={(e) => setCounterPrice(e.target.value)}
               placeholder={`Tawaran harga baru (opsional, Rp/${negotiation.product.unit})`}
-              className="border border-gray-300 rounded-xl px-3 py-2 outline-none focus:border-[#143628]"
+              className="border border-stone-300 rounded-xl px-3 py-2 outline-none focus:border-[#143628]"
             />
             <input
               type="number"
@@ -282,7 +282,7 @@ export default function NegotiationChatPanel({
               value={counterQty}
               onChange={(e) => setCounterQty(e.target.value)}
               placeholder={`Ubah jumlah (opsional, maks ${negotiation.product.stock} ${negotiation.product.unit})`}
-              className="border border-gray-300 rounded-xl px-3 py-2 outline-none focus:border-[#143628]"
+              className="border border-stone-300 rounded-xl px-3 py-2 outline-none focus:border-[#143628]"
             />
           </div>
           {isCounterPriceUnfair &&
@@ -305,7 +305,7 @@ export default function NegotiationChatPanel({
               value={replyMessage}
               onChange={(e) => setReplyMessage(e.target.value)}
               placeholder="Tulis pesan negosiasi atau alasan penawaran Anda..."
-              className="flex-1 border border-gray-300 rounded-xl px-3.5 py-2 text-xs outline-none focus:border-[#143628]"
+              className="flex-1 border border-stone-300 rounded-xl px-3.5 py-2 text-xs outline-none focus:border-[#143628]"
             />
             <button
               type="submit"

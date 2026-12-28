@@ -54,19 +54,19 @@ export default function WafBlacklistPanel({
 
   return (
     <>
-      <div className="bg-white rounded-md border border-gray-200 p-4 space-y-3">
+      <div className="bg-white rounded-md border border-stone-200 p-4 space-y-3">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
           <div>
-            <h3 className="text-xs font-bold text-gray-900 flex items-center gap-2">
+            <h3 className="text-xs font-bold text-stone-900 flex items-center gap-2">
               <span>Daftar Hitam IP WAF (Pre-check Blacklist)</span>
               <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">
                 {blockedIps.length} Aktif
               </span>
             </h3>
-            <p className="text-[11px] text-gray-500 mt-0.5">
+            <p className="text-[11px] text-stone-500 mt-0.5">
               Setiap request diperiksa pada tahap awal WAF berdasarkan header IP terkunci platform (
-              <code className="font-mono text-[10px] bg-gray-100 px-1 rounded">x-real-ip</code> /{" "}
-              <code className="font-mono text-[10px] bg-gray-100 px-1 rounded">
+              <code className="font-mono text-[10px] bg-stone-100 px-1 rounded">x-real-ip</code> /{" "}
+              <code className="font-mono text-[10px] bg-stone-100 px-1 rounded">
                 cf-connecting-ip
               </code>
               ) sebelum inspeksi payload maupun otorisasi.
@@ -76,7 +76,7 @@ export default function WafBlacklistPanel({
             type="button"
             onClick={onRefresh}
             disabled={blockingIpLoading}
-            className="px-3 py-1.5 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-md transition cursor-pointer self-start md:self-auto"
+            className="px-3 py-1.5 text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-md transition cursor-pointer self-start md:self-auto"
           >
             Refresh Blacklist
           </button>
@@ -93,20 +93,20 @@ export default function WafBlacklistPanel({
             placeholder="Alamat IP (cth: 103.53.20.241)"
             value={manualBlockIp}
             onChange={(e) => setManualBlockIp(e.target.value)}
-            className="md:col-span-3 border border-gray-300 bg-white rounded-md px-3 py-1.5 text-xs font-mono outline-none focus:border-rose-600"
+            className="md:col-span-3 border border-stone-300 bg-white rounded-md px-3 py-1.5 text-xs font-mono outline-none focus:border-rose-600"
           />
           <input
             type="text"
             placeholder="Alasan blokir (opsional)..."
             value={manualBlockReason}
             onChange={(e) => setManualBlockReason(e.target.value)}
-            className="md:col-span-5 border border-gray-300 bg-white rounded-md px-3 py-1.5 text-xs outline-none focus:border-rose-600"
+            className="md:col-span-5 border border-stone-300 bg-white rounded-md px-3 py-1.5 text-xs outline-none focus:border-rose-600"
           />
           <select
             aria-label="Durasi Blokir IP"
             value={manualBlockDuration}
             onChange={(e) => setManualBlockDuration(e.target.value)}
-            className="md:col-span-2 border border-gray-300 bg-white rounded-md px-2.5 py-1.5 text-xs outline-none focus:border-rose-600 cursor-pointer"
+            className="md:col-span-2 border border-stone-300 bg-white rounded-md px-2.5 py-1.5 text-xs outline-none focus:border-rose-600 cursor-pointer"
           >
             <option value="PERMANENT">Permanen</option>
             <option value="1">1 Jam</option>
@@ -125,7 +125,7 @@ export default function WafBlacklistPanel({
         {/* Tabel IP Terblokir */}
         <div className="scroll-fade-x cv-auto overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="text-gray-500 border-b border-gray-200 font-medium">
+            <thead className="text-stone-500 border-b border-stone-200 font-medium">
               <tr>
                 <th className="p-2.5">Alamat IP</th>
                 <th className="p-2.5">Sumber</th>
@@ -135,10 +135,10 @@ export default function WafBlacklistPanel({
                 <th className="p-2.5 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-stone-100">
               {blockedIps.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-5 text-center text-gray-400">
+                  <td colSpan={6} className="p-5 text-center text-stone-400">
                     Belum ada IP yang masuk daftar hitam WAF. Anda dapat memblokir IP secara manual di atas atau langsung dari modal Inspeksi Payload Log.
                   </td>
                 </tr>
@@ -159,17 +159,17 @@ export default function WafBlacklistPanel({
                         {item.source === "AUTO_BAN" ? "AUTO-BAN" : "MANUAL"}
                       </span>
                     </td>
-                    <td className="p-2.5 text-gray-700">
-                      <div className="font-medium text-gray-900">{item.reason}</div>
-                      <div className="text-[10px] text-gray-400 font-mono">
+                    <td className="p-2.5 text-stone-700">
+                      <div className="font-medium text-stone-900">{item.reason}</div>
+                      <div className="text-[10px] text-stone-400 font-mono">
                         {item.actionType || "MANUAL_ADMIN_BLOCK"}
                         {item.blockedBy?.username ? ` • oleh @${item.blockedBy.username}` : ""}
                       </div>
                     </td>
-                    <td className="p-2.5 text-center font-mono font-semibold text-gray-700">
+                    <td className="p-2.5 text-center font-mono font-semibold text-stone-700">
                       {item.hitCount}x
                     </td>
-                    <td className="p-2.5 text-[11px] text-gray-600 whitespace-nowrap">
+                    <td className="p-2.5 text-[11px] text-stone-600 whitespace-nowrap">
                       {item.expiresAt ? (
                         formatTime(item.expiresAt)
                       ) : (
@@ -183,7 +183,7 @@ export default function WafBlacklistPanel({
                           setUnblockTarget({ id: item.id, ipAddress: item.ipAddress })
                         }
                         disabled={blockingIpLoading}
-                        className="px-2.5 py-1 text-[11px] font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-md transition cursor-pointer disabled:opacity-50"
+                        className="px-2.5 py-1 text-[11px] font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-300 rounded-md transition cursor-pointer disabled:opacity-50"
                       >
                         Buka Blokir
                       </button>
