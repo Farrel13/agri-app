@@ -110,9 +110,9 @@ export default function NotificationBell() {
         id="notification-popover"
         popover="auto"
         ref={popoverRef}
-        className="w-80 sm:w-96 bg-white rounded-2xl border border-[#E5E2DA] shadow-xl overflow-hidden p-0"
+        className="w-[min(22rem,calc(100vw-1.5rem))] sm:w-96 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl border border-[#E5E2DA] shadow-xl overflow-hidden p-0"
       >
-        <div className="p-3.5 border-b border-[#E5E2DA] flex items-center justify-between">
+        <div className="p-3.5 border-b border-[#E5E2DA] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-sm text-stone-900">Notifikasi</span>
             {unreadCount > 0 && (
@@ -132,7 +132,7 @@ export default function NotificationBell() {
           )}
         </div>
 
-        <div className="max-h-80 overflow-y-auto divide-y divide-[#E5E2DA]/60">
+        <div className="max-h-[min(20rem,62dvh)] overflow-y-auto divide-y divide-[#E5E2DA]/60">
           {notifications.length === 0 ? (
             <div className="p-6 text-center text-stone-400 text-xs">
               Belum ada notifikasi aktivitas.

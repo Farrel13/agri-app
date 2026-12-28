@@ -174,7 +174,7 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
       {/* Toast / Feedback Notifikasi */}
       {message && (
         <div
-          className={`fixed top-20 right-4 z-50 rounded-xl shadow-lg px-4 py-3 text-sm font-medium flex items-center gap-3 min-w-64 max-w-[calc(100vw-2rem)] ${
+          className={`fixed top-20 left-4 right-4 sm:left-auto z-50 rounded-xl shadow-lg px-4 py-3 text-sm font-medium flex items-center gap-3 min-w-0 sm:min-w-64 max-w-[calc(100vw-2rem)] ${
             message.type === "success"
               ? "bg-[#143628] text-white"
               : "bg-rose-600 text-white"
@@ -409,7 +409,7 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
           </div>
 
           {/* Kolom Kanan: Keranjang (sticky di lg, tampil di bawah di mobile) */}
-          <div className="w-full lg:w-80 shrink-0 sticky top-20">
+          <div id="keranjang-toko" className="w-full lg:w-80 shrink-0 lg:sticky lg:top-20 scroll-mt-20">
             <div className="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 space-y-4">
               {/* Header Keranjang */}
               <div className="flex justify-between items-center border-b border-stone-100 pb-3">
@@ -521,6 +521,28 @@ export default function TokoClient({ hubUser, products, benchmarkPrices = [] }: 
           </div>
         </div>
       </div>
+
+      {/* Sticky Mobile Cart Summary Bar */}
+      {cart.length > 0 && (
+        <div className="lg:hidden fixed bottom-4 left-3 right-19 sm:bottom-5 sm:left-4 sm:right-24 z-30">
+          <a
+            href="#keranjang-toko"
+            className="flex items-center justify-between gap-2.5 bg-[#143628] hover:bg-[#0e271d] text-white px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl shadow-lg border border-[#143628]"
+          >
+            <div className="min-w-0">
+              <span className="text-[11px] text-[#E2B563] font-medium block truncate">
+                {cart.reduce((sum, i) => sum + i.quantity, 0)} item · {hubUser.name}
+              </span>
+              <span className="text-xs sm:text-sm font-bold truncate block">
+                Rp {totalAmount.toLocaleString("id-ID")}
+              </span>
+            </div>
+            <span className="text-xs font-bold bg-white text-[#143628] px-3 py-1.5 rounded-xl shrink-0 whitespace-nowrap">
+              Keranjang →
+            </span>
+          </a>
+        </div>
+      )}
     </div>
   );
 }

@@ -74,72 +74,74 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen flex flex-col md:flex-row bg-[#F7F6F2] font-sans">
-      {/* Panel Kiri: Branding RestoranApp (Sama dengan AgriApp) */}
-      <div className="hidden md:flex md:w-1/2 lg:w-5/12 bg-linear-to-br from-[#143628] via-[#0e271d] to-[#081711] text-white p-8 lg:p-12 flex-col justify-between relative overflow-hidden">
-        <div className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-[#143628]/10 blur-2xl pointer-events-none" />
-        <div className="absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-[#143628]/5 blur-2xl pointer-events-none" />
+    <main className="min-h-dvh bg-[#F7F6F2] font-sans">
+      <div className="min-h-[min(100dvh,860px)] w-full flex items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
+        <div className="w-full max-w-md lg:max-w-5xl bg-white rounded-2xl lg:rounded-3xl border border-[#E5E2DA] shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+          {/* Panel Kiri: Branding RestoranApp (Hanya di desktop >= 1024px) */}
+          <div className="hidden lg:flex lg:col-span-5 bg-linear-to-br from-[#143628] via-[#0e271d] to-[#081711] text-white p-8 xl:p-10 flex-col gap-6 relative overflow-hidden">
+            <div className="absolute -right-24 -top-24 w-72 h-72 rounded-full bg-[#C68B2C]/12 blur-3xl pointer-events-none" />
+            <div className="absolute -left-20 -bottom-20 w-72 h-72 rounded-full bg-white/5 blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 space-y-6">
-          <Link href="/" className="inline-flex items-center gap-2">
-            <span className="font-serif text-xl font-bold tracking-tight text-white">RestoranApp</span>
-          </Link>
-
-          <div className="pt-8 space-y-3">
-            <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#E2B563]">
-              Dashboard Khusus Menu &amp; Keuangan Restoran
-            </span>
-            <h1 className="font-serif text-2xl lg:text-3xl font-semibold text-white leading-tight">
-              Kelola semua menu restoran Anda dalam satu tempat
-            </h1>
-            <p className="text-white/80 text-sm leading-relaxed">
-              Terhubung langsung dengan akun Restoran AgriApp Anda. Tampilkan seluruh menu khusus restoran, catat pesanan kasir, hitung HPP modal per porsi, dan pantau laba bersih.
-            </p>
-          </div>
-        </div>
-
-        <div className="relative z-10 space-y-3 my-8">
-          <div className="bg-white/5 border border-white/10 rounded-xl p-4">
-            <h2 className="text-sm font-bold text-[#E2B563]">Menu Eksklusif Restoran</h2>
-            <p className="text-xs text-white/80 mt-1">
-              Hanya menampilkan daftar menu yang dimiliki oleh restoran yang sedang masuk.
-            </p>
-          </div>
-          <div className="bg-white/5 border border-white/10 rounded-xl p-4">
-            <h2 className="text-sm font-bold text-[#E2B563]">Kasir &amp; Etalase Publik</h2>
-            <p className="text-xs text-white/80 mt-1">
-              Catat pesanan meja secara cepat dan bagikan tautan menu digital untuk pelanggan.
-            </p>
-          </div>
-        </div>
-
-        <p className="relative z-10 text-[11px] text-white/55">
-          Ekosistem AgriApp · Modul Khusus Restoran
-        </p>
-      </div>
-
-      {/* Panel Kanan: Form Login */}
-      <div className="flex-1 flex items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-md bg-white rounded-2xl border border-stone-200 shadow-sm p-6 sm:p-8 space-y-6">
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#143628]">
-                Login Restoran
-              </span>
-              <Link
-                href="/"
-                className="text-xs font-semibold text-stone-500 hover:text-[#143628] transition"
-              >
-                ← Lihat Etalase Menu
+            <div className="relative z-10 space-y-5">
+              <Link href="/" className="inline-flex items-center gap-2">
+                <span className="font-serif text-xl font-bold tracking-tight text-white">RestoranApp</span>
               </Link>
+
+              <div className="space-y-2.5">
+                <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#E2B563]">
+                  Dashboard Khusus Menu &amp; Keuangan Restoran
+                </span>
+                <h1 className="font-serif text-2xl xl:text-3xl font-semibold text-white leading-tight text-balance">
+                  Kelola semua menu restoran Anda dalam satu tempat
+                </h1>
+                <p className="text-white/80 text-xs xl:text-sm leading-relaxed">
+                  Terhubung langsung dengan akun Restoran AgriApp Anda. Tampilkan seluruh menu khusus restoran, catat pesanan kasir, hitung HPP modal per porsi, dan pantau laba bersih.
+                </p>
+              </div>
             </div>
-            <h2 className="text-2xl font-extrabold text-stone-900">
-              Masuk ke Dashboard Restoran
-            </h2>
-            <p className="text-xs text-stone-500">
-              Gunakan akun dengan peran <strong>Restoran</strong> dari database AgriApp (contoh: <code>resto_sedap</code>).
+
+            <div className="relative z-10 space-y-2.5">
+              <div className="bg-white/5 border border-white/10 rounded-xl p-3.5">
+                <h2 className="text-xs font-bold text-[#E2B563]">Menu Eksklusif Restoran</h2>
+                <p className="text-xs text-white/80 mt-0.5">
+                  Hanya menampilkan daftar menu yang dimiliki oleh restoran yang sedang masuk.
+                </p>
+              </div>
+              <div className="bg-white/5 border border-white/10 rounded-xl p-3.5">
+                <h2 className="text-xs font-bold text-[#E2B563]">Kasir &amp; Etalase Publik</h2>
+                <p className="text-xs text-white/80 mt-0.5">
+                  Catat pesanan meja secara cepat dan bagikan tautan menu digital untuk pelanggan.
+                </p>
+              </div>
+            </div>
+
+            <p className="relative z-10 mt-auto pt-4 border-t border-white/10 text-[11px] text-white/60">
+              Ekosistem AgriApp · Modul Khusus Restoran
             </p>
           </div>
+
+          {/* Panel Kanan: Form Login */}
+          <div className="lg:col-span-7 flex items-center justify-center p-6 sm:p-8 lg:p-10">
+            <div className="w-full max-w-md space-y-6">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#143628]">
+                    Login Restoran
+                  </span>
+                  <Link
+                    href="/"
+                    className="text-xs font-semibold text-stone-500 hover:text-[#143628] transition"
+                  >
+                    ← Lihat Etalase Menu
+                  </Link>
+                </div>
+                <h2 className="font-serif text-2xl font-bold text-stone-900">
+                  Masuk ke Dashboard Restoran
+                </h2>
+                <p className="text-xs text-stone-500">
+                  Gunakan akun dengan peran <strong>Restoran</strong> dari database AgriApp (contoh: <code>resto_sedap</code>).
+                </p>
+              </div>
 
           {error && (
             <div
@@ -216,6 +218,8 @@ export default function LoginPage() {
               {loading ? "Memverifikasi..." : "Masuk ke Restoran"}
             </button>
           </form>
+            </div>
+          </div>
         </div>
       </div>
     </main>

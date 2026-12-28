@@ -33,14 +33,14 @@ export default async function RestoranKeuanganPage() {
             </p>
           </div>
 
-          <div className="flex bg-[#F1EFE9] p-1 rounded-xl border border-[#E5E2DA] text-xs font-semibold shrink-0">
+          <div className="w-full sm:w-auto max-w-full overflow-x-auto flex bg-[#F1EFE9] p-1 rounded-xl border border-[#E5E2DA] text-xs font-semibold shrink-0">
             <Link
               href="/restoran"
-              className="px-3 py-1.5 rounded-lg transition text-stone-600 hover:text-stone-900"
+              className="flex-1 sm:flex-initial text-center whitespace-nowrap px-3 py-1.5 rounded-lg transition text-stone-600 hover:text-stone-900"
             >
               Katalog Bahan
             </Link>
-            <span className="px-3 py-1.5 rounded-lg bg-white text-[#143628] font-bold shadow-2xs">
+            <span className="flex-1 sm:flex-initial text-center whitespace-nowrap px-3 py-1.5 rounded-lg bg-white text-[#143628] font-bold shadow-2xs">
               Laporan Keuangan
             </span>
           </div>

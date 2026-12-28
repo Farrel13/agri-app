@@ -134,66 +134,67 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[#F7F6F2] font-sans">
-      {/* Panel Kiri: Identitas Ekosistem (Sepasang dengan /login) */}
-      <aside className="hidden lg:flex lg:w-4/12 xl:w-[38%] bg-linear-to-br from-[#143628] via-[#0e271d] to-[#0a1d15] text-white p-10 xl:p-12 flex-col justify-between relative overflow-hidden shrink-0">
-        <div className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-[#C68B2C]/12 blur-3xl pointer-events-none" />
-        <div className="absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-white/5 blur-3xl pointer-events-none" />
+    <div className="min-h-dvh bg-[#F7F6F2] font-sans">
+      <div className="min-h-[min(100dvh,860px)] w-full flex items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
+        <div className="w-full max-w-2xl lg:max-w-6xl bg-white rounded-2xl lg:rounded-3xl border border-[#E5E2DA] shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+          {/* Panel Kiri: Identitas Ekosistem (Sepasang dengan /login, hanya di desktop >= 1024px) */}
+          <aside className="hidden lg:flex lg:col-span-4 bg-linear-to-br from-[#143628] via-[#0e271d] to-[#0a1d15] text-white p-8 xl:p-10 flex-col gap-6 relative overflow-hidden">
+            <div className="absolute -right-24 -top-24 w-72 h-72 rounded-full bg-[#C68B2C]/12 blur-3xl pointer-events-none" />
+            <div className="absolute -left-20 -bottom-20 w-72 h-72 rounded-full bg-white/5 blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 space-y-6">
-          <Link href="/" className="inline-flex items-center gap-2">
-            <span className="font-serif text-2xl font-bold tracking-tight text-white">AgriApp</span>
-          </Link>
+            <div className="relative z-10 space-y-5">
+              <Link href="/" className="inline-flex items-center gap-2">
+                <span className="font-serif text-2xl font-bold tracking-tight text-white">AgriApp</span>
+              </Link>
 
-          <div className="pt-6 space-y-3">
-            <p className="text-xs font-semibold tracking-wide text-[#E2B563]">
-              Bergabung di Ekosistem Pangan
-            </p>
-            <h2 className="font-serif text-3xl font-bold text-white leading-tight text-balance">
-              Satu akun untuk rantai pasok pangan yang transparan
-            </h2>
-            <p className="text-stone-200/80 text-sm leading-relaxed">
-              Pilih peran Anda sebagai Petani Pemasok, Toko Hub kurasi mutu, Restoran mitra, atau Pembeli Makanan.
-            </p>
-          </div>
-        </div>
+              <div className="space-y-2.5">
+                <p className="text-xs font-semibold tracking-wide text-[#E2B563]">
+                  Bergabung di Ekosistem Pangan
+                </p>
+                <h2 className="font-serif text-2xl xl:text-3xl font-bold text-white leading-tight text-balance">
+                  Satu akun untuk rantai pasok pangan yang transparan
+                </h2>
+                <p className="text-stone-200/80 text-xs xl:text-sm leading-relaxed">
+                  Pilih peran Anda sebagai Petani Pemasok, Toko Hub kurasi mutu, Restoran mitra, atau Pembeli Makanan.
+                </p>
+              </div>
+            </div>
 
-        <div className="relative z-10 space-y-3 my-8">
-          <div className="p-3.5 rounded-xl bg-white/5 border border-white/10">
-            <p className="text-xs font-bold text-[#E2B563]">01 · Transparansi Harga</p>
-            <p className="text-xs text-stone-300 mt-0.5">Terhubung langsung dengan acuan harga BPS &amp; Bapanas.</p>
-          </div>
-          <div className="p-3.5 rounded-xl bg-white/5 border border-white/10">
-            <p className="text-xs font-bold text-[#E2B563]">02 · Negosiasi Langsung</p>
-            <p className="text-xs text-stone-300 mt-0.5">Tawar-menawar langsung antara penjual dan pembeli tanpa perantara.</p>
-          </div>
-          <div className="p-3.5 rounded-xl bg-white/5 border border-white/10">
-            <p className="text-xs font-bold text-[#E2B563]">03 · Pembukuan Otomatis</p>
-            <p className="text-xs text-stone-300 mt-0.5">Pantau arus kas, HPP menu, dan laba bersih setiap periode.</p>
-          </div>
-        </div>
+            <div className="relative z-10 space-y-2.5">
+              <div className="p-3 rounded-xl bg-white/5 border border-white/10">
+                <p className="text-xs font-bold text-[#E2B563]">01 · Transparansi Harga</p>
+                <p className="text-xs text-stone-300 mt-0.5">Terhubung langsung dengan acuan harga BPS &amp; Bapanas.</p>
+              </div>
+              <div className="p-3 rounded-xl bg-white/5 border border-white/10">
+                <p className="text-xs font-bold text-[#E2B563]">02 · Negosiasi Langsung</p>
+                <p className="text-xs text-stone-300 mt-0.5">Tawar-menawar langsung antara penjual dan pembeli tanpa perantara.</p>
+              </div>
+              <div className="p-3 rounded-xl bg-white/5 border border-white/10">
+                <p className="text-xs font-bold text-[#E2B563]">03 · Pembukuan Otomatis</p>
+                <p className="text-xs text-stone-300 mt-0.5">Pantau arus kas, HPP menu, dan laba bersih setiap periode.</p>
+              </div>
+            </div>
 
-        <div className="relative z-10 pt-4 border-t border-white/10 text-xs text-stone-300/70 flex justify-between items-center">
-          <span>&copy; {new Date().getFullYear()} AgriApp Indonesia</span>
-          <Link href="/login" className="text-xs text-[#E2B563] hover:underline font-medium">
-            Sudah punya akun? Masuk →
-          </Link>
-        </div>
-      </aside>
+            <div className="relative z-10 mt-auto pt-4 border-t border-white/10 text-xs text-stone-300/70 flex flex-col gap-2">
+              <Link href="/login" className="text-xs text-[#E2B563] hover:underline font-medium">
+                Sudah punya akun? Masuk →
+              </Link>
+              <span>&copy; {new Date().getFullYear()} AgriApp Indonesia</span>
+            </div>
+          </aside>
 
-      {/* Panel Kanan: Formulir Pendaftaran */}
-      <div className="flex-1 flex items-center justify-center py-8 px-4 sm:px-8 lg:px-10 overflow-y-auto">
-        <div className="bg-white p-6 sm:p-9 rounded-2xl w-full max-w-2xl border border-[#E5E2DA] shadow-xs space-y-6">
-          {/* Judul & Subjudul */}
-          <div className="text-center md:text-left border-b border-stone-100 pb-4">
-            <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#143628] hover:text-[#0e271d] mb-2">
-              ← Kembali ke Beranda
-            </Link>
-            <h1 className="font-serif text-2xl font-bold text-[#1C1F1D] tracking-tight">Daftar Akun AgriApp</h1>
-            <p className="text-xs sm:text-sm text-stone-500 mt-1">
-              Buat akun untuk mengakses ekosistem rantai pasok.
-            </p>
-          </div>
+          {/* Panel Kanan: Formulir Pendaftaran */}
+          <div className="lg:col-span-8 p-6 sm:p-8 lg:p-10 space-y-6">
+            {/* Judul & Subjudul */}
+            <div className="border-b border-stone-100 pb-4">
+              <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#143628] hover:text-[#0e271d] mb-2">
+                ← Kembali ke Beranda
+              </Link>
+              <h1 className="font-serif text-2xl font-bold text-[#1C1F1D] tracking-tight">Daftar Akun AgriApp</h1>
+              <p className="text-xs sm:text-sm text-stone-500 mt-1">
+                Buat akun untuk mengakses ekosistem rantai pasok.
+              </p>
+            </div>
 
           {error && (
             <div className="bg-rose-50 text-rose-700 p-3.5 rounded-xl text-xs border border-rose-200 flex items-center gap-2">
@@ -554,6 +555,7 @@ export default function RegisterPage() {
             <Link href="/login" className="text-[#143628] font-semibold hover:underline">
               Masuk di sini
             </Link>
+          </div>
           </div>
         </div>
       </div>

@@ -267,7 +267,7 @@ export default function HubPesananClient({
 
       {msg && (
         <div
-          className={`fixed top-20 right-4 z-50 rounded-xl shadow-lg px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-3 min-w-64 max-w-[calc(100vw-2rem)] animate-in fade-in duration-150 ${
+          className={`fixed top-20 left-4 right-4 sm:left-auto z-50 rounded-xl shadow-lg px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-3 min-w-0 sm:min-w-64 max-w-[calc(100vw-2rem)] animate-in fade-in duration-150 ${
             msg.success
               ? "bg-[#143628] text-white"
               : "bg-rose-600 text-white"
@@ -287,31 +287,31 @@ export default function HubPesananClient({
 
       {/* Ringkasan Finansial / Margin Hub */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-white p-4 rounded-xl border border-[#E5E2DA] shadow-2xs">
+        <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-[#E5E2DA] shadow-2xs min-w-0">
           <span className="text-xs font-medium text-stone-500 block">
             Omzet Penjualan
           </span>
-          <p className="text-xl font-bold text-stone-900 mt-1">
+          <p className="text-base sm:text-xl font-bold text-stone-900 mt-1 break-words">
             Rp {stats.totalRevenue.toLocaleString("id-ID")}
           </p>
           <span className="text-xs text-stone-400 mt-0.5 block">Dari pesanan aktif &amp; terverifikasi</span>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-[#E5E2DA] shadow-2xs">
+        <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-[#E5E2DA] shadow-2xs min-w-0">
           <span className="text-xs font-medium text-stone-500 block">
             Modal Beli Petani
           </span>
-          <p className="text-xl font-bold text-stone-900 mt-1">
+          <p className="text-base sm:text-xl font-bold text-stone-900 mt-1 break-words">
             Rp {stats.totalFarmerCost.toLocaleString("id-ID")}
           </p>
           <span className="text-xs text-stone-400 mt-0.5 block">Kewajiban bayar ke petani</span>
         </div>
 
-        <div className="bg-[#EBF1EC] p-4 rounded-xl border border-[#C5D7CA] shadow-2xs">
+        <div className="bg-[#EBF1EC] p-3.5 sm:p-4 rounded-xl border border-[#C5D7CA] shadow-2xs min-w-0">
           <span className="text-xs font-semibold text-[#143628] block">
             Laba Bersih Hub
           </span>
-          <p className="text-xl font-extrabold text-[#143628] mt-1">
+          <p className="text-base sm:text-xl font-extrabold text-[#143628] mt-1 break-words">
             Rp {stats.netProfit.toLocaleString("id-ID")}
           </p>
           <span className="text-xs text-[#143628]/75 mt-0.5 block">
@@ -319,11 +319,11 @@ export default function HubPesananClient({
           </span>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-[#E5E2DA] shadow-2xs">
+        <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-[#E5E2DA] shadow-2xs min-w-0">
           <span className="text-xs font-medium text-stone-500 block">
             Total Transaksi
           </span>
-          <p className="text-xl font-bold text-stone-900 mt-1">{stats.totalOrders} Pesanan</p>
+          <p className="text-base sm:text-xl font-bold text-stone-900 mt-1 break-words">{stats.totalOrders} Pesanan</p>
           <span className="text-xs text-stone-400 mt-0.5 block">
             {stats.completedOrdersCount} Selesai Diterima
           </span>
@@ -332,7 +332,7 @@ export default function HubPesananClient({
 
       {/* Filter Status Pesanan */}
       {orders.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-2xl border border-stone-200 w-fit">
+        <div className="w-full sm:w-fit max-w-full overflow-x-auto flex flex-nowrap sm:flex-wrap gap-1.5 bg-white p-1.5 rounded-2xl border border-stone-200">
           {[
             { key: "ALL", label: "Semua" },
             { key: "MENUNGGU_PEMBAYARAN", label: "Menunggu Bayar" },
@@ -349,7 +349,7 @@ export default function HubPesananClient({
                 key={tab.key}
                 type="button"
                 onClick={() => setStatusFilter(tab.key)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                className={`whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                   statusFilter === tab.key
                     ? "bg-[#143628] text-white shadow-2xs"
                     : "text-stone-600 hover:text-stone-900 hover:bg-stone-50"
@@ -404,7 +404,7 @@ export default function HubPesananClient({
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       onClick={() => setPrintOrder(ord)}
                       className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-medium rounded-md transition cursor-pointer"
@@ -489,8 +489,8 @@ export default function HubPesananClient({
                 </div>
 
                 {/* Item Produk & Rincian Margin per Pesanan */}
-                <div className="border border-stone-200 rounded-md overflow-hidden text-xs">
-                  <table className="w-full text-left">
+                <div className="border border-stone-200 rounded-md overflow-x-auto text-xs">
+                  <table className="w-full min-w-[460px] text-left">
                     <thead className="text-stone-500 border-b border-stone-200 text-xs font-medium">
                       <tr>
                         <th className="p-2.5">Bahan</th>
@@ -527,14 +527,14 @@ export default function HubPesananClient({
                 </div>
 
                 {/* Footer Total */}
-                <div className="flex flex-wrap justify-between items-center text-xs pt-1">
+                <div className="flex flex-wrap justify-between items-center gap-2 text-xs pt-1">
                   <div className="text-stone-500">
                     <span>Ongkir Dibayar Restoran: </span>
                     <strong className="text-stone-800">
                       Rp {ord.deliveryFee.toLocaleString("id-ID")}
                     </strong>
                   </div>
-                  <div className="space-x-3">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span className="text-stone-600">
                       Laba Hub:{" "}
                       <strong className="text-[#143628] font-bold">
@@ -602,7 +602,7 @@ export default function HubPesananClient({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label className="block text-xs font-medium text-stone-700 mb-1">
                     No. HP Kurir
@@ -691,7 +691,7 @@ export default function HubPesananClient({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
                 <span className="text-stone-400 font-medium block text-xs">
                   Tujuan Pengiriman

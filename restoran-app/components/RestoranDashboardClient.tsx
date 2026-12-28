@@ -300,7 +300,7 @@ export default function RestoranDashboardClient({
         <div
           role="status"
           aria-live="polite"
-          className={`fixed top-20 right-4 z-50 rounded-xl shadow-lg px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-3 min-w-64 max-w-[calc(100vw-2rem)] ${
+          className={`fixed top-20 left-4 right-4 sm:left-auto z-50 rounded-xl shadow-lg px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-3 min-w-0 sm:min-w-64 max-w-[calc(100vw-2rem)] ${
             message.type === "success" ? "bg-[#143628] text-white" : "bg-rose-600 text-white"
           }`}
         >
@@ -337,12 +337,12 @@ export default function RestoranDashboardClient({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex bg-stone-100 p-1 rounded-xl border border-stone-200 text-xs font-semibold">
+          <div className="w-full sm:w-auto flex flex-wrap items-center gap-2">
+            <div className="w-full sm:w-auto max-w-full overflow-x-auto flex bg-stone-100 p-1 rounded-xl border border-stone-200 text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setActiveTab("MENU_KASIR")}
-                className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                className={`flex-1 sm:flex-initial whitespace-nowrap text-center px-3 py-1.5 rounded-lg transition cursor-pointer ${
                   activeTab === "MENU_KASIR"
                     ? "bg-white text-[#143628] font-bold shadow-2xs"
                     : "text-stone-600 hover:text-stone-900"
@@ -353,7 +353,7 @@ export default function RestoranDashboardClient({
               <button
                 type="button"
                 onClick={() => setActiveTab("KEUANGAN")}
-                className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                className={`flex-1 sm:flex-initial whitespace-nowrap text-center px-3 py-1.5 rounded-lg transition cursor-pointer ${
                   activeTab === "KEUANGAN"
                     ? "bg-white text-[#143628] font-bold shadow-2xs"
                     : "text-stone-600 hover:text-stone-900"
@@ -365,7 +365,7 @@ export default function RestoranDashboardClient({
 
             <Link
               href={`/menu/${encodeURIComponent(restaurant.username)}`}
-              className="bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs font-semibold text-[#143628] hover:bg-[#dce7df] hover:border-[#C5D7CA] flex items-center gap-1.5 transition"
+              className="bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs font-semibold text-[#143628] hover:bg-[#dce7df] hover:border-[#C5D7CA] flex items-center gap-1.5 transition whitespace-nowrap"
             >
               <span>Etalase Publik</span>
               <span aria-hidden="true">→</span>
@@ -390,48 +390,48 @@ export default function RestoranDashboardClient({
           <>
             {/* Strip KPI Singkat Restoran */}
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-              <div className="bg-white rounded-xl border border-stone-200 p-4 shadow-2xs">
+              <div className="bg-white rounded-xl border border-stone-200 p-3.5 sm:p-4 shadow-2xs min-w-0">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
                   Total Menu Restoran
                 </span>
-                <p className="text-xl font-black text-stone-900 mt-1">
+                <p className="text-lg sm:text-xl font-black text-stone-900 mt-1 break-words">
                   {summary.menuCount} <span className="text-xs font-semibold text-stone-500">menu</span>
                 </p>
               </div>
-              <div className="bg-white rounded-xl border border-stone-200 p-4 shadow-2xs">
+              <div className="bg-white rounded-xl border border-stone-200 p-3.5 sm:p-4 shadow-2xs min-w-0">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
                   Total Porsi Terjual
                 </span>
-                <p className="text-xl font-black text-stone-900 mt-1">
+                <p className="text-lg sm:text-xl font-black text-stone-900 mt-1 break-words">
                   {summary.totalPortionsSold.toLocaleString("id-ID")}{" "}
                   <span className="text-xs font-semibold text-stone-500">porsi</span>
                 </p>
               </div>
-              <div className="bg-white rounded-xl border border-[#C5D7CA] p-4 shadow-2xs">
+              <div className="bg-white rounded-xl border border-[#C5D7CA] p-3.5 sm:p-4 shadow-2xs min-w-0">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#143628]">
                   Omzet Penjualan Menu
                 </span>
-                <p className="text-xl font-black text-[#143628] mt-1">
+                <p className="text-lg sm:text-xl font-black text-[#143628] mt-1 break-words">
                   Rp {summary.totalMenuRevenue.toLocaleString("id-ID")}
                 </p>
               </div>
-              <div className="bg-linear-to-br from-[#143628] to-[#0e271d] text-white rounded-xl border border-[#143628] p-4 shadow-2xs">
+              <div className="bg-linear-to-br from-[#143628] to-[#0e271d] text-white rounded-xl border border-[#143628] p-3.5 sm:p-4 shadow-2xs min-w-0">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-200">
                   Saldo Pendapatan Tersedia
                 </span>
-                <p className="text-xl font-black text-white mt-1">
+                <p className="text-lg sm:text-xl font-black text-white mt-1 break-words">
                   Rp {availableBalance.toLocaleString("id-ID")}
                 </p>
-                <span className="text-[10px] text-emerald-100 block mt-0.5">
+                <span className="text-[10px] text-emerald-100 block mt-0.5 break-words">
                   Terpakai: -Rp {totalBalanceUsed.toLocaleString("id-ID")}
                 </span>
               </div>
-              <div className="bg-[#EBF1EC] rounded-xl border border-[#C5D7CA] p-4 shadow-2xs">
+              <div className="bg-[#EBF1EC] rounded-xl border border-[#C5D7CA] p-3.5 sm:p-4 shadow-2xs col-span-2 lg:col-span-1 min-w-0">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#143628]">
                   Selisih Modal → Omzet
                 </span>
                 <p
-                  className={`text-xl font-extrabold mt-1 ${
+                  className={`text-lg sm:text-xl font-extrabold mt-1 break-words ${
                     summary.menuNet >= 0 ? "text-[#143628]" : "text-rose-600"
                   }`}
                 >
@@ -497,7 +497,7 @@ export default function RestoranDashboardClient({
                       )}
                     </div>
 
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <label htmlFor={`${baseId}-sort-menu`} className="sr-only">
                         Urutkan menu
                       </label>

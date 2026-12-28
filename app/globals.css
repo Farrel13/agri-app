@@ -26,13 +26,15 @@
 
 html {
   scrollbar-gutter: stable;
+  overflow-x: clip;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
   accent-color: var(--brand-primary);
-  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
   font-variant-numeric: tabular-nums;
 }
 
@@ -86,7 +88,7 @@ dialog,
   }
 
   .mobile-nav-drawer {
-    transform: translateX(-100%);
+    transform: translateY(-8px) scale(0.98);
   }
 
   .chatbot-popover {
@@ -114,10 +116,10 @@ dialog[open],
   }
 
   .mobile-nav-drawer[open] {
-    transform: translateX(0);
+    transform: translateY(0) scale(1);
 
     @starting-style {
-      transform: translateX(-100%);
+      transform: translateY(-8px) scale(0.98);
     }
   }
 
@@ -179,6 +181,20 @@ dialog[open]::backdrop,
     position: fixed;
     top: 3.75rem;
     right: 1rem;
+    margin: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  #notification-popover:popover-open {
+    position: fixed;
+    position-anchor: auto;
+    position-area: none;
+    top: 4rem;
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    max-width: calc(100vw - 1.5rem);
     margin: 0;
   }
 }

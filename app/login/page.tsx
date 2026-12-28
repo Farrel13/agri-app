@@ -103,63 +103,71 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-[#F7F6F2] font-sans">
-      <div className="hidden md:flex md:w-1/2 lg:w-5/12 bg-linear-to-br from-[#143628] via-[#0e271d] to-[#0a1d15] text-white p-8 lg:p-12 flex-col justify-between relative overflow-hidden">
-        <div className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-[#C68B2C]/12 blur-3xl pointer-events-none" />
-        <div className="absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-white/5 blur-3xl pointer-events-none" />
+    <div className="min-h-dvh bg-[#F7F6F2] font-sans">
+      <div className="min-h-[min(100dvh,860px)] w-full flex items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
+        <div className="w-full max-w-md lg:max-w-5xl bg-white rounded-2xl lg:rounded-3xl border border-[#E5E2DA] shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+          {/* Panel Kiri: Identitas Ekosistem (Hanya tampil di layar desktop >= 1024px) */}
+          <div className="hidden lg:flex lg:col-span-5 bg-linear-to-br from-[#143628] via-[#0e271d] to-[#0a1d15] text-white p-8 xl:p-10 flex-col gap-6 relative overflow-hidden">
+            <div className="absolute -right-24 -top-24 w-72 h-72 rounded-full bg-[#C68B2C]/12 blur-3xl pointer-events-none" />
+            <div className="absolute -left-20 -bottom-20 w-72 h-72 rounded-full bg-white/5 blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 space-y-6">
-          <Link href="/" className="inline-flex items-center gap-2">
-            <span className="font-serif text-2xl font-bold tracking-tight text-white">AgriApp</span>
-          </Link>
+            <div className="relative z-10 space-y-5">
+              <Link href="/" className="inline-flex items-center gap-2">
+                <span className="font-serif text-2xl font-bold tracking-tight text-white">AgriApp</span>
+              </Link>
 
-          <div className="pt-8 space-y-3">
-            <p className="text-xs font-semibold tracking-wide text-[#E2B563]">
-              Jaringan Rantai Pasok Pangan Terpadu
-            </p>
-            <h2 className="font-serif text-3xl lg:text-4xl font-bold text-white leading-tight text-balance">
-              Masuk ke ruang kerja rantai pasok
-            </h2>
-            <p className="text-stone-200/80 text-sm leading-relaxed">
-              Integrasi langsung komoditas pertanian segar antara Petani Pemasok, Toko Hub, dan Restoran dengan transparansi stok serta efisiensi harga pangan.
-            </p>
-          </div>
-        </div>
+              <div className="space-y-2.5">
+                <p className="text-xs font-semibold tracking-wide text-[#E2B563]">
+                  Jaringan Rantai Pasok Pangan Terpadu
+                </p>
+                <h2 className="font-serif text-2xl xl:text-3xl font-bold text-white leading-tight text-balance">
+                  Masuk ke ruang kerja rantai pasok
+                </h2>
+                <p className="text-stone-200/80 text-xs xl:text-sm leading-relaxed">
+                  Integrasi langsung komoditas pertanian segar antara Petani Pemasok, Toko Hub, dan Restoran dengan transparansi stok serta efisiensi harga pangan.
+                </p>
+              </div>
+            </div>
 
-        {/* Pilar Peran Ekosistem */}
-        <div className="relative z-10 space-y-2.5 my-8">
-          <div className="p-3.5 rounded-xl bg-white/5 border border-white/10">
-            <p className="text-xs font-bold text-white">Petani &amp; Toko Hub</p>
-            <p className="text-xs text-stone-300 mt-0.5">Kelola panen, verifikasi mutu, dan distribusi stok bahan segar.</p>
-          </div>
-          <div className="p-3.5 rounded-xl bg-white/5 border border-white/10">
-            <p className="text-xs font-bold text-white">Restoran &amp; Pembeli Makanan</p>
-            <p className="text-xs text-stone-300 mt-0.5">Restoran kelola menu &amp; bahan baku; Pembeli pesan hidangan langsung dari etalase restoran.</p>
-          </div>
-          <div className="p-3.5 rounded-xl bg-white/5 border border-white/10">
-            <p className="text-xs font-bold text-white">Administrator Platform</p>
-            <p className="text-xs text-stone-300 mt-0.5">Awasi pengguna, transaksi, harga acuan pangan, dan keamanan sistem.</p>
-          </div>
-        </div>
+            {/* Pilar Peran Ekosistem */}
+            <div className="relative z-10 space-y-2.5">
+              <div className="p-3 rounded-xl bg-white/5 border border-white/10">
+                <p className="text-xs font-bold text-white">Petani &amp; Toko Hub</p>
+                <p className="text-xs text-stone-300 mt-0.5">Kelola panen, verifikasi mutu, dan distribusi stok bahan segar.</p>
+              </div>
+              <div className="p-3 rounded-xl bg-white/5 border border-white/10">
+                <p className="text-xs font-bold text-white">Restoran &amp; Pembeli Makanan</p>
+                <p className="text-xs text-stone-300 mt-0.5">Restoran kelola menu &amp; bahan baku; Pembeli pesan hidangan langsung dari etalase restoran.</p>
+              </div>
+              <div className="p-3 rounded-xl bg-white/5 border border-white/10">
+                <p className="text-xs font-bold text-white">Administrator Platform</p>
+                <p className="text-xs text-stone-300 mt-0.5">Awasi pengguna, transaksi, harga acuan pangan, dan keamanan sistem.</p>
+              </div>
+            </div>
 
-        <div className="relative z-10 pt-4 border-t border-white/10 text-xs text-stone-300/70 flex justify-between items-center">
-          <span>&copy; {new Date().getFullYear()} AgriApp Indonesia</span>
-          <Link href="/menu" className="text-xs text-[#E2B563] hover:underline font-medium">
-            Lihat Etalase Restoran →
-          </Link>
-        </div>
-      </div>
-
-      {/* Sisi Kanan: Form Login di Tengah Panel */}
-      <div className="flex-1 flex items-center justify-center p-6 sm:p-12">
-        <div className="w-full max-w-md bg-white p-7 sm:p-9 rounded-2xl border border-[#E5E2DA] shadow-xs space-y-6">
-          <div className="text-center md:text-left">
-            <Link href="/" className="md:hidden inline-block font-serif text-lg font-bold text-[#143628] mb-2">
-              AgriApp
-            </Link>
-            <h1 className="font-serif text-2xl font-bold text-[#1C1F1D] tracking-tight">Masuk ke AgriApp</h1>
-            <p className="text-xs sm:text-sm text-stone-500 mt-1">Platform rantai pasok pangan digital</p>
+            <div className="relative z-10 mt-auto pt-4 border-t border-white/10 text-xs text-stone-300/70 flex justify-between items-center gap-3">
+              <span>&copy; {new Date().getFullYear()} AgriApp Indonesia</span>
+              <Link href="/menu" className="text-xs text-[#E2B563] hover:underline font-medium whitespace-nowrap">
+                Lihat Etalase Restoran →
+              </Link>
+            </div>
           </div>
+
+          {/* Sisi Kanan: Form Login */}
+          <div className="lg:col-span-7 flex items-center justify-center p-6 sm:p-8 lg:p-10">
+            <div className="w-full max-w-md space-y-6">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between lg:hidden mb-2">
+                  <Link href="/" className="font-serif text-lg font-bold text-[#143628] tracking-tight">
+                    AgriApp
+                  </Link>
+                  <Link href="/" className="text-xs font-semibold text-stone-500 hover:text-[#143628] transition">
+                    ← Beranda
+                  </Link>
+                </div>
+                <h1 className="font-serif text-2xl font-bold text-[#1C1F1D] tracking-tight">Masuk ke AgriApp</h1>
+                <p className="text-xs sm:text-sm text-stone-500">Platform rantai pasok pangan digital</p>
+              </div>
 
           {error && (
             <div className="bg-rose-50 text-rose-700 p-3.5 rounded-xl text-xs border border-rose-200 flex items-center gap-2">
@@ -241,6 +249,8 @@ export default function LoginPage() {
             <Link href="/register" className="text-[#143628] font-semibold hover:underline">
               Daftar di sini
             </Link>
+          </div>
+            </div>
           </div>
         </div>
       </div>

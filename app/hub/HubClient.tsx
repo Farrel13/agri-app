@@ -77,7 +77,7 @@ export default function HubClient({
   };
 
   const tabClass = (tab: HubTab) =>
-    `px-3 py-1.5 rounded-lg transition cursor-pointer ${
+    `flex-1 md:flex-initial whitespace-nowrap shrink-0 text-center px-3 py-1.5 rounded-lg transition cursor-pointer ${
       activeTab === tab
         ? "bg-white text-[#143628] font-bold shadow-2xs"
         : "text-stone-600 hover:text-stone-900"
@@ -97,7 +97,7 @@ export default function HubClient({
         </div>
 
         {/* Tab Navigasi Halaman */}
-        <div className="flex bg-[#F1EFE9] p-1 rounded-xl border border-[#E5E2DA] text-xs font-semibold shrink-0">
+        <div className="w-full md:w-auto max-w-full overflow-x-auto flex bg-[#F1EFE9] p-1 rounded-xl border border-[#E5E2DA] text-xs font-semibold shrink-0">
           <button type="button" onClick={() => setActiveTab("VERIFIKASI")} className={tabClass("VERIFIKASI")}>
             Antrean Masuk ({unverifiedProducts.length})
           </button>
@@ -112,7 +112,7 @@ export default function HubClient({
 
       {message && (
         <div
-          className={`fixed top-20 right-4 z-50 rounded-xl shadow-lg px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-3 min-w-64 max-w-[calc(100vw-2rem)] animate-in fade-in duration-150 ${
+          className={`fixed top-20 left-4 right-4 sm:left-auto z-50 rounded-xl shadow-lg px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-3 min-w-0 sm:min-w-64 max-w-[calc(100vw-2rem)] animate-in fade-in duration-150 ${
             message.type === "success"
               ? "bg-[#143628] text-white"
               : "bg-rose-600 text-white"

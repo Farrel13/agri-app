@@ -29,14 +29,14 @@ export default function Navbar() {
   return (
     <header className="bg-white border-b border-stone-200 sticky top-0 z-40 font-sans shadow-2xs">
       <div className="max-w-7xl mx-auto px-4 h-15 flex justify-between items-center gap-4">
-        <div className="flex items-center gap-3 sm:gap-5">
+        <div className="flex items-center gap-3 lg:gap-5 min-w-0">
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-expanded={mobileMenuOpen}
             aria-controls={mobileMenuId}
             aria-label="Buka menu navigasi"
-            className="sm:hidden p-1.5 rounded-lg text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition cursor-pointer"
+            className="lg:hidden p-1.5 rounded-lg text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition cursor-pointer shrink-0"
           >
             {mobileMenuOpen ? (
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -49,18 +49,18 @@ export default function Navbar() {
             )}
           </button>
 
-          <Link href="/" className="font-extrabold text-[#143628] text-lg flex items-center gap-2 tracking-tight">
+          <Link href="/" className="font-extrabold text-[#143628] text-lg flex items-center gap-2 tracking-tight whitespace-nowrap shrink-0">
             <span>RestoranApp</span>
-            <span className="hidden md:inline-block text-[10px] font-bold bg-[#EBF1EC] text-[#143628] border border-[#C5D7CA] px-2 py-0.5 rounded-full">
+            <span className="hidden xl:inline-block text-[10px] font-bold bg-[#EBF1EC] text-[#143628] border border-[#C5D7CA] px-2 py-0.5 rounded-full">
               {restoName}
             </span>
           </Link>
 
-          <nav aria-label="Navigasi utama restoran" className="hidden sm:flex items-center gap-1.5 text-xs font-semibold">
+          <nav aria-label="Navigasi utama restoran" className="hidden lg:flex items-center gap-1.5 text-xs font-semibold">
             <Link
               href="/"
               aria-current={pathname === "/" ? "page" : undefined}
-              className={`px-3 py-1.5 rounded-lg transition ${
+              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap shrink-0 ${
                 pathname === "/"
                   ? "bg-[#EBF1EC] text-[#143628] font-bold border border-[#C5D7CA] underline decoration-2 underline-offset-4"
                   : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
@@ -71,7 +71,7 @@ export default function Navbar() {
             <Link
               href="/keuangan"
               aria-current={pathname === "/keuangan" ? "page" : undefined}
-              className={`px-3 py-1.5 rounded-lg transition ${
+              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap shrink-0 ${
                 pathname === "/keuangan"
                   ? "bg-[#EBF1EC] text-[#143628] font-bold border border-[#C5D7CA] underline decoration-2 underline-offset-4"
                   : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
@@ -82,7 +82,7 @@ export default function Navbar() {
             <Link
               href={publicMenuHref}
               aria-current={pathname.startsWith("/menu/") ? "page" : undefined}
-              className={`px-3 py-1.5 rounded-lg transition ${
+              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap shrink-0 ${
                 pathname.startsWith("/menu/")
                   ? "bg-[#EBF1EC] text-[#143628] font-bold border border-[#C5D7CA] underline decoration-2 underline-offset-4"
                   : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
@@ -115,7 +115,7 @@ export default function Navbar() {
       </div>
 
       {mobileMenuOpen && (
-        <div id={mobileMenuId} className="sm:hidden border-t border-stone-100 bg-white px-4 py-3 space-y-2">
+        <div id={mobileMenuId} className="lg:hidden border-t border-stone-100 bg-white px-4 py-3 space-y-2">
           <div className="text-[11px] text-stone-500 font-medium px-2.5 py-1.5 bg-stone-50 rounded-xl border border-stone-100 flex justify-between items-center">
             <span>
               Restoran: <strong className="text-stone-800">{restoName}</strong>

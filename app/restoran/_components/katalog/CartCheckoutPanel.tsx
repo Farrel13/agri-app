@@ -58,7 +58,7 @@ export default function CartCheckoutPanel({
   return (
     <div
       id="keranjang-restoran"
-      className="w-full lg:w-[30%] shrink-0 sticky top-20 scroll-mt-20"
+      className="w-full lg:w-[30%] shrink-0 lg:sticky lg:top-20 scroll-mt-20"
     >
       <div className="bg-white rounded-2xl border border-[#E5E2DA] shadow-2xs p-5 space-y-4">
         {/* Header Keranjang */}

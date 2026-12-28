@@ -50,8 +50,8 @@ function StartNegotiationForm({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+      <div className="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain p-5 space-y-4 shadow-xl">
         <div className="flex items-start justify-between gap-2 border-b border-stone-100 pb-3">
           <div>
             <h3 className="font-bold text-base text-stone-900">
@@ -84,7 +84,7 @@ function StartNegotiationForm({
         )}
 
         <form onSubmit={handleSubmit} className="space-y-3 text-xs">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold text-stone-700 mb-1">
                 Jumlah ({product.unit})

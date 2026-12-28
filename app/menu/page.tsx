@@ -27,19 +27,19 @@ export default async function MenuDirectoryPage() {
       {!session && (
         <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xs border-b border-[#E5E2DA]">
           <div className="max-w-6xl mx-auto px-4 h-15 flex items-center justify-between gap-3">
-            <Link href="/" className="font-serif text-lg font-bold text-[#143628] tracking-tight">
-              AgriApp <span className="font-sans text-xs font-medium text-stone-500">· Etalase Restoran</span>
+            <Link href="/" className="font-serif text-lg font-bold text-[#143628] tracking-tight whitespace-nowrap shrink-0">
+              AgriApp <span className="hidden sm:inline font-sans text-xs font-medium text-stone-500">· Etalase Restoran</span>
             </Link>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <Link
                 href="/login"
-                className="text-xs sm:text-sm font-semibold text-stone-700 hover:text-stone-900 px-3.5 py-2 rounded-xl border border-[#E5E2DA] hover:bg-[#F1EFE9] transition"
+                className="text-xs sm:text-sm font-semibold text-stone-700 hover:text-stone-900 px-3 sm:px-3.5 py-2 rounded-xl border border-[#E5E2DA] hover:bg-[#F1EFE9] transition whitespace-nowrap"
               >
                 Masuk
               </Link>
               <Link
                 href="/register"
-                className="text-xs sm:text-sm font-semibold bg-[#143628] hover:bg-[#0e271d] text-white px-3.5 py-2 rounded-xl transition"
+                className="text-xs sm:text-sm font-semibold bg-[#143628] hover:bg-[#0e271d] text-white px-3 sm:px-3.5 py-2 rounded-xl transition whitespace-nowrap"
               >
                 Daftar
               </Link>

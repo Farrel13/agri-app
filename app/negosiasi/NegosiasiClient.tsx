@@ -129,11 +129,11 @@ export default function NegosiasiClient({
           </p>
         </div>
 
-        <div className="flex bg-white/10 p-1 rounded-xl border border-white/15 text-xs font-semibold shrink-0 self-start md:self-center">
+        <div className="w-full md:w-auto max-w-full overflow-x-auto flex bg-white/10 p-1 rounded-xl border border-white/15 text-xs font-semibold shrink-0 self-start md:self-center">
           <button
             type="button"
             onClick={() => setActiveTab("RUANG")}
-            className={`px-3.5 py-2 rounded-lg transition cursor-pointer ${
+            className={`flex-1 md:flex-initial whitespace-nowrap text-center px-3.5 py-2 rounded-lg transition cursor-pointer ${
               activeTab === "RUANG"
                 ? "bg-white text-[#143628] font-bold"
                 : "text-white/80 hover:text-white"
@@ -144,7 +144,7 @@ export default function NegosiasiClient({
           <button
             type="button"
             onClick={() => setActiveTab("KATALOG_NEGO")}
-            className={`px-3.5 py-2 rounded-lg transition cursor-pointer ${
+            className={`flex-1 md:flex-initial whitespace-nowrap text-center px-3.5 py-2 rounded-lg transition cursor-pointer ${
               activeTab === "KATALOG_NEGO"
                 ? "bg-white text-[#143628] font-bold"
                 : "text-white/80 hover:text-white"
@@ -157,7 +157,7 @@ export default function NegosiasiClient({
 
       {toast && (
         <div
-          className={`fixed top-20 right-4 z-50 rounded-xl shadow-lg px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-3 min-w-64 max-w-[calc(100vw-2rem)] ${
+          className={`fixed top-20 left-4 right-4 sm:left-auto z-50 rounded-xl shadow-lg px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-3 min-w-0 sm:min-w-64 max-w-[calc(100vw-2rem)] ${
             toast.success ? "bg-[#143628] text-white" : "bg-rose-600 text-white"
           }`}
         >

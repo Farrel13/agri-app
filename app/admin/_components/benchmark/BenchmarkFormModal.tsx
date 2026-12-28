@@ -106,7 +106,7 @@ export default function BenchmarkFormModal({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-stone-700 mb-1">Kategori</label>
               <select
@@ -139,7 +139,7 @@ export default function BenchmarkFormModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-stone-700 mb-1">
                 Lembaga Sumber Data
@@ -171,7 +171,7 @@ export default function BenchmarkFormModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="bg-[#EBF1EC] p-2.5 rounded-lg border border-[#C5D7CA]">
               <label className="block text-xs font-bold text-[#143628] mb-1">
                 Harga Acuan Petani (Rp/{unit})

@@ -29,7 +29,7 @@ export default async function HomePage() {
 
       {/* Navbar Sticky 3-Zona Bersih */}
       <header className="sticky top-0 z-50 bg-[#F7F6F2]/92 backdrop-blur-md border-b border-[#E5E2DA]">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-8">
           <Link
             href="/"
             className="font-serif text-xl font-bold text-[#143628] tracking-tight whitespace-nowrap shrink-0"
@@ -64,16 +64,16 @@ export default async function HomePage() {
             </Link>
           </nav>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
               href="/login"
-              className="md:hidden text-xs font-semibold text-stone-700 hover:text-[#143628] px-3 py-2 transition whitespace-nowrap"
+              className="md:hidden text-xs font-semibold text-stone-700 hover:text-[#143628] px-2.5 py-2 transition whitespace-nowrap"
             >
               Masuk
             </Link>
             <Link
               href="/register"
-              className="text-xs sm:text-sm font-semibold bg-[#143628] hover:bg-[#0e271d] text-white px-4 py-2.5 rounded-xl transition shadow-2xs whitespace-nowrap shrink-0"
+              className="text-xs sm:text-sm font-semibold bg-[#143628] hover:bg-[#0e271d] text-white px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl transition shadow-2xs whitespace-nowrap shrink-0"
             >
               Daftar Sekarang
             </Link>
@@ -83,14 +83,14 @@ export default async function HomePage() {
 
       <main className="flex-1">
         {/* Hero Section — Split 2 Kolom Editorial */}
-        <section className="max-w-7xl mx-auto px-6 py-12 lg:py-20">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
-            <div className="lg:col-span-7 flex flex-col justify-center space-y-6">
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 lg:py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-12 items-stretch">
+            <div className="lg:col-span-7 flex flex-col justify-center space-y-5 sm:space-y-6">
               <p className="text-xs font-semibold tracking-wide text-[#9A6A1B]">
                 Ekosistem Rantai Pasok Pangan Terverifikasi · Hulu ke Hilir
               </p>
 
-              <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight leading-[1.08] text-[#1C1F1D] text-balance">
+              <h1 className="font-serif text-3xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-tight leading-[1.08] text-[#1C1F1D] text-balance">
                 Bahan Baku Segar,{" "}
                 <span className="text-[#143628]">Langsung dari Petani.</span>
               </h1>
@@ -138,7 +138,7 @@ export default async function HomePage() {
             </div>
 
             {/* Kolom Visual Foto Lokal */}
-            <div className="lg:col-span-5 relative min-h-[340px] lg:min-h-[480px]">
+            <div className="lg:col-span-5 relative min-h-[260px] sm:min-h-[340px] lg:min-h-[480px]">
               <div className="relative h-full w-full rounded-3xl overflow-hidden border border-[#E5E2DA] bg-[#EAE6DC] shadow-sm">
                 <Image
                   src="/images/hero-harvest.jpg"
@@ -149,11 +149,11 @@ export default async function HomePage() {
                   priority
                   unoptimized
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0D231A]/80 via-[#0D231A]/20 to-transparent flex flex-col justify-end p-6 text-white">
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0D231A]/80 via-[#0D231A]/20 to-transparent flex flex-col justify-end p-5 sm:p-6 text-white">
                   <p className="text-xs font-medium text-[#E2B563]">
                     Pasokan Harian Terverifikasi
                   </p>
-                  <p className="font-serif text-xl font-semibold leading-snug mt-0.5">
+                  <p className="font-serif text-lg sm:text-xl font-semibold leading-snug mt-0.5">
                     Komoditas Kebun Segar Siap Masuk Dapur Restoran
                   </p>
                 </div>
@@ -163,13 +163,13 @@ export default async function HomePage() {
         </section>
 
         {/* Cara Kerja Ekosistem — Kontras Gelap Forest Penuh */}
-        <section id="cara-kerja" className="bg-[#143628] text-white py-20 px-6">
-          <div className="max-w-7xl mx-auto space-y-12">
+        <section id="cara-kerja" className="bg-[#143628] text-white py-14 sm:py-20 px-4 sm:px-6">
+          <div className="max-w-7xl mx-auto space-y-10 sm:space-y-12">
             <div className="max-w-2xl space-y-2.5">
               <p className="text-xs font-semibold tracking-wide text-[#E2B563]">
                 Alur Terpadu Ekosistem
               </p>
-              <h2 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-balance">
+              <h2 className="font-serif text-2xl sm:text-4xl font-bold tracking-tight text-balance">
                 Cara Kerja Ekosistem AgriApp
               </h2>
               <p className="text-stone-300 text-sm sm:text-base leading-relaxed">
@@ -177,8 +177,8 @@ export default async function HomePage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-white/[0.05] border border-white/12 p-7 rounded-2xl space-y-3.5">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+              <div className="bg-white/[0.05] border border-white/12 p-5 sm:p-7 rounded-2xl space-y-3">
                 <span className="font-serif text-3xl font-bold text-[#E2B563] block">01</span>
                 <h3 className="text-lg font-bold text-white">Petani Unggah Panen</h3>
                 <p className="text-sm text-stone-300 leading-relaxed">
@@ -186,7 +186,7 @@ export default async function HomePage() {
                 </p>
               </div>
 
-              <div className="bg-white/[0.05] border border-white/12 p-7 rounded-2xl space-y-3.5">
+              <div className="bg-white/[0.05] border border-white/12 p-5 sm:p-7 rounded-2xl space-y-3">
                 <span className="font-serif text-3xl font-bold text-[#E2B563] block">02</span>
                 <h3 className="text-lg font-bold text-white">Toko Hub Kurasi Mutu</h3>
                 <p className="text-sm text-stone-300 leading-relaxed">
@@ -194,7 +194,7 @@ export default async function HomePage() {
                 </p>
               </div>
 
-              <div className="bg-white/[0.05] border border-white/12 p-7 rounded-2xl space-y-3.5">
+              <div className="bg-white/[0.05] border border-white/12 p-5 sm:p-7 rounded-2xl space-y-3">
                 <span className="font-serif text-3xl font-bold text-[#E2B563] block">03</span>
                 <h3 className="text-lg font-bold text-white">Restoran Pesan &amp; Olah</h3>
                 <p className="text-sm text-stone-300 leading-relaxed">
@@ -206,7 +206,7 @@ export default async function HomePage() {
         </section>
 
         {/* Keunggulan Ekosistem */}
-        <section id="keunggulan" className="max-w-7xl mx-auto px-6 py-20 space-y-12">
+        <section id="keunggulan" className="max-w-7xl mx-auto px-4 sm:px-6 py-14 sm:py-20 space-y-10 sm:space-y-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#E5E2DA] pb-6">
             <div className="max-w-2xl space-y-2">
               <p className="text-xs font-semibold text-[#9A6A1B]">
@@ -259,7 +259,7 @@ export default async function HomePage() {
           </div>
 
           {/* CTA Penutup Hangat */}
-          <div className="bg-[#EBF1EC] border border-[#CFDCD2] rounded-3xl p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="bg-[#EBF1EC] border border-[#CFDCD2] rounded-3xl p-6 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div className="space-y-1.5 max-w-xl">
               <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#143628]">
                 Siap bergabung dalam ekosistem rantai pasok pangan?
@@ -268,16 +268,16 @@ export default async function HomePage() {
                 Daftar sebagai Petani, Toko Hub, Restoran, atau Pembeli Makanan hanya dalam beberapa menit.
               </p>
             </div>
-            <div className="flex flex-wrap gap-3 shrink-0">
+            <div className="flex flex-wrap gap-3 shrink-0 w-full sm:w-auto">
               <Link
                 href="/register"
-                className="px-6 py-3 bg-[#143628] hover:bg-[#0e271d] text-white text-sm font-semibold rounded-xl transition whitespace-nowrap"
+                className="flex-1 sm:flex-initial text-center px-6 py-3 bg-[#143628] hover:bg-[#0e271d] text-white text-sm font-semibold rounded-xl transition whitespace-nowrap"
               >
                 Buat Akun Sekarang
               </Link>
               <Link
                 href="/login"
-                className="px-6 py-3 bg-white hover:bg-[#F7F6F2] text-[#143628] border border-[#C5D4C9] text-sm font-semibold rounded-xl transition whitespace-nowrap"
+                className="flex-1 sm:flex-initial text-center px-6 py-3 bg-white hover:bg-[#F7F6F2] text-[#143628] border border-[#C5D4C9] text-sm font-semibold rounded-xl transition whitespace-nowrap"
               >
                 Masuk Akun
               </Link>
@@ -287,8 +287,8 @@ export default async function HomePage() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-[#E5E2DA] py-8 px-6">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
+      <footer className="bg-white border-t border-[#E5E2DA] py-8 px-4 sm:px-6">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500 text-center sm:text-left">
           <p className="font-serif font-bold text-sm text-[#143628]">AgriApp</p>
           <p>© 2026 AgriApp Indonesia · Platform Rantai Pasok Pangan Terpadu</p>
           <div className="flex items-center gap-4">

@@ -357,7 +357,7 @@ export default function PublicMenuClient({
                     onChange={(e) =>
                       router.push(`/menu/${encodeURIComponent(e.target.value)}`)
                     }
-                    className="border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-stone-700 bg-white focus:outline-none focus:border-[#143628]"
+                    className="max-w-32 sm:max-w-52 truncate border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-stone-700 bg-white focus:outline-none focus:border-[#143628]"
                   >
                     {allRestaurants.map((r) => (
                       <option key={r.id} value={r.username}>
@@ -370,7 +370,7 @@ export default function PublicMenuClient({
 
               <Link
                 href="/login"
-                className="text-xs sm:text-sm font-semibold bg-[#143628] hover:bg-[#0e271d] text-white px-3.5 py-2 rounded-xl transition shadow-2xs"
+                className="text-xs sm:text-sm font-semibold bg-[#143628] hover:bg-[#0e271d] text-white px-2.5 sm:px-3.5 py-2 rounded-xl transition shadow-2xs whitespace-nowrap shrink-0"
               >
                 Masuk Pengelola
               </Link>
@@ -384,7 +384,7 @@ export default function PublicMenuClient({
           <div
             role="status"
             aria-live="polite"
-            className={`fixed top-20 right-4 z-50 rounded-xl shadow-lg px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-3 min-w-64 max-w-[calc(100vw-2rem)] ${
+            className={`fixed top-20 left-4 right-4 sm:left-auto z-50 rounded-xl shadow-lg px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-3 min-w-0 sm:min-w-64 max-w-[calc(100vw-2rem)] ${
               feedback.type === "success" ? "bg-[#143628] text-white" : "bg-rose-700 text-white"
             }`}
           >
@@ -414,9 +414,9 @@ export default function PublicMenuClient({
               <strong className="text-white">{restaurant.name}</strong>. Pilih menu favorit Anda untuk menyiapkan ringkasan pesanan.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="w-full sm:w-auto flex flex-wrap items-center gap-3 shrink-0">
             {isLoggedIn && allRestaurants.length > 1 && (
-              <div>
+              <div className="max-w-full">
                 <label htmlFor={`${baseId}-logged-switch-resto`} className="sr-only">
                   Pilih restoran
                 </label>
@@ -426,7 +426,7 @@ export default function PublicMenuClient({
                   onChange={(e) =>
                     router.push(`/menu/${encodeURIComponent(e.target.value)}`)
                   }
-                  className="border border-white/25 rounded-xl px-3 py-2.5 text-xs font-semibold text-white bg-white/10 focus:outline-none focus:bg-[#143628]"
+                  className="max-w-full sm:max-w-56 truncate border border-white/25 rounded-xl px-3 py-2.5 text-xs font-semibold text-white bg-white/10 focus:outline-none focus:bg-[#143628]"
                 >
                   {allRestaurants.map((r) => (
                     <option key={r.id} value={r.username} className="text-stone-900 bg-white">

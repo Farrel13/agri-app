@@ -296,18 +296,18 @@ export default function ChatBot() {
       {/* Floating Button */}
       <button
         onClick={() => (isOpen ? handleClose() : handleOpen())}
-        className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-[#143628] hover:bg-[#0e271d] text-white shadow-lg flex items-center justify-center transition-all duration-300 hover:scale-110"
+        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#143628] hover:bg-[#0e271d] text-white shadow-lg flex items-center justify-center transition-all duration-300 hover:scale-105 cursor-pointer"
         aria-label={isOpen ? "Tutup Agri-AI" : "Buka Agri-AI"}
         title="Agri-AI Assistant"
       >
         {isOpen ? (
           // X icon
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
           </svg>
         ) : (
           // Chat icon
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 sm:h-7 sm:w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
           </svg>
         )}
@@ -318,7 +318,7 @@ export default function ChatBot() {
         ref={chatDialogRef}
         popover="manual"
         aria-label="Agri-AI Assistant"
-        className="chatbot-popover fixed inset-auto bottom-24 right-6 m-0 p-0 w-96 max-w-[calc(100vw-2rem)] h-[560px] max-h-[calc(100vh-7rem)] bg-white rounded-2xl shadow-2xl border border-[#E5E2DA] overflow-hidden"
+        className="chatbot-popover fixed inset-auto bottom-19 left-3 right-3 sm:left-auto sm:bottom-24 sm:right-6 m-0 p-0 w-auto sm:w-96 max-w-[calc(100vw-1.5rem)] h-[min(560px,calc(100dvh-6rem))] max-h-[calc(100dvh-6rem)] bg-white rounded-2xl shadow-2xl border border-[#E5E2DA] overflow-hidden"
       >
         <div className="w-full h-full flex flex-col">
           {/* Header */}

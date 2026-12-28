@@ -312,21 +312,21 @@ export default function PublicMenuCartSidebar({
       </aside>
 
       {cart.length > 0 && (
-        <div className="lg:hidden fixed bottom-4 left-4 right-4 z-30">
+        <div className="lg:hidden fixed bottom-4 left-3 right-19 sm:left-4 sm:right-24 z-30">
           <a
             href="#ringkasan-pesanan"
-            className="flex items-center justify-between gap-3 bg-[#143628] hover:bg-[#0e271d] text-white px-4 py-3 rounded-2xl shadow-lg border border-[#143628]"
+            className="flex items-center justify-between gap-2.5 bg-[#143628] hover:bg-[#0e271d] text-white px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl shadow-lg border border-[#143628]"
           >
-            <div>
-              <span className="text-[11px] text-emerald-200 font-medium block">
+            <div className="min-w-0">
+              <span className="text-[11px] text-[#E2B563] font-medium block truncate">
                 {cart.length} menu ({totalPortions} porsi)
               </span>
-              <span className="text-sm font-bold">
+              <span className="text-xs sm:text-sm font-bold block truncate">
                 Rp {totalAmount.toLocaleString("id-ID")}
               </span>
             </div>
-            <span className="text-xs font-bold bg-white text-[#143628] px-3 py-1.5 rounded-xl shrink-0">
-              Lihat Pesanan →
+            <span className="text-xs font-bold bg-white text-[#143628] px-2.5 py-1.5 sm:px-3 rounded-xl shrink-0 whitespace-nowrap">
+              Pesanan →
             </span>
           </a>
         </div>

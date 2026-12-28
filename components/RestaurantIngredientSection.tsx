@@ -280,7 +280,7 @@ export default function RestaurantIngredientSection({
       {/* Riwayat Pemakaian Bahan Pokok sebagai Acuan HPP */}
       {usages.length > 0 && (
         <div className="pt-2 border-t border-stone-100 space-y-2">
-          <div className="flex justify-between items-center text-xs">
+          <div className="flex flex-wrap justify-between items-center gap-1 text-xs">
             <span className="font-bold text-stone-800">
               Riwayat Pemakaian Bahan Pokok ke Menu (Acuan HPP)
             </span>
@@ -379,7 +379,7 @@ export default function RestaurantIngredientSection({
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label
                     htmlFor={`${baseId}-usage-qty`}
@@ -507,7 +507,7 @@ export default function RestaurantIngredientSection({
               />
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div>
                 <label
                   htmlFor={`${baseId}-manual-ing-qty`}

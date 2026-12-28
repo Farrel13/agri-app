@@ -61,7 +61,7 @@ export default function ConfirmDialog({
       onClose={handleClose}
       aria-labelledby={titleId}
       aria-describedby={descId}
-      className="m-auto bg-white rounded-2xl border border-stone-200 shadow-xl w-[calc(100%-2rem)] max-w-sm p-5 space-y-4 backdrop:bg-black/40 backdrop:backdrop-blur-[2px] fixed inset-0"
+      className="m-auto bg-white rounded-2xl border border-stone-200 shadow-xl w-[calc(100%-2rem)] max-w-sm max-h-[90dvh] overflow-y-auto overscroll-contain p-5 space-y-4 backdrop:bg-black/40 backdrop:backdrop-blur-[2px] fixed inset-0"
     >
       <div className="space-y-1.5">
         <h2 id={titleId} className="text-base font-bold text-stone-900 leading-snug">

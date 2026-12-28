@@ -13,7 +13,7 @@ export function buildContentSecurityPolicy(
     : `style-src 'self' 'nonce-${nonce}'`;
   const upgradeDirective = isHttps ? " upgrade-insecure-requests;" : "";
 
-  return [
+  const directives = [
     "default-src 'self'",
     scriptSrc,
     styleSrc,
@@ -27,8 +27,10 @@ export function buildContentSecurityPolicy(
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    `frame-ancestors 'none';${upgradeDirective}`,
-  ].join("; ");
+    ...(!isDev ? ["frame-ancestors 'none'"] : []),
+  ];
+
+  return `${directives.join("; ")};${upgradeDirective}`;
 }
 
 export function applySecurityHeaders(
@@ -38,21 +40,23 @@ export function applySecurityHeaders(
   isDev: boolean
 ): NextResponse {
   response.headers.set("X-DNS-Prefetch-Control", "on");
-  if (isHttps) {
+  if (isHttps && !isDev) {
     response.headers.set(
       "Strict-Transport-Security",
       "max-age=63072000; includeSubDomains; preload"
     );
   }
-  response.headers.set("X-Frame-Options", "DENY");
+  if (!isDev) {
+    response.headers.set("X-Frame-Options", "DENY");
+    response.headers.set("Cross-Origin-Opener-Policy", "same-origin");
+    response.headers.set("Cross-Origin-Resource-Policy", "same-origin");
+  }
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("Referrer-Policy", "origin-when-cross-origin");
   response.headers.set(
     "Permissions-Policy",
     "camera=(), microphone=(), geolocation=()"
   );
-  response.headers.set("Cross-Origin-Opener-Policy", "same-origin");
-  response.headers.set("Cross-Origin-Resource-Policy", "same-origin");
   response.headers.set(
     "Content-Security-Policy",
     buildContentSecurityPolicy(nonce, isHttps, isDev)

@@ -21,7 +21,7 @@ export default function NegotiationListPanel({
   onOpenCatalog,
 }: NegotiationListPanelProps) {
   return (
-    <div className="lg:col-span-4 bg-white rounded-2xl border border-stone-200 p-3 space-y-2 max-h-[680px] overflow-y-auto">
+    <div className="lg:col-span-4 bg-white rounded-2xl border border-stone-200 p-3 space-y-2 max-h-72 lg:max-h-[680px] overflow-y-auto">
       <div className="flex items-center justify-between px-1 pb-2 border-b border-stone-100">
         <h2 className="text-xs font-bold text-stone-800 uppercase tracking-wide">
           Daftar Negosiasi Anda

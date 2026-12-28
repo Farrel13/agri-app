@@ -249,7 +249,7 @@ export default function RestoranClient({
       {/* Toast / Feedback Notifikasi */}
       {message && (
         <div
-          className={`fixed top-20 right-4 z-50 rounded-xl shadow-lg px-4 py-3 text-sm font-medium flex items-center gap-3 min-w-64 max-w-[calc(100vw-2rem)] ${
+          className={`fixed top-20 left-4 right-4 sm:left-auto z-50 rounded-xl shadow-lg px-4 py-3 text-sm font-medium flex items-center gap-3 min-w-0 sm:min-w-64 max-w-[calc(100vw-2rem)] ${
             message.type === "success"
               ? "bg-[#143628] text-white"
               : "bg-rose-600 text-white"
@@ -292,12 +292,12 @@ export default function RestoranClient({
                 : "Hitung pengeluaran per menu hingga menjadi pendapatan dan pantau laba bersih restoran."}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex bg-[#F1EFE9] p-1 rounded-xl border border-[#E5E2DA] text-xs font-semibold">
+          <div className="w-full sm:w-auto flex flex-wrap items-center gap-2">
+            <div className="w-full sm:w-auto max-w-full overflow-x-auto flex bg-[#F1EFE9] p-1 rounded-xl border border-[#E5E2DA] text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => setActiveTab("KATALOG")}
-                className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                className={`flex-1 sm:flex-initial whitespace-nowrap text-center px-3 py-1.5 rounded-lg transition cursor-pointer ${
                   activeTab === "KATALOG"
                     ? "bg-white text-[#143628] font-bold shadow-2xs"
                     : "text-stone-600 hover:text-stone-900"
@@ -308,7 +308,7 @@ export default function RestoranClient({
               <button
                 type="button"
                 onClick={() => setActiveTab("KEUANGAN")}
-                className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                className={`flex-1 sm:flex-initial whitespace-nowrap text-center px-3 py-1.5 rounded-lg transition cursor-pointer ${
                   activeTab === "KEUANGAN"
                     ? "bg-white text-[#143628] font-bold shadow-2xs"
                     : "text-stone-600 hover:text-stone-900"
@@ -320,7 +320,7 @@ export default function RestoranClient({
 
             <Link
               href="/restoran/pesanan"
-              className="bg-white border border-[#E5E2DA] rounded-xl px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-[#F1EFE9] flex items-center gap-1.5 transition"
+              className="bg-white border border-[#E5E2DA] rounded-xl px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-[#F1EFE9] flex items-center gap-1.5 transition whitespace-nowrap"
             >
               <svg
                 className="w-4 h-4 text-stone-500"
@@ -425,20 +425,20 @@ export default function RestoranClient({
 
       {/* Sticky Mobile Cart Summary Bar (hindari overlap tombol Agri-AI di kanan bawah) */}
       {activeTab === "KATALOG" && cart.length > 0 && (
-        <div className="lg:hidden fixed bottom-5 left-4 right-24 z-30">
+        <div className="lg:hidden fixed bottom-4 left-3 right-19 sm:bottom-5 sm:left-4 sm:right-24 z-30">
           <a
             href="#keranjang-restoran"
-            className="flex items-center justify-between gap-3 bg-[#143628] hover:bg-[#0e271d] text-white px-4 py-3 rounded-2xl shadow-lg border border-[#143628]"
+            className="flex items-center justify-between gap-2.5 bg-[#143628] hover:bg-[#0e271d] text-white px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl shadow-lg border border-[#143628]"
           >
-            <div>
-              <span className="text-[11px] text-[#E2B563] font-medium block">
+            <div className="min-w-0">
+              <span className="text-[11px] text-[#E2B563] font-medium block truncate">
                 {cart.length} item ({hubCount} Hub)
               </span>
-              <span className="text-sm font-bold">
+              <span className="text-xs sm:text-sm font-bold truncate block">
                 Rp {grandTotal.toLocaleString("id-ID")}
               </span>
             </div>
-            <span className="text-xs font-bold bg-white text-[#143628] px-3 py-1.5 rounded-xl shrink-0">
+            <span className="text-xs font-bold bg-white text-[#143628] px-3 py-1.5 rounded-xl shrink-0 whitespace-nowrap">
               Checkout →
             </span>
           </a>

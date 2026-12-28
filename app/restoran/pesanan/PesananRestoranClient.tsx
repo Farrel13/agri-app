@@ -290,7 +290,7 @@ export default function PesananRestoranClient({
 
       {/* Filter Status Pesanan */}
       {orders.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-2xl border border-[#E5E2DA] w-fit">
+        <div className="w-full sm:w-fit max-w-full overflow-x-auto flex flex-nowrap sm:flex-wrap gap-1.5 bg-white p-1.5 rounded-2xl border border-[#E5E2DA]">
           {[
             { key: "ALL", label: "Semua" },
             { key: "MENUNGGU_PEMBAYARAN", label: "Menunggu Bayar" },
@@ -308,7 +308,7 @@ export default function PesananRestoranClient({
                 key={tab.key}
                 type="button"
                 onClick={() => setStatusFilter(tab.key)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                className={`whitespace-nowrap shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                   statusFilter === tab.key
                     ? "bg-[#143628] text-white shadow-2xs"
                     : "text-stone-600 hover:text-stone-900 hover:bg-[#F1EFE9]"
@@ -385,7 +385,7 @@ export default function PesananRestoranClient({
                     </span>
                   </div>
 
-                  <div className="text-right flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       onClick={() => setInvoiceOrder(ord)}
                       className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold rounded-xl text-xs cursor-pointer transition"
@@ -710,7 +710,7 @@ export default function PesananRestoranClient({
             </div>
 
             {/* Info Pembeli & Penjual */}
-            <div className="grid grid-cols-2 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
                 <span className="text-stone-400 font-medium block text-xs">
                   Penyedia (Toko Hub)
@@ -736,8 +736,8 @@ export default function PesananRestoranClient({
             </div>
 
             {/* Tabel Item */}
-            <div className="border border-stone-200 rounded-md overflow-hidden">
-              <table className="w-full text-xs text-left">
+            <div className="border border-stone-200 rounded-md overflow-x-auto">
+              <table className="w-full min-w-[420px] text-xs text-left">
                 <thead className="border-b border-stone-200">
                   <tr>
                     <th className="p-2.5 text-stone-500 text-xs font-medium">Bahan</th>

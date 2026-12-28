@@ -59,29 +59,29 @@ export default function HarvestCollectionSection({
     <div className="space-y-6">
       {/* Baris 4 Metrik Utama (KPI) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-white p-4 rounded-xl border border-[#E5E2DA] shadow-2xs">
+        <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-[#E5E2DA] shadow-2xs min-w-0">
           <span className="text-xs font-semibold text-stone-500 block">Total Panen Terdaftar</span>
-          <p className="text-xl font-bold text-stone-900 mt-1">{stats.totalProducts} Komoditas</p>
+          <p className="text-lg sm:text-xl font-bold text-stone-900 mt-1 break-words">{stats.totalProducts} Komoditas</p>
           <p className="text-[11px] text-stone-400 mt-0.5">Seluruh hasil panen kebun</p>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-[#E5E2DA] shadow-2xs">
+        <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-[#E5E2DA] shadow-2xs min-w-0">
           <span className="text-xs font-semibold text-stone-500 block">Diverifikasi Toko Hub</span>
-          <p className="text-xl font-bold text-stone-900 mt-1">{stats.verifiedCount} Panen</p>
+          <p className="text-lg sm:text-xl font-bold text-stone-900 mt-1 break-words">{stats.verifiedCount} Panen</p>
           <p className="text-[11px] text-stone-400 mt-0.5">Siap didistribusi ke restoran</p>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-[#E5E2DA] shadow-2xs">
+        <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-[#E5E2DA] shadow-2xs min-w-0">
           <span className="text-xs font-semibold text-stone-500 block">Total Unit Terjual</span>
-          <p className="text-xl font-bold text-stone-900 mt-1">{stats.totalSoldUnits} Unit</p>
+          <p className="text-lg sm:text-xl font-bold text-stone-900 mt-1 break-words">{stats.totalSoldUnits} Unit</p>
           <p className="text-[11px] text-stone-400 mt-0.5">Telah terserap pasar</p>
         </div>
 
-        <div className="bg-[#EBF1EC] p-4 rounded-xl border border-[#C5D7CA] shadow-2xs">
+        <div className="bg-[#EBF1EC] p-3.5 sm:p-4 rounded-xl border border-[#C5D7CA] shadow-2xs min-w-0">
           <span className="text-xs font-semibold text-[#143628] block">
             Estimasi Omzet Penjualan
           </span>
-          <p className="text-2xl font-extrabold text-[#143628] mt-1">
+          <p className="text-lg sm:text-2xl font-extrabold text-[#143628] mt-1 break-words">
             Rp {stats.totalRevenue.toLocaleString("id-ID")}
           </p>
           <p className="text-[11px] text-[#143628]/75 font-medium mt-0.5">
@@ -111,13 +111,13 @@ export default function HarvestCollectionSection({
               <span className="text-xs text-stone-500">Status verifikasi dan stok komoditas</span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="w-full sm:w-auto flex flex-wrap items-center gap-2">
               {/* Filter Tab Panen */}
-              <div className="flex bg-[#F1EFE9] p-0.5 rounded-xl border border-[#E5E2DA] text-xs font-semibold">
+              <div className="w-full sm:w-auto max-w-full overflow-x-auto flex bg-[#F1EFE9] p-0.5 rounded-xl border border-[#E5E2DA] text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => setHarvestFilter("SEMUA")}
-                  className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                  className={`flex-1 sm:flex-initial whitespace-nowrap px-3 py-1.5 rounded-lg transition cursor-pointer ${
                     harvestFilter === "SEMUA"
                       ? "bg-white text-[#143628] font-bold shadow-2xs"
                       : "text-stone-600 hover:text-stone-900"
@@ -128,7 +128,7 @@ export default function HarvestCollectionSection({
                 <button
                   type="button"
                   onClick={() => setHarvestFilter("AKTIF")}
-                  className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                  className={`flex-1 sm:flex-initial whitespace-nowrap px-3 py-1.5 rounded-lg transition cursor-pointer ${
                     harvestFilter === "AKTIF"
                       ? "bg-white text-[#143628] font-bold shadow-2xs"
                       : "text-stone-600 hover:text-stone-900"
@@ -139,7 +139,7 @@ export default function HarvestCollectionSection({
                 <button
                   type="button"
                   onClick={() => setHarvestFilter("HABIS")}
-                  className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                  className={`flex-1 sm:flex-initial whitespace-nowrap px-3 py-1.5 rounded-lg transition cursor-pointer ${
                     harvestFilter === "HABIS"
                       ? "bg-white text-[#143628] font-bold shadow-2xs"
                       : "text-stone-600 hover:text-stone-900"
@@ -152,14 +152,14 @@ export default function HarvestCollectionSection({
               <button
                 type="button"
                 onClick={onToggleAddForm}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#E5E2DA] bg-white hover:bg-[#F1EFE9] text-stone-700 transition cursor-pointer"
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[#E5E2DA] bg-white hover:bg-[#F1EFE9] text-stone-700 transition cursor-pointer whitespace-nowrap"
               >
                 {showAddForm ? "Tutup Form Cepat" : "Input Cepat"}
               </button>
 
               <Link
                 href="/petani/tambah"
-                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#143628] hover:bg-[#0e271d] text-white transition shadow-2xs"
+                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#143628] hover:bg-[#0e271d] text-white transition shadow-2xs whitespace-nowrap"
               >
                 + Upload Panen Baru
               </Link>

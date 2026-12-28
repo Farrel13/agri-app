@@ -120,11 +120,11 @@ export default function PetaniClient({
         </div>
 
         {/* Tab Toggle */}
-        <div className="flex bg-[#F1EFE9] p-1 rounded-lg border border-[#E5E2DA]">
+        <div className="w-full sm:w-auto max-w-full overflow-x-auto flex bg-[#F1EFE9] p-1 rounded-lg border border-[#E5E2DA]">
           <button
             type="button"
             onClick={() => setActiveTab("PANEN")}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition cursor-pointer ${
+            className={`flex-1 sm:flex-initial whitespace-nowrap text-center px-3 py-1.5 text-xs font-medium rounded-md transition cursor-pointer ${
               activeTab === "PANEN"
                 ? "bg-white text-[#143628] font-bold shadow-xs"
                 : "text-stone-600 hover:text-stone-900"
@@ -135,7 +135,7 @@ export default function PetaniClient({
           <button
             type="button"
             onClick={() => setActiveTab("KEUANGAN")}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition cursor-pointer ${
+            className={`flex-1 sm:flex-initial whitespace-nowrap text-center px-3 py-1.5 text-xs font-medium rounded-md transition cursor-pointer ${
               activeTab === "KEUANGAN"
                 ? "bg-white text-[#143628] font-bold shadow-xs"
                 : "text-stone-600 hover:text-stone-900"
@@ -149,7 +149,7 @@ export default function PetaniClient({
       {/* Pesan Notifikasi Feedback (Toast Konsisten) */}
       {message && (
         <div
-          className={`fixed top-20 right-4 z-50 rounded-xl shadow-lg px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-3 min-w-64 max-w-[calc(100vw-2rem)] animate-in fade-in duration-150 ${
+          className={`fixed top-20 left-4 right-4 sm:left-auto z-50 rounded-xl shadow-lg px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-3 min-w-0 sm:min-w-64 max-w-[calc(100vw-2rem)] animate-in fade-in duration-150 ${
             message.type === "success"
               ? "bg-[#143628] text-white"
               : "bg-rose-600 text-white"

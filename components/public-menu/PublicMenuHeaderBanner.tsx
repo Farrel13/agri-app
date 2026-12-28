@@ -66,7 +66,7 @@ export default function PublicMenuHeaderBanner({
                     id={`${baseId}-switch-resto`}
                     value={restaurant.username}
                     onChange={(e) => onSwitchRestaurant(e.target.value)}
-                    className="border border-[#E5E2DA] rounded-xl px-2.5 py-1.5 text-xs font-semibold text-stone-700 bg-white focus:outline-none focus:border-[#143628]"
+                    className="max-w-32 sm:max-w-52 truncate border border-[#E5E2DA] rounded-xl px-2.5 py-1.5 text-xs font-semibold text-stone-700 bg-white focus:outline-none focus:border-[#143628]"
                   >
                     {allRestaurants.map((r) => (
                       <option key={r.id} value={r.username}>
@@ -79,7 +79,7 @@ export default function PublicMenuHeaderBanner({
 
               <Link
                 href="/login"
-                className="text-xs sm:text-sm font-semibold bg-[#143628] hover:bg-[#0e271d] text-white px-3.5 py-2 rounded-xl transition shadow-2xs"
+                className="text-xs sm:text-sm font-semibold bg-[#143628] hover:bg-[#0e271d] text-white px-2.5 sm:px-3.5 py-2 rounded-xl transition shadow-2xs whitespace-nowrap shrink-0"
               >
                 Masuk Pengelola
               </Link>
@@ -102,9 +102,9 @@ export default function PublicMenuHeaderBanner({
             menyiapkan ringkasan pesanan.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
+        <div className="w-full sm:w-auto flex flex-wrap items-center gap-3 shrink-0">
           {isLoggedIn && allRestaurants.length > 1 && (
-            <div>
+            <div className="max-w-full">
               <label
                 htmlFor={`${baseId}-logged-switch-resto`}
                 className="sr-only"
@@ -115,7 +115,7 @@ export default function PublicMenuHeaderBanner({
                 id={`${baseId}-logged-switch-resto`}
                 value={restaurant.username}
                 onChange={(e) => onSwitchRestaurant(e.target.value)}
-                className="border border-white/25 rounded-xl px-3 py-2.5 text-xs font-semibold text-white bg-white/10 focus:outline-none focus:bg-[#143628]"
+                className="max-w-full sm:max-w-56 truncate border border-white/25 rounded-xl px-3 py-2.5 text-xs font-semibold text-white bg-white/10 focus:outline-none focus:bg-[#143628]"
               >
                 {allRestaurants.map((r) => (
                   <option
