@@ -214,14 +214,22 @@ export default function CatalogProductCard({
           )}
         </div>
 
-        {/* Tombol Penuh: + Tambah ke Keranjang (Hijau Daun Tua) */}
-        <button
-          type="button"
-          onClick={() => onAddToCart(p)}
-          className="w-full py-2.5 rounded-xl text-xs font-bold transition bg-[#143628] hover:bg-[#0e271d] text-white cursor-pointer shadow-xs active:scale-[0.99] mt-3"
-        >
-          + Tambah ke Keranjang
-        </button>
+        {/* Tombol Aksi: Nego Langsung & Tambah ke Keranjang */}
+        <div className="flex gap-1.5 mt-3">
+          <Link
+            href={`/negosiasi?productId=${encodeURIComponent(p.id)}`}
+            className="px-3 py-2.5 rounded-xl text-xs font-bold transition bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-center shrink-0"
+          >
+            Nego
+          </Link>
+          <button
+            type="button"
+            onClick={() => onAddToCart(p)}
+            className="flex-1 py-2.5 rounded-xl text-xs font-bold transition bg-[#143628] hover:bg-[#0e271d] text-white cursor-pointer shadow-xs active:scale-[0.99]"
+          >
+            + Tambah ke Keranjang
+          </button>
+        </div>
       </div>
     </div>
   );

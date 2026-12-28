@@ -6,6 +6,7 @@ import {
   startNegotiationAction,
   sendNegotiationCounterAction,
   respondNegotiationAction,
+  createOrderFromNegotiationAction,
 } from "./actions";
 import type { NegosiasiClientProps, OpenNegotiableProduct } from "./_types";
 import NegotiationListPanel from "./_components/NegotiationListPanel";
@@ -18,16 +19,24 @@ export default function NegosiasiClient({
   currentUserRole,
   negotiations,
   openProducts,
+  initialProductId = null,
 }: NegosiasiClientProps) {
   const router = useRouter();
+  const matchedInitialProduct = initialProductId
+    ? openProducts.find((p) => p.id === initialProductId) ?? null
+    : null;
   const [activeTab, setActiveTab] = useState<"RUANG" | "KATALOG_NEGO">(
-    negotiations.length > 0 ? "RUANG" : "KATALOG_NEGO"
+    matchedInitialProduct
+      ? "KATALOG_NEGO"
+      : negotiations.length > 0
+      ? "RUANG"
+      : "KATALOG_NEGO"
   );
   const [selectedId, setSelectedId] = useState<string | null>(
     negotiations[0]?.id ?? null
   );
   const [targetProduct, setTargetProduct] =
-    useState<OpenNegotiableProduct | null>(null);
+    useState<OpenNegotiableProduct | null>(matchedInitialProduct);
   const [toast, setToast] = useState<{ success: boolean; text: string } | null>(
     null
   );
@@ -85,6 +94,17 @@ export default function NegosiasiClient({
     if (!selectedNeg) return;
     setLoading(true);
     const res = await respondNegotiationAction(selectedNeg.id, decision);
+    setLoading(false);
+    setToast({ success: res.success, text: res.message });
+    if (res.success) {
+      router.refresh();
+    }
+  };
+
+  const handleCheckoutAgreed = async () => {
+    if (!selectedNeg) return;
+    setLoading(true);
+    const res = await createOrderFromNegotiationAction(selectedNeg.id);
     setLoading(false);
     setToast({ success: res.success, text: res.message });
     if (res.success) {
@@ -167,6 +187,7 @@ export default function NegosiasiClient({
             loading={loading}
             onSendCounter={handleSendCounter}
             onDecision={handleDecision}
+            onCheckoutAgreed={handleCheckoutAgreed}
           />
         </div>
       )}

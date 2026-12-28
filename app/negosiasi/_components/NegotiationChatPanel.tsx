@@ -16,6 +16,7 @@ interface NegotiationChatPanelProps {
     proposedQty: number | null;
   }) => Promise<boolean>;
   onDecision: (decision: "ACCEPTED" | "REJECTED" | "CANCELLED") => Promise<void>;
+  onCheckoutAgreed: () => Promise<void>;
 }
 
 export default function NegotiationChatPanel({
@@ -24,6 +25,7 @@ export default function NegotiationChatPanel({
   loading,
   onSendCounter,
   onDecision,
+  onCheckoutAgreed,
 }: NegotiationChatPanelProps) {
   const [replyMessage, setReplyMessage] = useState("");
   const [counterPrice, setCounterPrice] = useState("");
@@ -41,6 +43,13 @@ export default function NegotiationChatPanel({
 
   const isActive =
     negotiation.status === "OPEN" || negotiation.status === "COUNTERED";
+  const hasCheckoutCreated = negotiation.messages.some((m) =>
+    m.message.startsWith("[TRANSAKSI DIBUAT]")
+  );
+  const canCheckoutDeal =
+    negotiation.status === "ACCEPTED" &&
+    negotiation.buyerId === currentUserId &&
+    !hasCheckoutCreated;
   const isCounterPriceUnfair =
     counterPrice.trim() !== "" &&
     negotiation.fairPriceMax !== null &&
@@ -172,6 +181,26 @@ export default function NegotiationChatPanel({
                 Batalkan
               </button>
             </div>
+          </div>
+        )}
+
+        {canCheckoutDeal && (
+          <div className="bg-emerald-50 border border-emerald-300 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs text-emerald-950">
+              <strong>Kesepakatan Harga Tercapai!</strong> Lanjutkan menjadi pesanan resmi pada harga{" "}
+              <strong>
+                Rp {(negotiation.agreedPrice ?? negotiation.offeredPrice).toLocaleString("id-ID")}/{negotiation.product.unit}
+              </strong>{" "}
+              ({negotiation.quantity} {negotiation.product.unit}).
+            </div>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={onCheckoutAgreed}
+              className="px-4 py-2 rounded-xl bg-[#143628] hover:bg-[#0e271d] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+            >
+              {loading ? "Memproses..." : "Buat Pesanan di Harga Kesepakatan"}
+            </button>
           </div>
         )}
       </div>

@@ -375,7 +375,7 @@ export default function QuickAddHarvestForm({
           <div className="bg-lime-50/60 rounded-xl border border-lime-300 p-3 space-y-2 text-xs animate-in fade-in duration-150">
             <div className="flex justify-between items-center border-b border-lime-200 pb-1">
               <span className="font-bold text-[#143628] text-[11px] flex items-center gap-1">
-                <span>🌱</span> Kalkulator Biaya Tanaman & Laba
+                <span></span> Kalkulator Biaya Tanaman & Laba
               </span>
               <button
                 type="button"

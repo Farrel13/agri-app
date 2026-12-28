@@ -9,7 +9,13 @@ import { getCommodityMarketSignal } from "@/lib/supply-demand-pricing";
 import { findServerBenchmarkForProduct } from "@/lib/price-mitigation";
 import NegosiasiClient from "./NegosiasiClient";
 
-export default async function NegosiasiPage() {
+export default async function NegosiasiPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ productId?: string }>;
+}) {
+  const resolvedSearchParams = searchParams ? await searchParams : {};
+  const initialProductId = resolvedSearchParams?.productId || null;
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     redirect("/login?callbackUrl=/negosiasi");
@@ -133,6 +139,7 @@ export default async function NegosiasiPage() {
       currentUserRole={userRole}
       negotiations={serializedNegotiations}
       openProducts={serializedProducts}
+      initialProductId={initialProductId}
     />
   );
 }

@@ -222,7 +222,7 @@ export default function FinanceReportSection({
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-100 pb-2">
           <div>
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <span>🌾 Analisis Biaya Tanaman & Keuntungan Bersih per Panen</span>
+              <span> Analisis Biaya Tanaman & Keuntungan Bersih per Panen</span>
               <span className="text-[10px] bg-emerald-50 text-[#143628] font-bold px-2 py-0.5 rounded-full border border-emerald-200">
                 Kalkulasi Transparan
               </span>

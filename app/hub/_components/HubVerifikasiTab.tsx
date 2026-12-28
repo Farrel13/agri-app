@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import type { BenchmarkItem, HubProduct } from "../_types";
 import { findMatchingBenchmark } from "../_utils";
 
@@ -87,13 +88,21 @@ export default function HubVerifikasiTab({
                       Rp {item.priceFarmer.toLocaleString("id-ID")}/{item.unit}
                     </td>
                     <td className="py-3 px-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => onVerify(item)}
-                        className="bg-[#143628] hover:bg-[#0e271d] text-white font-semibold px-4 py-2 rounded-xl transition cursor-pointer text-xs shadow-2xs"
-                      >
-                        Verifikasi &amp; Beli
-                      </button>
+                      <div className="inline-flex items-center gap-1.5 justify-end">
+                        <Link
+                          href={`/negosiasi?productId=${encodeURIComponent(item.id)}`}
+                          className="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold px-3 py-2 rounded-xl transition text-xs"
+                        >
+                          Nego
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => onVerify(item)}
+                          className="bg-[#143628] hover:bg-[#0e271d] text-white font-semibold px-4 py-2 rounded-xl transition cursor-pointer text-xs shadow-2xs"
+                        >
+                          Verifikasi &amp; Beli
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );

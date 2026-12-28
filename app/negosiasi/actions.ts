@@ -9,6 +9,7 @@ import { checkServerActionRateLimit } from "@/lib/rate-limit";
 import { sanitizePlainText } from "@/lib/security-validators";
 import { findServerBenchmarkForProduct } from "@/lib/price-mitigation";
 import { getCommodityMarketSignal } from "@/lib/supply-demand-pricing";
+import { executeCheckoutFromNegotiation } from "./_services/checkout";
 
 async function getAuthorizedNegotiatorSession() {
   const session = await getServerSession(authOptions);
@@ -468,4 +469,8 @@ export async function respondNegotiationAction(
     console.error("Gagal merespons negosiasi:", error);
     return { success: false, message: "Terjadi kesalahan saat memproses keputusan negosiasi." };
   }
+}
+
+export async function createOrderFromNegotiationAction(negotiationId: string) {
+  return executeCheckoutFromNegotiation(negotiationId);
 }

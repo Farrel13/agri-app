@@ -69,6 +69,7 @@ export interface NegosiasiClientProps {
   currentUserRole: Role;
   negotiations: SerializedNegotiation[];
   openProducts: OpenNegotiableProduct[];
+  initialProductId?: string | null;
 }
 
 export const NEGOTIATION_STATUS_BADGE: Record<
