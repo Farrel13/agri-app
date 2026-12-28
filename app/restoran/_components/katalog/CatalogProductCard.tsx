@@ -51,22 +51,22 @@ export default function CatalogProductCard({
         {/* Badge foto segar / Cuci Gudang (overlay kiri atas) */}
         <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 z-10">
           {p.isClearance ? (
-            <span className="bg-amber-500 text-white text-[10px] px-2.5 py-0.5 rounded-full font-bold shadow-xs">
-              🏷️ Cuci Gudang • Diskon Tutup
+            <span className="bg-amber-600 text-white text-[10px] px-2.5 py-0.5 rounded-md font-bold shadow-xs">
+              Diskon Cuci Gudang
             </span>
           ) : (
             imgValid && (
-              <span className="bg-black/60 backdrop-blur-xs text-white text-[10px] px-2 py-0.5 rounded-full font-medium">
-                Foto Segar
+              <span className="bg-black/60 backdrop-blur-xs text-white text-[10px] px-2 py-0.5 rounded-md font-medium">
+                Panen Segar
               </span>
             )
           )}
           {p.priceReviewStatus === "PENDING_REVIEW" && (
             <span
-              className="bg-rose-600/90 text-white text-[10px] px-2 py-0.5 rounded-full font-semibold"
+              className="bg-rose-700 text-white text-[10px] px-2.5 py-0.5 rounded-md font-semibold"
               title={p.priceJustification || "Harga melebihi batas toleransi acuan BPS/Bapanas"}
             >
-              ⚠️ Deviasi di Atas Acuan
+              Deviasi Harga Acuan
             </span>
           )}
         </div>
@@ -112,7 +112,6 @@ export default function CatalogProductCard({
                   .filter(Boolean)
                   .join(", ")}
               >
-                📍{" "}
                 {p.verifiedBy.city
                   ? `${p.verifiedBy.city}${
                       p.verifiedBy.province
@@ -142,7 +141,7 @@ export default function CatalogProductCard({
           {/* Keterangan Cuci Gudang */}
           {p.isClearance && p.clearanceNote && (
             <p className="mt-1 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-0.5 font-medium">
-              🏷️ {p.clearanceNote}
+              {p.clearanceNote}
             </p>
           )}
 
@@ -155,7 +154,7 @@ export default function CatalogProductCard({
             return (
               <div className="mt-1.5 px-2 py-1 rounded bg-slate-50 border border-slate-200 text-[10px] text-slate-600 flex items-center justify-between gap-2">
                 <span>
-                  🔒 Modal Petani:{" "}
+                  Modal Petani:{" "}
                   <strong className="text-slate-800">
                     Rp {originPrice.toLocaleString("id-ID")}
                   </strong>

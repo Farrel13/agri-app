@@ -90,8 +90,8 @@ export default function Navbar() {
                 href="/restoran"
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname === "/restoran"
-                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
                 }`}
               >
                 Katalog Bahan
@@ -100,8 +100,8 @@ export default function Navbar() {
                 href="/restoran/pesanan"
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname === "/restoran/pesanan"
-                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
                 }`}
               >
                 Riwayat Pesanan
@@ -110,8 +110,8 @@ export default function Navbar() {
                 href="/restoran/keuangan"
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname === "/restoran/keuangan"
-                    ? "bg-emerald-50 text-[#143628] font-bold border border-emerald-300"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
                 }`}
               >
                 Laporan Keuangan
@@ -120,8 +120,8 @@ export default function Navbar() {
                 href={`/menu/${encodeURIComponent(username)}`}
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname.startsWith("/menu/")
-                    ? "bg-emerald-50 text-[#143628] font-bold border border-emerald-300"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
                 }`}
               >
                 Etalase Publik
@@ -130,8 +130,8 @@ export default function Navbar() {
                 href="/menu"
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname === "/menu"
-                    ? "bg-emerald-50 text-[#143628] font-bold border border-emerald-300"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
                 }`}
               >
                 Beli Menu
@@ -140,8 +140,8 @@ export default function Navbar() {
                 href="/negosiasi"
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname.startsWith("/negosiasi")
-                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
                 }`}
               >
                 Ruang Negosiasi
@@ -156,8 +156,8 @@ export default function Navbar() {
                 href="/hub"
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname === "/hub"
-                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
                 }`}
               >
                 Verifikasi dan Etalase
@@ -166,8 +166,8 @@ export default function Navbar() {
                 href="/hub/pesanan"
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname === "/hub/pesanan"
-                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
                 }`}
               >
                 Pesanan Masuk
@@ -176,8 +176,8 @@ export default function Navbar() {
                 href="/negosiasi"
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname.startsWith("/negosiasi")
-                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
                 }`}
               >
                 Ruang Negosiasi
@@ -192,8 +192,8 @@ export default function Navbar() {
                 href="/petani"
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname === "/petani"
-                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
                 }`}
               >
                 Panen dan Penjualan
@@ -202,8 +202,8 @@ export default function Navbar() {
                 href="/negosiasi"
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname.startsWith("/negosiasi")
-                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
                 }`}
               >
                 Ruang Negosiasi
@@ -224,8 +224,8 @@ export default function Navbar() {
                 href="/admin"
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname === "/admin"
-                    ? "bg-emerald-50 text-[#143628] font-bold border border-emerald-300"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
                 }`}
               >
                 Pusat Kontrol Admin
@@ -240,8 +240,8 @@ export default function Navbar() {
                 href="/menu"
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname === "/menu" || pathname.startsWith("/menu/")
-                    ? "bg-emerald-50 text-[#143628] font-bold border border-emerald-300"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
                 }`}
               >
                 Menu Restoran
@@ -250,8 +250,8 @@ export default function Navbar() {
                 href="/negosiasi"
                 className={`px-3 py-1.5 rounded-lg transition ${
                   pathname.startsWith("/negosiasi")
-                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
-                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
                 }`}
               >
                 Ruang Negosiasi
@@ -326,8 +326,8 @@ export default function Navbar() {
                 href="/restoran"
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                   pathname === "/restoran"
-                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
-                    : "text-gray-600 hover:bg-gray-50"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:bg-stone-50"
                 }`}
               >
                 Katalog Bahan
@@ -336,8 +336,8 @@ export default function Navbar() {
                 href="/restoran/pesanan"
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                   pathname === "/restoran/pesanan"
-                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
-                    : "text-gray-600 hover:bg-gray-50"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:bg-stone-50"
                 }`}
               >
                 Riwayat Pesanan
@@ -346,8 +346,8 @@ export default function Navbar() {
                 href="/restoran/keuangan"
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                   pathname === "/restoran/keuangan"
-                    ? "bg-emerald-50 text-[#143628] font-bold border border-emerald-300"
-                    : "text-gray-600 hover:bg-gray-50"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:bg-stone-50"
                 }`}
               >
                 Laporan Keuangan
@@ -356,8 +356,8 @@ export default function Navbar() {
                 href={`/menu/${encodeURIComponent(username)}`}
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                   pathname.startsWith("/menu/")
-                    ? "bg-emerald-50 text-[#143628] font-bold border border-emerald-300"
-                    : "text-gray-600 hover:bg-gray-50"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:bg-stone-50"
                 }`}
               >
                 Etalase Publik
@@ -366,8 +366,8 @@ export default function Navbar() {
                 href="/menu"
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                   pathname === "/menu"
-                    ? "bg-emerald-50 text-[#143628] font-bold border border-emerald-300"
-                    : "text-gray-600 hover:bg-gray-50"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:bg-stone-50"
                 }`}
               >
                 Beli Menu Restoran
@@ -376,8 +376,8 @@ export default function Navbar() {
                 href="/negosiasi"
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                   pathname.startsWith("/negosiasi")
-                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
-                    : "text-gray-600 hover:bg-gray-50"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:bg-stone-50"
                 }`}
               >
                 Ruang Negosiasi
@@ -391,8 +391,8 @@ export default function Navbar() {
                 href="/hub"
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                   pathname === "/hub"
-                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
-                    : "text-gray-600 hover:bg-gray-50"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:bg-stone-50"
                 }`}
               >
                 Verifikasi dan Etalase
@@ -401,8 +401,8 @@ export default function Navbar() {
                 href="/hub/pesanan"
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                   pathname === "/hub/pesanan"
-                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
-                    : "text-gray-600 hover:bg-gray-50"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:bg-stone-50"
                 }`}
               >
                 Pesanan Masuk
@@ -411,8 +411,8 @@ export default function Navbar() {
                 href="/negosiasi"
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                   pathname.startsWith("/negosiasi")
-                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
-                    : "text-gray-600 hover:bg-gray-50"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:bg-stone-50"
                 }`}
               >
                 Ruang Negosiasi
@@ -426,8 +426,8 @@ export default function Navbar() {
                 href="/petani"
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                   pathname === "/petani"
-                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
-                    : "text-gray-600 hover:bg-gray-50"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:bg-stone-50"
                 }`}
               >
                 Panen dan Penjualan
@@ -436,8 +436,8 @@ export default function Navbar() {
                 href="/negosiasi"
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                   pathname.startsWith("/negosiasi")
-                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
-                    : "text-gray-600 hover:bg-gray-50"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:bg-stone-50"
                 }`}
               >
                 Ruang Negosiasi
@@ -457,8 +457,8 @@ export default function Navbar() {
                 href="/admin"
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                   pathname === "/admin"
-                    ? "bg-emerald-50 text-[#143628] font-bold border border-emerald-300"
-                    : "text-gray-600 hover:bg-gray-50"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:bg-stone-50"
                 }`}
               >
                 Pusat Kontrol Admin
@@ -472,11 +472,21 @@ export default function Navbar() {
                 href="/menu"
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
                   pathname === "/menu" || pathname.startsWith("/menu/")
-                    ? "bg-emerald-50 text-[#143628] font-bold border border-emerald-300"
-                    : "text-gray-600 hover:bg-gray-50"
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:bg-stone-50"
                 }`}
               >
                 Menu Restoran
+              </Link>
+              <Link
+                href="/negosiasi"
+                className={`px-3 py-2 rounded-lg text-xs font-semibold ${
+                  pathname.startsWith("/negosiasi")
+                    ? "bg-[#143628]/10 text-[#143628] font-bold border border-[#143628]/25"
+                    : "text-stone-600 hover:bg-stone-50"
+                }`}
+              >
+                Ruang Negosiasi
               </Link>
             </div>
           )}

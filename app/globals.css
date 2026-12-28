@@ -2,10 +2,11 @@
 
 :root {
   color-scheme: light;
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #f7f6f2;
+  --foreground: #1c1f1d;
   --brand-primary: #143628;
   --brand-primary-hover: #0e271d;
+  --accent-ochre: #c68b2c;
   --profit-text: #047857;
   --profit-bg: #ecfdf5;
   --profit-border: #a7f3d0;
@@ -23,6 +24,7 @@ body {
   color: var(--foreground);
   accent-color: var(--brand-primary);
   min-height: 100vh;
+  font-variant-numeric: tabular-nums;
 }
 
 @media (forced-colors: active) {
