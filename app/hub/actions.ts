@@ -16,6 +16,7 @@ import {
   notifyAdminsPriceAlert,
   recordPriceAuditLog,
 } from "@/lib/price-mitigation";
+import { getCommodityMarketSignal } from "@/lib/supply-demand-pricing";
 
 // Verifikasi / Pembelian hasil panen petani oleh toko Hub (Mendukung Pembelian Parsial & Anti Race Condition)
 export async function verifyProductAction(formData: FormData) {
@@ -84,8 +85,14 @@ export async function verifyProductAction(formData: FormData) {
         );
       }
 
-      // Evaluasi Asymmetric Tolerance Band terhadap HET Konsumen BPS/Bapanas
+      // Evaluasi Asymmetric Tolerance Band + Sinyal Supply-Demand terhadap HET Konsumen BPS/Bapanas
       const benchmark = await findServerBenchmarkForProduct(tx, source.name);
+      const marketSignal = await getCommodityMarketSignal(
+        tx,
+        source.name,
+        benchmark?.priceConsumer ?? priceHub,
+        benchmark?.category ?? null
+      );
       const deviationCheck = evaluatePriceDeviation({
         price: priceHub,
         benchmarkPrice: benchmark?.priceConsumer ?? null,
@@ -93,13 +100,15 @@ export async function verifyProductAction(formData: FormData) {
         category: benchmark?.category ?? null,
         isClearance: false,
         justification: priceJustification,
+        marketSurgePct: marketSignal.fairSurgePct,
+        marketConditionLabel: marketSignal.label,
       });
 
       if (!deviationCheck.allowed) {
         throw new Error(`TOLERANCE_BREACH:${deviationCheck.errorMessage}`);
       }
 
-      // Evaluasi Celah HPP Pokok Hub (>25% di atas harga beli petani WAJIB bukti kuat + alert Admin)
+      // Evaluasi Celah HPP Pokok Hub (memperhitungkan kenaikan wajar supply-demand)
       const hppCheck = evaluateHppMarkupGuard({
         sellingPrice: priceHub,
         hppPokok: source.priceFarmer,
@@ -107,6 +116,7 @@ export async function verifyProductAction(formData: FormData) {
         justification: priceJustification,
         proofUrl,
         roleLabel: "Toko Hub",
+        marketSurgePct: marketSignal.fairSurgePct,
       });
 
       if (!hppCheck.allowed) {
@@ -387,6 +397,12 @@ export async function updateStoreProductAction(formData: FormData) {
       : null;
 
     const benchmark = await findServerBenchmarkForProduct(prisma, existing.name);
+    const marketSignal = await getCommodityMarketSignal(
+      prisma,
+      existing.name,
+      benchmark?.priceConsumer ?? priceHub,
+      benchmark?.category ?? null
+    );
     const deviationCheck = evaluatePriceDeviation({
       price: priceHub,
       benchmarkPrice: benchmark?.priceConsumer ?? null,
@@ -395,6 +411,8 @@ export async function updateStoreProductAction(formData: FormData) {
       isClearance,
       normalPriceBeforeClearance: lockedNormalPrice,
       justification: priceJustification ?? existing.priceJustification,
+      marketSurgePct: marketSignal.fairSurgePct,
+      marketConditionLabel: marketSignal.label,
     });
 
     if (!deviationCheck.allowed) {
@@ -420,7 +438,7 @@ export async function updateStoreProductAction(formData: FormData) {
       ? null
       : (priceJustification ?? existing.priceJustification);
 
-    // Evaluasi Celah HPP Pokok Hub (>25% di atas modal asal petani WAJIB bukti kuat + alert Admin)
+    // Evaluasi Celah HPP Pokok Hub (memperhitungkan kenaikan wajar supply-demand)
     const hppCheck = evaluateHppMarkupGuard({
       sellingPrice: priceHub,
       hppPokok: lockedOriginPrice,
@@ -428,6 +446,7 @@ export async function updateStoreProductAction(formData: FormData) {
       justification: effectiveJustification,
       proofUrl: effectiveProofUrl,
       roleLabel: "Toko Hub",
+      marketSurgePct: marketSignal.fairSurgePct,
     });
 
     if (!hppCheck.allowed) {

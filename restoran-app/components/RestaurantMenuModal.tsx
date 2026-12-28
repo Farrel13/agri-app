@@ -488,10 +488,9 @@ export default function RestaurantMenuModal({
             role="alert"
             className="bg-rose-50 border border-rose-300 text-rose-900 rounded-xl p-3 text-xs space-y-1"
           >
-            <p className="font-bold">⚠️ Bahan untuk menu tidak ada!</p>
+            <p className="font-bold"> Bahan untuk menu tidak ada!</p>
             <p className="text-[11px] leading-relaxed">
-              Belum ada stok bahan pokok yang sampai/tersedia di restoran Anda. Selesaikan pesanan
-              bahan baku dari Hub atau tambah stok bahan manual pada panel{" "}
+              Belum ada stok bahan pokok yang sampai/tersedia di restoran Anda.
               <strong>Stok Bahan Pokok</strong> terlebih dahulu sebelum membuat menu.
             </p>
           </div>

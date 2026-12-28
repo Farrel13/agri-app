@@ -14,6 +14,7 @@ import {
   notifyAdminsPriceAlert,
   recordPriceAuditLog,
 } from "@/lib/price-mitigation";
+import { getCommodityMarketSignal } from "@/lib/supply-demand-pricing";
 import { Prisma } from "@prisma/client";
 
 export interface TambahPanenInput {
@@ -77,8 +78,14 @@ export async function tambahPanen(data: TambahPanenInput) {
       return { success: false, message: "Mohon isi semua data panen dengan benar (nilai dalam batas wajar)." };
     }
 
-    // Evaluasi Batas Toleransi Deviasi (Asymmetric Tolerance Band vs Acuan BPS/Bapanas)
+    // Evaluasi Batas Toleransi Deviasi + Sinyal Supply-Demand (naik wajar saat demand tinggi & supply sedikit)
     const benchmark = await findServerBenchmarkForProduct(prisma, cleanName);
+    const marketSignal = await getCommodityMarketSignal(
+      prisma,
+      cleanName,
+      benchmark?.priceFarmer ?? parsedPriceFarmer,
+      benchmark?.category ?? null
+    );
     const cleanJustification = (priceJustification || "").trim().slice(0, 500) || null;
     const deviationCheck = evaluatePriceDeviation({
       price: parsedPriceFarmer,
@@ -87,6 +94,8 @@ export async function tambahPanen(data: TambahPanenInput) {
       category: benchmark?.category ?? null,
       isClearance: false,
       justification: cleanJustification,
+      marketSurgePct: marketSignal.fairSurgePct,
+      marketConditionLabel: marketSignal.label,
     });
 
     if (!deviationCheck.allowed) {
@@ -98,7 +107,7 @@ export async function tambahPanen(data: TambahPanenInput) {
       };
     }
 
-    // Evaluasi Celah HPP Pokok (>25% di atas modal tani WAJIB bukti kuat + notifikasi alert ke Admin)
+    // Evaluasi Celah HPP Pokok (otomatis memperhitungkan kenaikan wajar supply-demand)
     const hppCheck = evaluateHppMarkupGuard({
       sellingPrice: parsedPriceFarmer,
       hppPokok: parsedCostFarmer > 0 ? parsedCostFarmer : null,
@@ -106,6 +115,7 @@ export async function tambahPanen(data: TambahPanenInput) {
       justification: cleanJustification,
       proofUrl: priceProofUrl || null,
       roleLabel: "Petani",
+      marketSurgePct: marketSignal.fairSurgePct,
     });
 
     if (!hppCheck.allowed) {
@@ -309,6 +319,12 @@ export async function updateProductFarmerAction(formData: FormData) {
       : null;
 
     const benchmark = await findServerBenchmarkForProduct(prisma, name);
+    const marketSignal = await getCommodityMarketSignal(
+      prisma,
+      name,
+      benchmark?.priceFarmer ?? priceFarmer,
+      benchmark?.category ?? null
+    );
     const deviationCheck = evaluatePriceDeviation({
       price: priceFarmer,
       benchmarkPrice: benchmark?.priceFarmer ?? null,
@@ -317,6 +333,8 @@ export async function updateProductFarmerAction(formData: FormData) {
       isClearance,
       normalPriceBeforeClearance: lockedNormalPrice,
       justification: priceJustification ?? existing.priceJustification,
+      marketSurgePct: marketSignal.fairSurgePct,
+      marketConditionLabel: marketSignal.label,
     });
 
     if (!deviationCheck.allowed) {
@@ -358,7 +376,7 @@ export async function updateProductFarmerAction(formData: FormData) {
       ? null
       : (priceJustification ?? existing.priceJustification);
 
-    // Evaluasi Celah HPP Pokok Petani (>25% di atas modal tani WAJIB bukti kuat + notif Admin)
+    // Evaluasi Celah HPP Pokok Petani (memperhitungkan kenaikan wajar supply-demand)
     const hppCheck = evaluateHppMarkupGuard({
       sellingPrice: priceFarmer,
       hppPokok: costFarmer > 0 ? costFarmer : null,
@@ -366,6 +384,7 @@ export async function updateProductFarmerAction(formData: FormData) {
       justification: effectiveJustification,
       proofUrl: effectiveProofUrl,
       roleLabel: "Petani",
+      marketSurgePct: marketSignal.fairSurgePct,
     });
 
     if (!hppCheck.allowed) {

@@ -83,6 +83,14 @@ enum PriceAuditAction {
   ADMIN_REVIEW_REJECTED
 }
 
+enum NegotiationStatus {
+  OPEN
+  COUNTERED
+  ACCEPTED
+  REJECTED
+  CANCELLED
+}
+
 // ==========================================
 // 1. MODEL USER
 // ==========================================
@@ -143,6 +151,11 @@ model User {
 
   // Relasi: Jejak audit perubahan harga (immutable)
   priceAuditLogs   PriceAuditLog[]   @relation("PriceAuditActor")
+
+  // Relasi: Ruang Negosiasi Langsung Penjual & Pembeli (Eksklusif tanpa intervensi Admin & Anti-Tengkulak)
+  negotiationsAsSeller Negotiation[]        @relation("SellerNegotiations")
+  negotiationsAsBuyer  Negotiation[]        @relation("BuyerNegotiations")
+  negotiationMessages  NegotiationMessage[] @relation("NegotiationMessageSender")
 }
 
 // ==========================================
@@ -200,6 +213,9 @@ model Product {
 
   // Relasi ke Jejak Audit Harga Permanen
   priceAuditLogs PriceAuditLog[]
+
+  // Relasi ke Ruang Negosiasi Langsung
+  negotiations   Negotiation[]
 
   @@index([userId])
   @@index([verifiedById])
@@ -700,4 +716,64 @@ model PriceAuditLog {
   @@index([reviewStatus])
   @@index([isClearance])
   @@map("price_audit_logs")
+}
+
+// ==========================================
+// 16. MODEL NEGOTIATION (Ruang Negosiasi Langsung Penjual & Pembeli - Anti Tengkulak)
+// ==========================================
+model Negotiation {
+  id              String            @id @default(cuid())
+  status          NegotiationStatus @default(OPEN)
+  quantity        Int               // Kuantitas yang dinegosiasikan
+  initialPrice    Int               // Harga awal etalase/panen saat negosiasi dibuka
+  offeredPrice    Int               // Harga tawaran terbaru yang sedang berjalan
+  agreedPrice     Int?              // Harga kesepakatan akhir jika ACCEPTED
+  lastOfferById   String            // ID user yang terakhir mengajukan tawaran
+  isDirectFarmer  Boolean           @default(false) // True jika langsung Petani <-> Pembeli/Restoran/Hub (tanpa tengkulak)
+
+  // Snapshot Sinyal Pasar Supply-Demand (transparansi kenaikan harga wajar)
+  marketSurgePct  Float?
+  fairPriceMin    Int?
+  fairPriceMax    Int?
+  marketLabel     String?
+
+  notes           String?
+
+  productId       String
+  product         Product           @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  sellerId        String
+  seller          User              @relation("SellerNegotiations", fields: [sellerId], references: [id], onDelete: Cascade)
+
+  buyerId         String
+  buyer           User              @relation("BuyerNegotiations", fields: [buyerId], references: [id], onDelete: Cascade)
+
+  messages        NegotiationMessage[]
+
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([sellerId, status])
+  @@index([buyerId, status])
+  @@index([productId, status])
+  @@map("negotiations")
+}
+
+model NegotiationMessage {
+  id            String      @id @default(cuid())
+  message       String
+  proposedPrice Int?
+  proposedQty   Int?
+  senderRole    Role
+
+  negotiationId String
+  negotiation   Negotiation @relation(fields: [negotiationId], references: [id], onDelete: Cascade)
+
+  senderId      String
+  sender        User        @relation("NegotiationMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  createdAt     DateTime    @default(now())
+
+  @@index([negotiationId, createdAt])
+  @@map("negotiation_messages")
 }

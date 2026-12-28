@@ -11,6 +11,7 @@ import {
 } from "@/lib/system-logger";
 import { cleanupExpiredImages } from "@/lib/cleanup";
 import { STANDARD_BENCHMARKS } from "@/lib/benchmark-presets";
+import { checkUserActiveTransactions } from "@/lib/admin-boundary";
 
 async function verifyAdminSession() {
   const session = await getVerifiedAdminSession();
@@ -32,6 +33,17 @@ export async function changeUserRoleAction(userId: string, newRole: Role) {
       where: { id: userId },
       select: { username: true, role: true },
     });
+
+    // Batasan Role Admin: dilarang mengubah role akun yang sedang bertransaksi/negosiasi aktif
+    const activeTx = await checkUserActiveTransactions(prisma, userId);
+    if (activeTx.hasActiveTransactions) {
+      return {
+        success: false,
+        message:
+          activeTx.summaryMessage ||
+          "Tidak dapat mengubah role saat pengguna sedang dalam transaksi atau negosiasi aktif.",
+      };
+    }
 
     await prisma.user.update({
       where: { id: userId },
@@ -72,6 +84,17 @@ export async function deleteUserAction(userId: string) {
       where: { id: userId },
       select: { username: true, role: true },
     });
+
+    // Batasan Role Admin: dilarang menghapus akun yang sedang dalam transaksi/negosiasi aktif
+    const activeTx = await checkUserActiveTransactions(prisma, userId);
+    if (activeTx.hasActiveTransactions) {
+      return {
+        success: false,
+        message:
+          activeTx.summaryMessage ||
+          "Tidak dapat menghapus akun saat pengguna sedang dalam transaksi atau negosiasi aktif.",
+      };
+    }
 
     await prisma.user.delete({
       where: { id: userId },
@@ -655,6 +678,19 @@ export async function toggleBlockUserForManipulationAction(
 
     if (targetUser.role === "ADMIN") {
       return { success: false, message: "Akun dengan role ADMIN tidak dapat diblokir." };
+    }
+
+    // Batasan Role Admin: tidak diperkenankan memblokir/menutup etalase akun yang sedang memiliki transaksi/negosiasi aktif
+    if (block) {
+      const activeTx = await checkUserActiveTransactions(prisma, userId);
+      if (activeTx.hasActiveTransactions) {
+        return {
+          success: false,
+          message:
+            activeTx.summaryMessage ||
+            "Admin tidak diperkenankan memblokir atau mengintervensi akun yang sedang dalam transaksi atau negosiasi aktif.",
+        };
+      }
     }
 
     const cleanReason =

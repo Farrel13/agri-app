@@ -25,6 +25,11 @@ export default function OrdersTab({ orders }: OrdersTabProps) {
 
   return (
     <div className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-5 space-y-4 shadow-2xs">
+      <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl px-3.5 py-2.5 text-xs text-emerald-950">
+        <strong>Batasan Role Admin (Mode Read-Only):</strong> Tampilan ini bersifat pengawasan pasif.
+        Admin tidak diperkenankan mengintervensi, membatalkan, memblokir akun, atau masuk ke ruang negosiasi
+        privat antara penjual dan pembeli selama transaksi berlangsung.
+      </div>
       <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
         <input
           type="text"

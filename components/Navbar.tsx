@@ -136,6 +136,16 @@ export default function Navbar() {
               >
                 Beli Menu
               </Link>
+              <Link
+                href="/negosiasi"
+                className={`px-3 py-1.5 rounded-lg transition ${
+                  pathname.startsWith("/negosiasi")
+                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
+                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                }`}
+              >
+                Ruang Negosiasi
+              </Link>
             </div>
           )}
 
@@ -162,6 +172,16 @@ export default function Navbar() {
               >
                 Pesanan Masuk
               </Link>
+              <Link
+                href="/negosiasi"
+                className={`px-3 py-1.5 rounded-lg transition ${
+                  pathname.startsWith("/negosiasi")
+                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
+                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                }`}
+              >
+                Ruang Negosiasi
+              </Link>
             </div>
           )}
 
@@ -177,6 +197,16 @@ export default function Navbar() {
                 }`}
               >
                 Panen dan Penjualan
+              </Link>
+              <Link
+                href="/negosiasi"
+                className={`px-3 py-1.5 rounded-lg transition ${
+                  pathname.startsWith("/negosiasi")
+                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
+                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                }`}
+              >
+                Ruang Negosiasi
               </Link>
               <Link
                 href="/petani/tambah"
@@ -215,6 +245,16 @@ export default function Navbar() {
                 }`}
               >
                 Menu Restoran
+              </Link>
+              <Link
+                href="/negosiasi"
+                className={`px-3 py-1.5 rounded-lg transition ${
+                  pathname.startsWith("/negosiasi")
+                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
+                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                }`}
+              >
+                Ruang Negosiasi
               </Link>
             </div>
           )}
@@ -332,6 +372,16 @@ export default function Navbar() {
               >
                 Beli Menu Restoran
               </Link>
+              <Link
+                href="/negosiasi"
+                className={`px-3 py-2 rounded-lg text-xs font-semibold ${
+                  pathname.startsWith("/negosiasi")
+                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
+                    : "text-gray-600 hover:bg-gray-50"
+                }`}
+              >
+                Ruang Negosiasi
+              </Link>
             </div>
           )}
 
@@ -357,6 +407,16 @@ export default function Navbar() {
               >
                 Pesanan Masuk
               </Link>
+              <Link
+                href="/negosiasi"
+                className={`px-3 py-2 rounded-lg text-xs font-semibold ${
+                  pathname.startsWith("/negosiasi")
+                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
+                    : "text-gray-600 hover:bg-gray-50"
+                }`}
+              >
+                Ruang Negosiasi
+              </Link>
             </div>
           )}
 
@@ -371,6 +431,16 @@ export default function Navbar() {
                 }`}
               >
                 Panen dan Penjualan
+              </Link>
+              <Link
+                href="/negosiasi"
+                className={`px-3 py-2 rounded-lg text-xs font-semibold ${
+                  pathname.startsWith("/negosiasi")
+                    ? "bg-lime-50 text-[#143628] font-bold border border-lime-300"
+                    : "text-gray-600 hover:bg-gray-50"
+                }`}
+              >
+                Ruang Negosiasi
               </Link>
               <Link
                 href="/petani/tambah"

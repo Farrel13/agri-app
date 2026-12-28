@@ -95,7 +95,7 @@ export default function Navbar() {
 
         <div className="flex gap-2 sm:gap-3 items-center">
           <div className="hidden sm:flex items-center gap-1.5 bg-gray-50 border border-gray-200 px-2.5 py-1 rounded-xl text-xs">
-            <span className="font-semibold text-gray-800 max-w-[140px] truncate" title={restoName}>
+            <span className="font-semibold text-gray-800 max-w-35 truncate" title={restoName}>
               {username}
             </span>
             <span className="text-gray-400 font-light">/</span>

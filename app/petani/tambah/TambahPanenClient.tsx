@@ -307,7 +307,7 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
             <div className="bg-linear-to-r from-lime-50/70 to-emerald-50/50 border border-lime-300 p-3.5 rounded-xl space-y-2 animate-in fade-in duration-150">
               <div className="flex justify-between items-start gap-2">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-base">🏛️</span>
+                  <span className="text-base"> </span>
                   <div>
                     <span className="text-xs font-bold text-[#143628] block">
                       Harga Acuan Resmi {matchedBenchmark.source} ({matchedBenchmark.commodityName})
@@ -562,7 +562,7 @@ export default function TambahPanenClient({ benchmarkPrices = [] }: TambahPanenC
                   onClick={handleApplyCropCalculation}
                   className="px-3 py-2 bg-[#143628] hover:bg-[#0e271d] text-white text-xs font-bold rounded-lg shadow-xs cursor-pointer transition"
                 >
-                  ✓ Terapkan Modal (Rp {cropCostCalc.costPerUnit.toLocaleString("id-ID")}/{unit}) ke Formulir
+                   Terapkan Modal (Rp {cropCostCalc.costPerUnit.toLocaleString("id-ID")}/{unit}) ke Formulir
                 </button>
               </div>
             </div>

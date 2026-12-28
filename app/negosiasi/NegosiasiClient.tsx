@@ -1,0 +1,190 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import {
+  startNegotiationAction,
+  sendNegotiationCounterAction,
+  respondNegotiationAction,
+} from "./actions";
+import type { NegosiasiClientProps, OpenNegotiableProduct } from "./_types";
+import NegotiationListPanel from "./_components/NegotiationListPanel";
+import NegotiationChatPanel from "./_components/NegotiationChatPanel";
+import NegotiationCatalogTab from "./_components/NegotiationCatalogTab";
+import StartNegotiationModal from "./_components/StartNegotiationModal";
+
+export default function NegosiasiClient({
+  currentUserId,
+  currentUserRole,
+  negotiations,
+  openProducts,
+}: NegosiasiClientProps) {
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<"RUANG" | "KATALOG_NEGO">(
+    negotiations.length > 0 ? "RUANG" : "KATALOG_NEGO"
+  );
+  const [selectedId, setSelectedId] = useState<string | null>(
+    negotiations[0]?.id ?? null
+  );
+  const [targetProduct, setTargetProduct] =
+    useState<OpenNegotiableProduct | null>(null);
+  const [toast, setToast] = useState<{ success: boolean; text: string } | null>(
+    null
+  );
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 5000);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const selectedNeg =
+    negotiations.find((n) => n.id === selectedId) ?? negotiations[0] ?? null;
+
+  const handleStartNegotiation = async (payload: {
+    productId: string;
+    quantity: number;
+    offeredPrice: number;
+    message: string;
+  }) => {
+    setLoading(true);
+    const res = await startNegotiationAction(payload);
+    setLoading(false);
+    setToast({ success: res.success, text: res.message });
+    if (res.success) {
+      setTargetProduct(null);
+      if (res.negotiationId) setSelectedId(res.negotiationId);
+      setActiveTab("RUANG");
+      router.refresh();
+    }
+  };
+
+  const handleSendCounter = async (payload: {
+    message: string;
+    proposedPrice: number | null;
+    proposedQty: number | null;
+  }) => {
+    if (!selectedNeg) return false;
+    setLoading(true);
+    const res = await sendNegotiationCounterAction({
+      negotiationId: selectedNeg.id,
+      ...payload,
+    });
+    setLoading(false);
+    setToast({ success: res.success, text: res.message });
+    if (res.success) {
+      router.refresh();
+    }
+    return res.success;
+  };
+
+  const handleDecision = async (
+    decision: "ACCEPTED" | "REJECTED" | "CANCELLED"
+  ) => {
+    if (!selectedNeg) return;
+    setLoading(true);
+    const res = await respondNegotiationAction(selectedNeg.id, decision);
+    setLoading(false);
+    setToast({ success: res.success, text: res.message });
+    if (res.success) {
+      router.refresh();
+    }
+  };
+
+  return (
+    <div className="p-4 max-w-7xl mx-auto space-y-4 font-sans">
+      <div className="bg-linear-to-r from-[#143628] to-emerald-900 text-white rounded-2xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-lime-200 text-[11px] font-bold">
+            Ruang Jual-Beli Langsung • Anti-Tengkulak • Bebas Intervensi Admin
+          </div>
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+            Ruang Negosiasi Penjual &amp; Pembeli
+          </h1>
+          <p className="text-xs sm:text-sm text-emerald-100/90 max-w-2xl">
+            Platform ini hanya menyediakan ruang jual-beli yang aman dan
+            transparan. Penjual dan pembeli bebas bernegosiasi langsung tanpa
+            perantara tengkulak dan tanpa campur tangan Admin.
+          </p>
+        </div>
+
+        <div className="flex bg-white/10 p-1 rounded-xl border border-white/15 text-xs font-semibold shrink-0 self-start md:self-center">
+          <button
+            type="button"
+            onClick={() => setActiveTab("RUANG")}
+            className={`px-3.5 py-2 rounded-lg transition cursor-pointer ${
+              activeTab === "RUANG"
+                ? "bg-white text-[#143628] font-bold"
+                : "text-emerald-100 hover:text-white"
+            }`}
+          >
+            Ruang Aktif ({negotiations.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("KATALOG_NEGO")}
+            className={`px-3.5 py-2 rounded-lg transition cursor-pointer ${
+              activeTab === "KATALOG_NEGO"
+                ? "bg-white text-[#143628] font-bold"
+                : "text-emerald-100 hover:text-white"
+            }`}
+          >
+            Mulai Nego Langsung ({openProducts.length})
+          </button>
+        </div>
+      </div>
+
+      {toast && (
+        <div
+          className={`fixed top-20 right-4 z-50 rounded-xl shadow-lg px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-3 min-w-64 max-w-[calc(100vw-2rem)] ${
+            toast.success ? "bg-[#143628] text-white" : "bg-rose-600 text-white"
+          }`}
+        >
+          <span className="flex-1">{toast.text}</span>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            className="opacity-80 hover:opacity-100 font-bold cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {activeTab === "RUANG" && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <NegotiationListPanel
+            negotiations={negotiations}
+            selectedId={selectedNeg?.id ?? null}
+            currentUserId={currentUserId}
+            onSelect={setSelectedId}
+            onOpenCatalog={() => setActiveTab("KATALOG_NEGO")}
+          />
+          <NegotiationChatPanel
+            negotiation={selectedNeg}
+            currentUserId={currentUserId}
+            loading={loading}
+            onSendCounter={handleSendCounter}
+            onDecision={handleDecision}
+          />
+        </div>
+      )}
+
+      {activeTab === "KATALOG_NEGO" && (
+        <NegotiationCatalogTab
+          openProducts={openProducts}
+          currentUserRole={currentUserRole}
+          onSelectProduct={setTargetProduct}
+        />
+      )}
+
+      <StartNegotiationModal
+        product={targetProduct}
+        loading={loading}
+        onClose={() => setTargetProduct(null)}
+        onSubmit={handleStartNegotiation}
+      />
+    </div>
+  );
+}

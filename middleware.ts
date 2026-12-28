@@ -482,6 +482,23 @@ export async function middleware(req: NextRequest, event: NextFetchEvent) {
     return createRedirect(getRoleHomePath(userRole));
   }
 
+  // Batasan tegas ruang negosiasi: hanya untuk penjual & pembeli (ADMIN dilarang masuk/intervensi)
+  if (matchRoutePrefix(pathname, "/negosiasi")) {
+    if (!token) {
+      const safeCallback = sanitizeCallbackUrl(pathname) || "/negosiasi";
+      return createRedirect(`/login?callbackUrl=${encodeURIComponent(safeCallback)}`);
+    }
+    if (userRole === "ADMIN") {
+      dispatchWafAlert(
+        "ADMIN_NEGOTIATION_BOUNDARY",
+        `Admin '${token?.username}' mencoba mengakses ruang negosiasi penjual-pembeli '${pathname}'. Akses ditolak sesuai kebijakan non-intervensi.`,
+        "WARN",
+        { username: token?.username, role: userRole, targetUrl: pathname }
+      );
+      return createRedirect("/admin");
+    }
+  }
+
   // 5. Forward authorized request with CSP nonce & security headers
   const requestHeaders = new Headers(req.headers);
   requestHeaders.set("x-nonce", nonce);

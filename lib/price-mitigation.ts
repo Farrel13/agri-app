@@ -31,6 +31,9 @@ export interface PriceDeviationInput {
   isClearance?: boolean;
   normalPriceBeforeClearance?: number | null;
   justification?: string | null;
+  /** Kenaikan harga wajar (%) akibat demand tinggi & supply terbatas (maks +30%) */
+  marketSurgePct?: number;
+  marketConditionLabel?: string | null;
 }
 
 export interface PriceDeviationResult {
@@ -38,13 +41,15 @@ export interface PriceDeviationResult {
   reviewStatus: PriceReviewStatus;
   deviationPercent: number | null;
   band: ToleranceBandConfig;
+  effectiveBenchmarkPrice: number | null;
+  appliedSurgePct: number;
   requiresJustification: boolean;
   warningMessage: string | null;
   errorMessage: string | null;
 }
 
 /**
- * Evaluasi Asymmetric Tolerance Band + Clearance Mode Guardrails.
+ * Evaluasi Asymmetric Tolerance Band + Supply-Demand Fair Surge + Clearance Mode Guardrails.
  * Dapat digunakan baik di Server Actions maupun preview di Client.
  */
 export function evaluatePriceDeviation(input: PriceDeviationInput): PriceDeviationResult {
@@ -55,8 +60,15 @@ export function evaluatePriceDeviation(input: PriceDeviationInput): PriceDeviati
     benchmarkSource = "BPS/Bapanas",
     isClearance = false,
     normalPriceBeforeClearance = null,
-    justification = "",
+    marketSurgePct = 0,
+    marketConditionLabel = null,
   } = input;
+
+  const appliedSurgePct = Math.min(Math.max(0, Number(marketSurgePct) || 0), 30);
+  const effectiveBenchmarkPrice =
+    benchmarkPrice && benchmarkPrice > 0
+      ? Math.round(benchmarkPrice * (1 + appliedSurgePct / 100))
+      : null;
 
   // Guardrail Anti Diskon Palsu: saat Mode Diskon Tutup / Cuci Gudang aktif,
   // harga baru harus lebih rendah dari harga normal sebelumnya yang terkunci.
@@ -70,22 +82,26 @@ export function evaluatePriceDeviation(input: PriceDeviationInput): PriceDeviati
       allowed: false,
       reviewStatus: "NORMAL",
       deviationPercent:
-        benchmarkPrice && benchmarkPrice > 0
-          ? Math.round(((price - benchmarkPrice) / benchmarkPrice) * 1000) / 10
+        effectiveBenchmarkPrice && effectiveBenchmarkPrice > 0
+          ? Math.round(((price - effectiveBenchmarkPrice) / effectiveBenchmarkPrice) * 1000) / 10
           : null,
       band,
+      effectiveBenchmarkPrice,
+      appliedSurgePct,
       requiresJustification: false,
       warningMessage: null,
       errorMessage: `Mode Diskon Tutup mensyaratkan harga jual lebih rendah dari harga normal sebelumnya (Rp ${normalPriceBeforeClearance.toLocaleString("id-ID")}) untuk mencegah diskon palsu.`,
     };
   }
 
-  if (!benchmarkPrice || benchmarkPrice <= 0) {
+  if (!effectiveBenchmarkPrice || effectiveBenchmarkPrice <= 0) {
     return {
       allowed: true,
       reviewStatus: "NORMAL",
       deviationPercent: null,
       band,
+      effectiveBenchmarkPrice: null,
+      appliedSurgePct,
       requiresJustification: false,
       warningMessage: null,
       errorMessage: null,
@@ -93,7 +109,7 @@ export function evaluatePriceDeviation(input: PriceDeviationInput): PriceDeviati
   }
 
   const deviationPercent =
-    Math.round(((price - benchmarkPrice) / benchmarkPrice) * 1000) / 10;
+    Math.round(((price - effectiveBenchmarkPrice) / effectiveBenchmarkPrice) * 1000) / 10;
 
   // 1. Mode Diskon Tutup / Cuci Gudang: auto-approve batas bawah (anti food waste)
   if (isClearance) {
@@ -103,6 +119,8 @@ export function evaluatePriceDeviation(input: PriceDeviationInput): PriceDeviati
         reviewStatus: "NORMAL",
         deviationPercent,
         band,
+        effectiveBenchmarkPrice,
+        appliedSurgePct,
         requiresJustification: false,
         warningMessage: null,
         errorMessage: `Mode Diskon Tutup tidak dapat digunakan untuk harga di atas batas acuan ${benchmarkSource} (+${deviationPercent}%).`,
@@ -113,48 +131,46 @@ export function evaluatePriceDeviation(input: PriceDeviationInput): PriceDeviati
       reviewStatus: "NORMAL",
       deviationPercent,
       band,
+      effectiveBenchmarkPrice,
+      appliedSurgePct,
       requiresJustification: false,
       warningMessage: `Mode Diskon Tutup aktif (${deviationPercent}% dari acuan ${benchmarkSource}). Lolos otomatis tanpa antrean verifikasi agar stok cepat terjual.`,
       errorMessage: null,
     };
   }
 
-  // 2. Melebihi batas atas toleransi (+upperPct%) -> Soft-block: wajib justifikasi, tetap tayang dengan status PENDING_REVIEW
-  if (deviationPercent > band.upperPct) {
-    const cleanReason = (justification || "").trim();
-    if (cleanReason.length < 10) {
-      return {
-        allowed: false,
-        reviewStatus: "PENDING_REVIEW",
-        deviationPercent,
-        band,
-        requiresJustification: true,
-        warningMessage: `Harga melebihi batas toleransi +${band.upperPct}% dari acuan ${benchmarkSource} (deviasi +${deviationPercent}%).`,
-        errorMessage: `Harga melebihi batas wajar +${band.upperPct}% dari acuan ${benchmarkSource} (Rp ${benchmarkPrice.toLocaleString("id-ID")}, deviasi +${deviationPercent}%). Wajib isi catatan justifikasi minimal 10 karakter (misal biaya pupuk/ongkir/kualitas) atau unggah bukti nota.`,
-      };
-    }
+  const surgeNote =
+    appliedSurgePct > 0
+      ? ` (sudah disesuaikan kenaikan wajar +${appliedSurgePct}% karena ${marketConditionLabel || "demand tinggi & supply terbatas"})`
+      : "";
 
+  // 2. Melebihi batas atas toleransi (+upperPct% di atas acuan dinamis) -> Alert saja (non-blocking), transaksi tetap dapat dilakukan
+  if (deviationPercent > band.upperPct) {
     return {
       allowed: true,
       reviewStatus: "PENDING_REVIEW",
       deviationPercent,
       band,
-      requiresJustification: true,
-      warningMessage: `Harga +${deviationPercent}% di atas acuan ${benchmarkSource} langsung aktif (tanpa antrean persetujuan Admin) dan tercatat di Jejak Audit. Jika terindikasi manipulasi, Admin berhak memblokir akun.`,
+      effectiveBenchmarkPrice,
+      appliedSurgePct,
+      requiresJustification: false,
+      warningMessage: `Peringatan Harga Tidak Wajar: harga +${deviationPercent}% melebihi batas wajar +${band.upperPct}% dari acuan dinamis ${benchmarkSource} (Rp ${effectiveBenchmarkPrice.toLocaleString("id-ID")}${surgeNote}). Transaksi tetap dapat dilakukan dan tercatat di Jejak Audit untuk transparansi pembeli.`,
       errorMessage: null,
     };
   }
 
-  // 3. Jauh di bawah batas bawah tanpa Mode Diskon Tutup -> cegah typo ekstrem (<-50%)
+  // 3. Jauh di bawah batas bawah tanpa Mode Diskon Tutup -> Alert saja (non-blocking), transaksi tetap dapat dilakukan
   if (deviationPercent < -50) {
     return {
-      allowed: false,
+      allowed: true,
       reviewStatus: "NORMAL",
       deviationPercent,
       band,
+      effectiveBenchmarkPrice,
+      appliedSurgePct,
       requiresJustification: false,
-      warningMessage: null,
-      errorMessage: `Harga ${deviationPercent}% di bawah acuan ${benchmarkSource} (Rp ${benchmarkPrice.toLocaleString("id-ID")}). Jika memang ingin obral menjelang tutup, aktifkan "Mode Diskon Tutup / Cuci Gudang".`,
+      warningMessage: `Peringatan Harga Tidak Wajar: harga ${deviationPercent}% jauh di bawah acuan ${benchmarkSource} (Rp ${effectiveBenchmarkPrice.toLocaleString("id-ID")}). Transaksi tetap dapat dilakukan; pastikan bukan salah ketik atau aktifkan "Mode Diskon Tutup" jika obral.`,
+      errorMessage: null,
     };
   }
 
@@ -164,6 +180,8 @@ export function evaluatePriceDeviation(input: PriceDeviationInput): PriceDeviati
       reviewStatus: "NORMAL",
       deviationPercent,
       band,
+      effectiveBenchmarkPrice,
+      appliedSurgePct,
       requiresJustification: false,
       warningMessage: `Harga ${deviationPercent}% di bawah acuan ${benchmarkSource}. Jika sedang obral stok sisa, Anda bisa mengaktifkan Mode Diskon Tutup agar tampil badge Cuci Gudang.`,
       errorMessage: null,
@@ -175,8 +193,13 @@ export function evaluatePriceDeviation(input: PriceDeviationInput): PriceDeviati
     reviewStatus: "NORMAL",
     deviationPercent,
     band,
+    effectiveBenchmarkPrice,
+    appliedSurgePct,
     requiresJustification: false,
-    warningMessage: null,
+    warningMessage:
+      appliedSurgePct > 0
+        ? `Harga berada dalam rentang kenaikan wajar (+${appliedSurgePct}% karena ${marketConditionLabel || "demand tinggi & supply terbatas"}).`
+        : null,
     errorMessage: null,
   };
 }
@@ -285,11 +308,14 @@ export interface HppMarkupGuardInput {
   justification?: string | null;
   proofUrl?: string | null;
   roleLabel?: string;
+  /** Penyesuaian kenaikan wajar (%) saat demand tinggi & supply sedikit (maks +30%) */
+  marketSurgePct?: number;
 }
 
 export interface HppMarkupGuardResult {
   allowed: boolean;
   exceeds25Pct: boolean;
+  effectiveThresholdPct: number;
   hppMarkupPct: number | null;
   triggersAdminAlert: boolean;
   requiresStrongProof: boolean;
@@ -297,23 +323,27 @@ export interface HppMarkupGuardResult {
 }
 
 /**
- * Evaluasi batas jual maksimal +25% dari HPP pokok untuk setiap role (Petani, Hub, Restoran).
- * Menutup celah manipulasi margin dari sisi HPP pokok.
+ * Evaluasi batas jual wajar dari HPP pokok untuk setiap role (Petani, Hub, Restoran).
+ * Otomatis mengakomodasi kenaikan wajar saat demand tinggi & supply sedikit (marketSurgePct),
+ * sekaligus tetap menjaga transparansi agar tidak terjadi permainan harga tengkulak.
  */
 export function evaluateHppMarkupGuard(input: HppMarkupGuardInput): HppMarkupGuardResult {
   const {
     sellingPrice,
     hppPokok,
     isClearance = false,
-    justification = "",
-    proofUrl = null,
     roleLabel = "Penjual",
+    marketSurgePct = 0,
   } = input;
+
+  const appliedSurgePct = Math.min(Math.max(0, Number(marketSurgePct) || 0), 30);
+  const effectiveThresholdPct = HPP_STRONG_PROOF_THRESHOLD_PCT + appliedSurgePct;
 
   if (!hppPokok || hppPokok <= 0 || sellingPrice <= 0) {
     return {
       allowed: true,
       exceeds25Pct: false,
+      effectiveThresholdPct,
       hppMarkupPct: null,
       triggersAdminAlert: false,
       requiresStrongProof: false,
@@ -324,10 +354,11 @@ export function evaluateHppMarkupGuard(input: HppMarkupGuardInput): HppMarkupGua
   const hppMarkupPct =
     Math.round(((sellingPrice - hppPokok) / hppPokok) * 1000) / 10;
 
-  if (isClearance || hppMarkupPct <= HPP_STRONG_PROOF_THRESHOLD_PCT) {
+  if (isClearance || hppMarkupPct <= effectiveThresholdPct) {
     return {
       allowed: true,
       exceeds25Pct: false,
+      effectiveThresholdPct,
       hppMarkupPct,
       triggersAdminAlert: false,
       requiresStrongProof: false,
@@ -335,35 +366,20 @@ export function evaluateHppMarkupGuard(input: HppMarkupGuardInput): HppMarkupGua
     };
   }
 
-  // Melebihi +25% dari HPP Pokok -> WAJIB bukti kuat (justifikasi min 15 karakter + unggah foto/nota bukti)
-  const cleanJustification = (justification || "").trim();
-  const hasProof = Boolean(proofUrl && proofUrl.trim().length > 0);
-
-  if (cleanJustification.length < 15 || !hasProof) {
-    const missingParts: string[] = [];
-    if (cleanJustification.length < 15) {
-      missingParts.push("catatan justifikasi detail (min. 15 karakter)");
-    }
-    if (!hasProof) {
-      missingParts.push("foto/nota bukti kuat (nota pupuk/ongkir/kemasan/bahan)");
-    }
-    return {
-      allowed: false,
-      exceeds25Pct: true,
-      hppMarkupPct,
-      triggersAdminAlert: true,
-      requiresStrongProof: true,
-      errorMessage: `Harga jual ${roleLabel} melebihi batas +25% dari HPP pokok (HPP Rp ${hppPokok.toLocaleString("id-ID")}, margin +${hppMarkupPct}%). Wajib melampirkan ${missingParts.join(" dan ")}. Notifikasi pengawasan juga akan otomatis dikirim ke Dashboard Admin.`,
-    };
-  }
+  // Melebihi batas wajar dinamis -> Hanya tampilkan alert peringatan harga tidak wajar (non-blocking), transaksi tetap bisa dilakukan
+  const surgeInfo =
+    appliedSurgePct > 0
+      ? ` (batas dasar +25% + kenaikan wajar supply-demand +${appliedSurgePct}% = +${effectiveThresholdPct}%)`
+      : "";
 
   return {
     allowed: true,
     exceeds25Pct: true,
+    effectiveThresholdPct,
     hppMarkupPct,
     triggersAdminAlert: true,
-    requiresStrongProof: true,
-    errorMessage: null,
+    requiresStrongProof: false,
+    errorMessage: `Peringatan Harga Tidak Wajar: harga jual ${roleLabel} melebihi batas wajar +${effectiveThresholdPct}% dari HPP pokok${surgeInfo} (HPP Rp ${hppPokok.toLocaleString("id-ID")}, margin +${hppMarkupPct}%). Transaksi tetap dapat dilakukan; disarankan melampirkan catatan alasan untuk transparansi pembeli.`,
   };
 }
 

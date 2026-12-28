@@ -158,7 +158,7 @@ export default function PriceAuditTab({
           <div className="flex items-start justify-between gap-2">
             <div>
               <h3 className="font-bold text-rose-900 text-sm">
-                🚫 Blokir Akun &amp; Tutup Toko Pelaku Manipulasi Harga
+                 Blokir Akun &amp; Tutup Toko Pelaku Manipulasi Harga
               </h3>
               <p className="text-rose-800 mt-0.5">
                 Target: <strong>{blockTarget.name}</strong> (@{blockTarget.username} •{" "}
@@ -212,10 +212,10 @@ export default function PriceAuditTab({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-3">
           <div>
             <h2 className="text-sm font-bold text-gray-900">
-              🔒 Jejak Audit Harga Permanen &amp; Penindakan Manipulasi
+               Jejak Audit Harga Permanen &amp; Penindakan Manipulasi
             </h2>
             <p className="text-xs text-gray-500 mt-0.5">
-              Setiap role bebas mengubah harga secara mandiri. Log ini bersifat permanen (tidak dapat dihapus pengguna) agar Admin dapat langsung memblokir pelaku manipulasi.
+              Setiap penjual &amp; pembeli bebas bernegosiasi langsung tanpa tengkulak. Kenaikan harga wajar saat demand tinggi &amp; supply sedikit (hingga +30%) diakomodasi otomatis. Penindakan blokir oleh Admin dibatasi dan tidak dapat dilakukan pada akun yang sedang bertransaksi/negosiasi aktif.
             </p>
           </div>
 
@@ -359,7 +359,7 @@ export default function PriceAuditTab({
                       </div>
                       {log.originPrice !== null && (
                         <div className="text-[10px] text-emerald-700">
-                          🔒 Modal asal: Rp {log.originPrice.toLocaleString("id-ID")}
+                           Modal asal: Rp {log.originPrice.toLocaleString("id-ID")}
                         </div>
                       )}
                     </td>
@@ -428,7 +428,7 @@ export default function PriceAuditTab({
                             }
                             className="px-2.5 py-1 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-[11px] cursor-pointer disabled:opacity-50"
                           >
-                            🚫 Blokir Akun &amp; Toko
+                             Blokir Akun &amp; Toko
                           </button>
                         ))}
                     </td>
