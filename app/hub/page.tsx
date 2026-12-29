@@ -144,7 +144,7 @@ export default async function DashboardHub() {
   const profitMarginPercent = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
 
   const financialStats = {
-    totalOrders: rawOrders.length,
+    totalOrders: rawOrders.filter((o) => o.status !== "DIBATALKAN").length,
     completedOrdersCount,
     totalRevenue,
     totalFarmerCost,

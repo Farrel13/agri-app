@@ -212,8 +212,9 @@ export async function cancelRestaurantOrderAction(orderId: string) {
       };
     }
 
+    const wasPaid = order.payment?.status === "LUNAS";
     const wasPaidByBalance =
-      order.payment?.method === "SALDO_PENDAPATAN" && order.payment?.status === "LUNAS";
+      order.payment?.method === "SALDO_PENDAPATAN" && wasPaid;
 
     const cancelled = await prisma.$transaction(async (tx) => {
       const claim = await tx.order.updateMany({
@@ -239,7 +240,7 @@ export async function cancelRestaurantOrderAction(orderId: string) {
         await tx.payment.update({
           where: { orderId },
           data: {
-            status: order.payment.status === "LUNAS" ? "REFUND" : "GAGAL",
+            status: wasPaid ? "REFUND" : "GAGAL",
           },
         });
       }
@@ -248,7 +249,9 @@ export async function cancelRestaurantOrderAction(orderId: string) {
         data: {
           userId: order.hubId,
           title: `Pesanan #${order.orderNumber} Dibatalkan Restoran`,
-          message: `Restoran ${session.user.name} membatalkan pesanan #${order.orderNumber}. Seluruh stok produk otomatis dikembalikan ke etalase Hub.`,
+          message: wasPaid
+            ? `Restoran ${session.user.name} membatalkan pesanan #${order.orderNumber}. Dana Rp ${order.finalAmount.toLocaleString("id-ID")} dikembalikan (REFUND) ke restoran, omzet toko berkurang Rp ${order.totalAmount.toLocaleString("id-ID")}, dan stok produk otomatis kembali ke etalase Hub.`
+            : `Restoran ${session.user.name} membatalkan pesanan #${order.orderNumber}. Seluruh stok produk otomatis dikembalikan ke etalase Hub.`,
           type: "STATUS_PESANAN",
           linkUrl: "/hub/pesanan",
         },
@@ -269,12 +272,18 @@ export async function cancelRestaurantOrderAction(orderId: string) {
     revalidatePath("/restoran");
     revalidatePath("/restoran/pesanan");
     revalidatePath("/restoran/keuangan");
+    revalidatePath("/petani");
+    revalidatePath("/admin");
 
     return {
       success: true,
-      refundedAmount: wasPaidByBalance ? order.finalAmount : 0,
+      refundedAmount: wasPaid ? order.finalAmount : 0,
+      refundedToBalance: wasPaidByBalance ? order.finalAmount : 0,
+      deductedHubRevenue: wasPaid ? order.totalAmount : 0,
       message: wasPaidByBalance
-        ? `Pesanan #${order.orderNumber} dibatalkan! Stok dikembalikan ke Toko Hub dan Saldo Pendapatan Rp ${order.finalAmount.toLocaleString("id-ID")} dipulihkan.`
+        ? `Pesanan #${order.orderNumber} dibatalkan! Saldo Pendapatan Rp ${order.finalAmount.toLocaleString("id-ID")} telah dikembalikan, omzet Toko Hub berkurang, dan stok dikembalikan.`
+        : wasPaid
+        ? `Pesanan #${order.orderNumber} dibatalkan! Dana Rp ${order.finalAmount.toLocaleString("id-ID")} dikembalikan (REFUND via ${order.payment?.method || "pembayaran asal"}), omzet Toko Hub berkurang, dan stok dikembalikan.`
         : `Pesanan #${order.orderNumber} berhasil dibatalkan dan seluruh stok produk telah dikembalikan ke persediaan Toko Hub.`,
     };
   } catch (error) {

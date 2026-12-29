@@ -128,7 +128,9 @@ export async function executeCancelMenuOrder(orderId: string) {
             userId: notifyTargetId,
             type: "STATUS_PESANAN",
             title: `Pesanan Menu #${order.orderNumber} Dibatalkan`,
-            message: `${session.user.name} membatalkan pesanan #${order.orderNumber}. Seluruh porsi telah dikembalikan ke stok menu persediaan.`,
+            message: wasPaid
+              ? `${session.user.name} membatalkan pesanan #${order.orderNumber}. Dana Rp ${order.totalAmount.toLocaleString("id-ID")} dikembalikan (REFUND), pendapatan restoran dikurangi, dan seluruh porsi kembali ke stok menu.`
+              : `${session.user.name} membatalkan pesanan #${order.orderNumber}. Seluruh porsi telah dikembalikan ke stok menu persediaan.`,
             linkUrl: isRestaurantOwner ? "/menu" : "/restoran/keuangan",
           },
         });
@@ -158,10 +160,16 @@ export async function executeCancelMenuOrder(orderId: string) {
       revalidateStorefrontPaths(session.user.username);
     }
 
+    const wasPaidByBalance = wasPaid && order.paymentMethod === "SALDO_PENDAPATAN";
+
     return {
       success: true,
-      refundedAmount: wasPaid && order.paymentMethod === "SALDO_PENDAPATAN" ? order.totalAmount : 0,
-      message: `Pesanan #${order.orderNumber} berhasil dibatalkan dan seluruh porsi telah dikembalikan ke stok persediaan menu.`,
+      refundedAmount: wasPaidByBalance ? order.totalAmount : 0,
+      message: wasPaidByBalance
+        ? `Pesanan #${order.orderNumber} dibatalkan! Saldo Pendapatan Rp ${order.totalAmount.toLocaleString("id-ID")} dikembalikan, pendapatan restoran dikurangi, dan stok menu dipulihkan.`
+        : wasPaid
+        ? `Pesanan #${order.orderNumber} dibatalkan! Dana Rp ${order.totalAmount.toLocaleString("id-ID")} dikembalikan (REFUND), pendapatan restoran dikurangi, dan stok menu dipulihkan.`
+        : `Pesanan #${order.orderNumber} berhasil dibatalkan dan seluruh porsi telah dikembalikan ke stok persediaan menu.`,
     };
   } catch (error) {
     console.error("Gagal membatalkan pesanan menu:", error);

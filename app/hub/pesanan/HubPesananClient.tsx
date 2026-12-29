@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   dispatchOrderAction,
   updateOrderStatusAction,
@@ -21,6 +22,7 @@ interface OrderItem {
     name: string;
     unit: string;
     priceFarmer: number;
+    originPriceFarmer?: number | null;
   };
 }
 
@@ -70,6 +72,7 @@ interface HubPesananClientProps {
 export default function HubPesananClient({
   initialOrders,
 }: HubPesananClientProps) {
+  const router = useRouter();
   const [orders, setOrders] = useState<OrderData[]>(initialOrders);
   const [prevInitialOrders, setPrevInitialOrders] = useState<OrderData[]>(initialOrders);
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
@@ -93,23 +96,28 @@ export default function HubPesananClient({
     let totalRevenue = 0;
     let totalFarmerCost = 0;
     let completedOrdersCount = 0;
+    let cancelledOrdersCount = 0;
 
     for (const ord of orders) {
       if (ord.status === "SELESAI") {
         completedOrdersCount++;
       }
+      if (ord.status === "DIBATALKAN") {
+        cancelledOrdersCount++;
+        continue;
+      }
 
       // Hitung omzet jika sudah lunas atau dalam proses pemenuhan hub / dikirim / selesai
       const isCounted =
-        ord.status !== "DIBATALKAN" &&
-        (ord.payment?.status === "LUNAS" || ["DIPROSES_HUB", "DIKIRIM", "SELESAI"].includes(ord.status));
+        ord.payment?.status === "LUNAS" || ["DIPROSES_HUB", "DIKIRIM", "SELESAI"].includes(ord.status);
 
       if (isCounted) {
         let orderCost = 0;
         let orderRevenue = 0;
         for (const it of ord.items) {
           orderRevenue += it.subtotal;
-          orderCost += it.quantity * (it.product?.priceFarmer || 0);
+          const unitCost = it.product?.originPriceFarmer ?? it.product?.priceFarmer ?? 0;
+          orderCost += it.quantity * unitCost;
         }
         totalRevenue += orderRevenue;
         totalFarmerCost += orderCost;
@@ -120,8 +128,9 @@ export default function HubPesananClient({
     const profitMarginPercent = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
 
     return {
-      totalOrders: orders.length,
+      totalOrders: orders.length - cancelledOrdersCount,
       completedOrdersCount,
+      cancelledOrdersCount,
       totalRevenue,
       totalFarmerCost,
       netProfit,
@@ -155,6 +164,8 @@ export default function HubPesananClient({
               ? {
                   ...o,
                   status: "DIBATALKAN",
+                  orderCost: 0,
+                  orderProfit: 0,
                   payment: o.payment
                     ? {
                         ...o.payment,
@@ -165,6 +176,7 @@ export default function HubPesananClient({
               : o
           )
         );
+        router.refresh();
       } else {
         setMsg({ text: res.message, success: false });
       }
@@ -325,7 +337,8 @@ export default function HubPesananClient({
           </span>
           <p className="text-base sm:text-xl font-bold text-stone-900 mt-1 break-words">{stats.totalOrders} Pesanan</p>
           <span className="text-xs text-stone-400 mt-0.5 block">
-            {stats.completedOrdersCount} Selesai Diterima
+            {stats.completedOrdersCount} Selesai
+            {stats.cancelledOrdersCount > 0 ? ` • ${stats.cancelledOrdersCount} Dibatalkan` : " Diterima"}
           </span>
         </div>
       </div>
@@ -339,6 +352,7 @@ export default function HubPesananClient({
             { key: "DIPROSES_HUB", label: "Siap Kirim" },
             { key: "DIKIRIM", label: "Dikirim" },
             { key: "SELESAI", label: "Selesai" },
+            { key: "DIBATALKAN", label: "Dibatalkan" },
           ].map((tab) => {
             const count =
               tab.key === "ALL"
@@ -376,7 +390,10 @@ export default function HubPesananClient({
       ) : (
         <div className="space-y-3">
           {filteredOrders.map((ord) => {
-            const isPendingPayment = ord.payment?.status !== "LUNAS";
+            const isCancelled = ord.status === "DIBATALKAN";
+            const isRefunded = isCancelled && ord.payment?.status === "REFUND";
+            const isPendingPayment =
+              ord.status === "MENUNGGU_PEMBAYARAN" && ord.payment?.status !== "LUNAS";
             const canDispatch = ord.status === "DIPROSES_HUB";
             const statusInfo = getOrderStatusInfo(ord.status);
 
@@ -398,6 +415,11 @@ export default function HubPesananClient({
                       >
                         {statusInfo.label}
                       </span>
+                      {isRefunded && (
+                        <span className="text-[11px] px-2.5 py-0.5 rounded-full font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                          Dana Dikembalikan (REFUND) • Omzet Dikurangi
+                        </span>
+                      )}
                     </div>
                     <span className="text-xs text-stone-400">
                       Waktu Pesan: {new Date(ord.createdAt).toLocaleString("id-ID")}
@@ -502,7 +524,8 @@ export default function HubPesananClient({
                     </thead>
                     <tbody className="divide-y divide-stone-100">
                       {ord.items.map((it) => {
-                        const farmerCost = it.quantity * (it.product?.priceFarmer || 0);
+                        const unitCost = it.product?.originPriceFarmer ?? it.product?.priceFarmer ?? 0;
+                        const farmerCost = it.quantity * unitCost;
                         const margin = it.subtotal - farmerCost;
                         return (
                           <tr key={it.id}>
@@ -537,13 +560,18 @@ export default function HubPesananClient({
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span className="text-stone-600">
                       Laba Hub:{" "}
-                      <strong className="text-[#143628] font-bold">
+                      <strong className={isCancelled ? "text-stone-400 line-through" : "text-[#143628] font-bold"}>
                         Rp {ord.orderProfit.toLocaleString("id-ID")}
                       </strong>
                     </span>
-                    <span className="text-stone-900 font-bold text-sm">
+                    <span className={`font-bold text-sm ${isCancelled ? "text-stone-400 line-through" : "text-stone-900"}`}>
                       Total: Rp {ord.finalAmount.toLocaleString("id-ID")}
                     </span>
+                    {isRefunded && (
+                      <span className="text-xs font-semibold text-rose-700">
+                        (Omzet −Rp {ord.totalAmount.toLocaleString("id-ID")})
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -556,8 +584,12 @@ export default function HubPesananClient({
       <ConfirmDialog
         isOpen={Boolean(cancellingOrder)}
         title="Batalkan Pesanan Ini?"
-        description={`Pesanan #${cancellingOrder?.orderNumber || ""} akan dibatalkan dan seluruh stok produk akan dikembalikan otomatis ke persediaan etalase Toko Hub.`}
-        confirmText="Ya, Batalkan & Kembalikan Stok"
+        description={
+          cancellingOrder?.payment?.status === "LUNAS"
+            ? `Pesanan #${cancellingOrder.orderNumber} sudah LUNAS. Jika dibatalkan, dana Rp ${cancellingOrder.finalAmount.toLocaleString("id-ID")} dikembalikan (REFUND) ke restoran, omzet toko berkurang Rp ${cancellingOrder.totalAmount.toLocaleString("id-ID")}, dan seluruh stok produk dikembalikan otomatis ke etalase Hub.`
+            : `Pesanan #${cancellingOrder?.orderNumber || ""} akan dibatalkan dan seluruh stok produk akan dikembalikan otomatis ke persediaan etalase Toko Hub.`
+        }
+        confirmText="Ya, Batalkan & Kembalikan"
         cancelText="Kembali"
         isDanger
         isLoading={Boolean(cancellingOrder && loadingId === cancellingOrder.id)}

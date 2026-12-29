@@ -51,6 +51,10 @@ export async function updateOrderStatusAction(orderId: string, status: OrderStat
       };
     }
 
+    const wasPaid = order.payment?.status === "LUNAS";
+    const wasPaidByBalance =
+      order.payment?.method === "SALDO_PENDAPATAN" && wasPaid;
+
     // Jika pesanan dibatalkan, kembalikan stok produk secara atomik & pulihkan status pembayaran
     if (targetStatus === OrderStatus.DIBATALKAN) {
       const cancelled = await prisma.$transaction(async (tx) => {
@@ -75,7 +79,7 @@ export async function updateOrderStatusAction(orderId: string, status: OrderStat
           await tx.payment.update({
             where: { orderId },
             data: {
-              status: order.payment.status === "LUNAS" ? "REFUND" : "GAGAL",
+              status: wasPaid ? "REFUND" : "GAGAL",
             },
           });
         }
@@ -106,7 +110,11 @@ export async function updateOrderStatusAction(orderId: string, status: OrderStat
             : `Status Pesanan Diperbarui (${targetStatus})`,
         message:
           targetStatus === OrderStatus.DIBATALKAN
-            ? `Pesanan #${order.orderNumber} dibatalkan oleh Toko Hub. Seluruh stok produk telah dikembalikan ke etalase.`
+            ? wasPaidByBalance
+              ? `Pesanan #${order.orderNumber} dibatalkan oleh Toko Hub. Saldo Pendapatan Anda sebesar Rp ${order.finalAmount.toLocaleString("id-ID")} otomatis dikembalikan dan stok kembali ke etalase.`
+              : wasPaid
+              ? `Pesanan #${order.orderNumber} dibatalkan oleh Toko Hub. Dana Rp ${order.finalAmount.toLocaleString("id-ID")} dikembalikan (REFUND) dan stok kembali ke etalase.`
+              : `Pesanan #${order.orderNumber} dibatalkan oleh Toko Hub. Seluruh stok produk telah dikembalikan ke etalase.`
             : `Pesanan #${order.orderNumber} kamu kini berstatus: ${targetStatus}.`,
         type: "STATUS_PESANAN",
         linkUrl: "/restoran/pesanan",
@@ -118,11 +126,17 @@ export async function updateOrderStatusAction(orderId: string, status: OrderStat
     revalidatePath("/restoran");
     revalidatePath("/restoran/pesanan");
     revalidatePath("/restoran/keuangan");
+    revalidatePath("/petani");
+    revalidatePath("/admin");
     return {
       success: true,
+      refundedAmount: targetStatus === OrderStatus.DIBATALKAN && wasPaid ? order.finalAmount : 0,
+      deductedRevenue: targetStatus === OrderStatus.DIBATALKAN && wasPaid ? order.totalAmount : 0,
       message:
         targetStatus === OrderStatus.DIBATALKAN
-          ? `Pesanan #${order.orderNumber} berhasil dibatalkan dan seluruh stok produk telah dikembalikan ke persediaan.`
+          ? wasPaid
+            ? `Pesanan #${order.orderNumber} dibatalkan! Dana Rp ${order.finalAmount.toLocaleString("id-ID")} dikembalikan (REFUND) ke restoran, omzet toko berkurang Rp ${order.totalAmount.toLocaleString("id-ID")}, dan stok kembali ke persediaan.`
+            : `Pesanan #${order.orderNumber} berhasil dibatalkan dan seluruh stok produk telah dikembalikan ke persediaan.`
           : `Status pesanan #${order.orderNumber} berhasil diubah ke ${targetStatus}.`,
     };
   } catch (error) {

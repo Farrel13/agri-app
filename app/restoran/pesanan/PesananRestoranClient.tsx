@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   cancelRestaurantOrderAction,
   completeOrderAction,
@@ -69,6 +70,7 @@ export default function PesananRestoranClient({
   initialOrders,
   availableBalance = 0,
 }: PesananRestoranClientProps) {
+  const router = useRouter();
   const [orders, setOrders] = useState<OrderData[]>(initialOrders);
   const [balance, setBalance] = useState<number>(availableBalance);
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
@@ -153,6 +155,7 @@ export default function PesananRestoranClient({
         )
       );
       setPayingOrder(null);
+      router.refresh();
     } else {
       setMsg({ text: res.message || "Gagal memproses pembayaran.", success: false });
     }
@@ -220,8 +223,8 @@ export default function PesananRestoranClient({
     setIsCancellingOrder(false);
     if (res.success) {
       setMsg({ text: res.message, success: true });
-      if (res.refundedAmount && res.refundedAmount > 0) {
-        setBalance((prev) => prev + res.refundedAmount!);
+      if (res.refundedToBalance && res.refundedToBalance > 0) {
+        setBalance((prev) => prev + res.refundedToBalance!);
       }
       setOrders((prev) =>
         prev.map((o) =>
@@ -239,6 +242,7 @@ export default function PesananRestoranClient({
             : o
         )
       );
+      router.refresh();
     } else {
       setMsg({ text: res.message, success: false });
     }
@@ -280,12 +284,20 @@ export default function PesananRestoranClient({
           </p>
         </div>
 
-        <Link
-          href="/restoran"
-          className="px-4 py-2 bg-[#143628] text-white font-semibold rounded-xl text-xs hover:bg-[#0e271d] transition"
-        >
-          Kembali Belanja
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/restoran/keuangan"
+            className="px-3.5 py-2 bg-[#EBF1EC] text-[#143628] border border-[#C5D7CA] rounded-xl text-xs font-semibold hover:bg-[#dce7df] transition"
+          >
+            Saldo Pendapatan: <span className="font-extrabold">Rp {balance.toLocaleString("id-ID")}</span>
+          </Link>
+          <Link
+            href="/restoran"
+            className="px-4 py-2 bg-[#143628] text-white font-semibold rounded-xl text-xs hover:bg-[#0e271d] transition"
+          >
+            Kembali Belanja
+          </Link>
+        </div>
       </div>
 
       {/* Filter Status Pesanan */}
@@ -357,6 +369,8 @@ export default function PesananRestoranClient({
           {filteredOrders.map((ord) => {
             const isDelivering = ord.status === "DIKIRIM";
             const isCompleted = ord.status === "SELESAI";
+            const isCancelled = ord.status === "DIBATALKAN";
+            const isRefunded = isCancelled && ord.payment?.status === "REFUND";
             const isWaitingPayment = ord.status === "MENUNGGU_PEMBAYARAN";
             const hasCourier = ord.courierName || ord.vehicleNumber;
 
@@ -371,6 +385,13 @@ export default function PesananRestoranClient({
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-stone-900 text-sm">#{ord.orderNumber}</span>
                       {getStatusBadge(ord.status)}
+                      {isRefunded && (
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-[#143628] border border-emerald-200">
+                          {ord.payment?.method === "SALDO_PENDAPATAN"
+                            ? `Saldo Dikembalikan (+Rp ${ord.finalAmount.toLocaleString("id-ID")})`
+                            : `Dana Dikembalikan / REFUND (Rp ${ord.finalAmount.toLocaleString("id-ID")})`}
+                        </span>
+                      )}
                       {isCompleted && (
                         <Link
                           href="/restoran/keuangan"
@@ -955,8 +976,14 @@ export default function PesananRestoranClient({
       <ConfirmDialog
         isOpen={Boolean(cancellingOrder)}
         title="Batalkan Pesanan Bahan Baku?"
-        description={`Pesanan #${cancellingOrder?.orderNumber || ""} ke ${cancellingOrder?.hub.name || "Toko Hub"} akan dibatalkan dan seluruh stok produk akan dikembalikan otomatis ke persediaan Hub.`}
-        confirmText="Ya, Batalkan & Kembalikan Stok"
+        description={
+          cancellingOrder?.payment?.status === "LUNAS"
+            ? cancellingOrder.payment.method === "SALDO_PENDAPATAN"
+              ? `Pesanan #${cancellingOrder.orderNumber} sudah dibayar. Jika dibatalkan, Saldo Pendapatan Rp ${cancellingOrder.finalAmount.toLocaleString("id-ID")} akan langsung dikembalikan, omzet ${cancellingOrder.hub.name} berkurang, dan stok produk kembali ke persediaan Hub.`
+              : `Pesanan #${cancellingOrder.orderNumber} sudah dibayar. Jika dibatalkan, dana Rp ${cancellingOrder.finalAmount.toLocaleString("id-ID")} akan dikembalikan (REFUND), omzet ${cancellingOrder.hub.name} berkurang, dan stok produk kembali ke persediaan Hub.`
+            : `Pesanan #${cancellingOrder?.orderNumber || ""} ke ${cancellingOrder?.hub.name || "Toko Hub"} akan dibatalkan dan seluruh stok produk akan dikembalikan otomatis ke persediaan Hub.`
+        }
+        confirmText="Ya, Batalkan & Kembalikan"
         cancelText="Kembali"
         isDanger
         isLoading={isCancellingOrder}
