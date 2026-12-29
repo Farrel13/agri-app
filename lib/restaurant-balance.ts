@@ -13,48 +13,66 @@ export async function getRestaurantBalanceSummary(
   db: DbClient,
   userId: string
 ): Promise<RestaurantBalanceSummary> {
-  const [salesAgg, consumptionAgg, hubOrderAgg, externalMenuOrderAgg] = await Promise.all([
-    db.restaurantMenuSale.aggregate({
-      where: { userId },
-      _sum: { totalRevenue: true },
-    }),
-    db.restaurantSelfConsumption.aggregate({
-      where: { userId },
-      _sum: { totalAmount: true },
-    }),
-    db.order.aggregate({
-      where: {
-        buyerId: userId,
-        status: { not: "DIBATALKAN" },
-        payment: {
-          method: "SALDO_PENDAPATAN",
-          status: "LUNAS",
+  const [salesAgg, consumptionAgg, hubOrderAgg, externalMenuOrderAgg, refundedOrderAgg] =
+    await Promise.all([
+      db.restaurantMenuSale.aggregate({
+        where: { userId },
+        _sum: { totalRevenue: true },
+      }),
+      db.restaurantSelfConsumption.aggregate({
+        where: { userId },
+        _sum: { totalAmount: true },
+      }),
+      db.order.aggregate({
+        where: {
+          buyerId: userId,
+          status: { not: "DIBATALKAN" },
+          payment: {
+            method: "SALDO_PENDAPATAN",
+            status: "LUNAS",
+          },
         },
-      },
-      _sum: { finalAmount: true },
-    }),
-    db.menuOrder.aggregate({
-      where: {
-        buyerId: userId,
-        restaurantId: { not: userId },
-        paymentMethod: "SALDO_PENDAPATAN",
-        paymentStatus: "LUNAS",
-        status: { not: "DIBATALKAN" },
-      },
-      _sum: { totalAmount: true },
-    }),
-  ]);
+        _sum: { finalAmount: true },
+      }),
+      db.menuOrder.aggregate({
+        where: {
+          buyerId: userId,
+          restaurantId: { not: userId },
+          paymentMethod: "SALDO_PENDAPATAN",
+          paymentStatus: "LUNAS",
+          status: { not: "DIBATALKAN" },
+        },
+        _sum: { totalAmount: true },
+      }),
+      // Pengembalian dana (REFUND) dari pesanan bahan baku yang dibayar non-saldo (QRIS/Bank/E-Wallet) lalu dibatalkan
+      db.order.aggregate({
+        where: {
+          buyerId: userId,
+          status: "DIBATALKAN",
+          payment: {
+            status: "REFUND",
+            method: { not: "SALDO_PENDAPATAN" },
+          },
+        },
+        _sum: { finalAmount: true },
+      }),
+    ]);
 
   const totalMenuSalesRevenue = salesAgg._sum.totalRevenue ?? 0;
+  const totalOrderRefunds = refundedOrderAgg._sum.finalAmount ?? 0;
   const totalSelfConsumption = consumptionAgg._sum.totalAmount ?? 0;
   const totalHubOrderPaidByBalance = hubOrderAgg._sum.finalAmount ?? 0;
   const totalExternalMenuOrderPaidByBalance = externalMenuOrderAgg._sum.totalAmount ?? 0;
   const totalBalanceUsed =
     totalSelfConsumption + totalHubOrderPaidByBalance + totalExternalMenuOrderPaidByBalance;
-  const availableBalance = Math.max(0, totalMenuSalesRevenue - totalBalanceUsed);
+  const availableBalance = Math.max(
+    0,
+    totalMenuSalesRevenue + totalOrderRefunds - totalBalanceUsed
+  );
 
   return {
     totalMenuSalesRevenue,
+    totalOrderRefunds,
     totalSelfConsumption,
     totalHubOrderPaidByBalance,
     totalExternalMenuOrderPaidByBalance,

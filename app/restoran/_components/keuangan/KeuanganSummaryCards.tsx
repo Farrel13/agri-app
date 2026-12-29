@@ -287,6 +287,14 @@ export default function KeuanganSummaryCards({
                 +Rp {effectiveBalance.totalMenuSalesRevenue.toLocaleString("id-ID")}
               </strong>
             </span>
+            {(effectiveBalance.totalOrderRefunds ?? 0) > 0 && (
+              <span>
+                Refund Batal Pesanan:{" "}
+                <strong className="text-emerald-300">
+                  +Rp {(effectiveBalance.totalOrderRefunds ?? 0).toLocaleString("id-ID")}
+                </strong>
+              </span>
+            )}
             <span>
               Konsumsi Sendiri:{" "}
               <strong className="text-[#E2B563]">

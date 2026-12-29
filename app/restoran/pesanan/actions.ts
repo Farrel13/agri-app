@@ -213,8 +213,6 @@ export async function cancelRestaurantOrderAction(orderId: string) {
     }
 
     const wasPaid = order.payment?.status === "LUNAS";
-    const wasPaidByBalance =
-      order.payment?.method === "SALDO_PENDAPATAN" && wasPaid;
 
     const cancelled = await prisma.$transaction(async (tx) => {
       const claim = await tx.order.updateMany({
@@ -278,12 +276,10 @@ export async function cancelRestaurantOrderAction(orderId: string) {
     return {
       success: true,
       refundedAmount: wasPaid ? order.finalAmount : 0,
-      refundedToBalance: wasPaidByBalance ? order.finalAmount : 0,
+      refundedToBalance: wasPaid ? order.finalAmount : 0,
       deductedHubRevenue: wasPaid ? order.totalAmount : 0,
-      message: wasPaidByBalance
-        ? `Pesanan #${order.orderNumber} dibatalkan! Saldo Pendapatan Rp ${order.finalAmount.toLocaleString("id-ID")} telah dikembalikan, omzet Toko Hub berkurang, dan stok dikembalikan.`
-        : wasPaid
-        ? `Pesanan #${order.orderNumber} dibatalkan! Dana Rp ${order.finalAmount.toLocaleString("id-ID")} dikembalikan (REFUND via ${order.payment?.method || "pembayaran asal"}), omzet Toko Hub berkurang, dan stok dikembalikan.`
+      message: wasPaid
+        ? `Pesanan #${order.orderNumber} dibatalkan! Dana Rp ${order.finalAmount.toLocaleString("id-ID")} dikembalikan ke Saldo Pendapatan Anda, omzet Toko Hub berkurang Rp ${order.totalAmount.toLocaleString("id-ID")}, dan stok dikembalikan.`
         : `Pesanan #${order.orderNumber} berhasil dibatalkan dan seluruh stok produk telah dikembalikan ke persediaan Toko Hub.`,
     };
   } catch (error) {

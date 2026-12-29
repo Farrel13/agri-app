@@ -129,6 +129,7 @@ export interface RestaurantSelfConsumptionItem {
 
 export interface RestaurantBalanceSummary {
   totalMenuSalesRevenue: number;
+  totalOrderRefunds?: number;
   totalSelfConsumption: number;
   totalHubOrderPaidByBalance: number;
   totalExternalMenuOrderPaidByBalance: number;

@@ -72,8 +72,19 @@ export default function PesananRestoranClient({
 }: PesananRestoranClientProps) {
   const router = useRouter();
   const [orders, setOrders] = useState<OrderData[]>(initialOrders);
+  const [prevInitialOrders, setPrevInitialOrders] = useState<OrderData[]>(initialOrders);
   const [balance, setBalance] = useState<number>(availableBalance);
+  const [prevAvailableBalance, setPrevAvailableBalance] = useState<number>(availableBalance);
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
+
+  if (initialOrders !== prevInitialOrders) {
+    setPrevInitialOrders(initialOrders);
+    setOrders(initialOrders);
+  }
+  if (availableBalance !== prevAvailableBalance) {
+    setPrevAvailableBalance(availableBalance);
+    setBalance(availableBalance);
+  }
 
   // State Modal Pembayaran (Mock Payment Gateway / Saldo Pendapatan)
   const [payingOrder, setPayingOrder] = useState<OrderData | null>(null);
@@ -214,39 +225,48 @@ export default function PesananRestoranClient({
     }
   };
 
-  // Handler Review
+  // Handler Batalkan Pesanan
   const handleConfirmCancelOrder = async () => {
     if (!cancellingOrder) return;
-    setIsCancellingOrder(true);
-    setMsg(null);
-    const res = await cancelRestaurantOrderAction(cancellingOrder.id);
-    setIsCancellingOrder(false);
-    if (res.success) {
-      setMsg({ text: res.message, success: true });
-      if (res.refundedToBalance && res.refundedToBalance > 0) {
-        setBalance((prev) => prev + res.refundedToBalance!);
+    try {
+      setIsCancellingOrder(true);
+      setMsg(null);
+      const res = await cancelRestaurantOrderAction(cancellingOrder.id);
+      if (res.success) {
+        setMsg({ text: res.message, success: true });
+        if (res.refundedToBalance && res.refundedToBalance > 0) {
+          setBalance((prev) => prev + res.refundedToBalance!);
+        }
+        setOrders((prev) =>
+          prev.map((o) =>
+            o.id === cancellingOrder.id
+              ? {
+                  ...o,
+                  status: "DIBATALKAN",
+                  payment: o.payment
+                    ? {
+                        ...o.payment,
+                        status: o.payment.status === "LUNAS" ? "REFUND" : "GAGAL",
+                      }
+                    : o.payment,
+                }
+              : o
+          )
+        );
+        router.refresh();
+      } else {
+        setMsg({ text: res.message || "Gagal membatalkan pesanan.", success: false });
       }
-      setOrders((prev) =>
-        prev.map((o) =>
-          o.id === cancellingOrder.id
-            ? {
-                ...o,
-                status: "DIBATALKAN",
-                payment: o.payment
-                  ? {
-                      ...o.payment,
-                      status: o.payment.status === "LUNAS" ? "REFUND" : "GAGAL",
-                    }
-                  : o.payment,
-              }
-            : o
-        )
-      );
-      router.refresh();
-    } else {
-      setMsg({ text: res.message, success: false });
+    } catch (err) {
+      console.error("Gagal membatalkan pesanan restoran:", err);
+      setMsg({
+        text: "Terjadi kesalahan saat membatalkan pesanan. Coba muat ulang halaman lalu ulangi.",
+        success: false,
+      });
+    } finally {
+      setIsCancellingOrder(false);
+      setCancellingOrder(null);
     }
-    setCancellingOrder(null);
   };
 
   const handleSubmitReview = async (e: React.FormEvent) => {
@@ -335,17 +355,17 @@ export default function PesananRestoranClient({
 
       {msg && (
         <div
-          className={`p-3.5 rounded-xl text-xs font-medium border flex items-center justify-between gap-3 animate-in fade-in duration-150 ${
+          className={`fixed top-20 left-4 right-4 sm:left-auto z-50 rounded-xl shadow-lg px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-3 min-w-0 sm:min-w-64 max-w-[calc(100vw-2rem)] animate-in fade-in duration-150 ${
             msg.success
-              ? "bg-[#EBF1EC] text-[#143628] border-[#C5D7CA]"
-              : "bg-rose-50/70 text-rose-800 border-rose-200"
+              ? "bg-[#143628] text-white"
+              : "bg-rose-600 text-white"
           }`}
         >
-          <span>{msg.text}</span>
+          <span className="flex-1">{msg.text}</span>
           <button
             type="button"
             onClick={() => setMsg(null)}
-            className="text-stone-400 hover:text-stone-600 p-1 text-xs cursor-pointer"
+            className="opacity-80 hover:opacity-100 p-1 text-xs font-bold cursor-pointer"
             title="Tutup"
           >
             ✕
@@ -387,9 +407,7 @@ export default function PesananRestoranClient({
                       {getStatusBadge(ord.status)}
                       {isRefunded && (
                         <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-[#143628] border border-emerald-200">
-                          {ord.payment?.method === "SALDO_PENDAPATAN"
-                            ? `Saldo Dikembalikan (+Rp ${ord.finalAmount.toLocaleString("id-ID")})`
-                            : `Dana Dikembalikan / REFUND (Rp ${ord.finalAmount.toLocaleString("id-ID")})`}
+                          Dana Dikembalikan ke Saldo (+Rp {ord.finalAmount.toLocaleString("id-ID")})
                         </span>
                       )}
                       {isCompleted && (
@@ -978,9 +996,7 @@ export default function PesananRestoranClient({
         title="Batalkan Pesanan Bahan Baku?"
         description={
           cancellingOrder?.payment?.status === "LUNAS"
-            ? cancellingOrder.payment.method === "SALDO_PENDAPATAN"
-              ? `Pesanan #${cancellingOrder.orderNumber} sudah dibayar. Jika dibatalkan, Saldo Pendapatan Rp ${cancellingOrder.finalAmount.toLocaleString("id-ID")} akan langsung dikembalikan, omzet ${cancellingOrder.hub.name} berkurang, dan stok produk kembali ke persediaan Hub.`
-              : `Pesanan #${cancellingOrder.orderNumber} sudah dibayar. Jika dibatalkan, dana Rp ${cancellingOrder.finalAmount.toLocaleString("id-ID")} akan dikembalikan (REFUND), omzet ${cancellingOrder.hub.name} berkurang, dan stok produk kembali ke persediaan Hub.`
+            ? `Pesanan #${cancellingOrder.orderNumber} sudah dibayar. Jika dibatalkan, dana Rp ${cancellingOrder.finalAmount.toLocaleString("id-ID")} akan langsung dikembalikan ke Saldo Pendapatan Anda, omzet ${cancellingOrder.hub.name} berkurang Rp ${cancellingOrder.totalAmount.toLocaleString("id-ID")}, dan stok produk kembali ke persediaan Hub.`
             : `Pesanan #${cancellingOrder?.orderNumber || ""} ke ${cancellingOrder?.hub.name || "Toko Hub"} akan dibatalkan dan seluruh stok produk akan dikembalikan otomatis ke persediaan Hub.`
         }
         confirmText="Ya, Batalkan & Kembalikan"
