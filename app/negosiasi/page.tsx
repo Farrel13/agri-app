@@ -44,6 +44,7 @@ export default async function NegosiasiPage({
           priceFarmer: true,
           priceHub: true,
           isVerified: true,
+          minNegotiationQty: true,
         },
       },
       seller: { select: { id: true, name: true, username: true, role: true } },
@@ -60,21 +61,46 @@ export default async function NegosiasiPage({
   });
 
   // Ambil daftar komoditas yang dapat ditawar langsung oleh pembeli (Anti-Tengkulak:
-  // menampilkan hasil panen langsung dari Petani maupun etalase Hub, kecuali milik sendiri)
-  const openProducts = await prisma.product.findMany({
-    where: {
-      stock: { gt: 0 },
-      NOT: {
-        OR: [{ userId }, { verifiedById: userId }],
+  // menampilkan hasil panen langsung dari Petani yang dibuka untuk nego, serta etalase Hub, kecuali milik sendiri)
+  const [openProducts, farmerProducts] = await Promise.all([
+    prisma.product.findMany({
+      where: {
+        stock: { gt: 0 },
+        NOT: {
+          OR: [{ userId }, { verifiedById: userId }],
+        },
+        OR: [
+          { isVerified: true, verifiedById: { not: null } },
+          { isVerified: false, isNegotiable: true },
+        ],
       },
-    },
-    include: {
-      user: { select: { id: true, name: true, username: true, role: true } },
-      verifiedBy: { select: { id: true, name: true, username: true, role: true } },
-    },
-    orderBy: { updatedAt: "desc" },
-    take: 36,
-  });
+      include: {
+        user: { select: { id: true, name: true, username: true, role: true } },
+        verifiedBy: { select: { id: true, name: true, username: true, role: true } },
+      },
+      orderBy: { updatedAt: "desc" },
+      take: 36,
+    }),
+    userRole === "PETANI"
+      ? prisma.product.findMany({
+          where: {
+            userId,
+            isVerified: false,
+            stock: { gt: 0 },
+          },
+          select: {
+            id: true,
+            name: true,
+            unit: true,
+            stock: true,
+            priceFarmer: true,
+            isNegotiable: true,
+            minNegotiationQty: true,
+          },
+          orderBy: { updatedAt: "desc" },
+        })
+      : Promise.resolve([]),
+  ]);
 
   // Hitung sinyal pasar Supply & Demand per nama komoditas unik (cache lokal per request)
   const uniqueNames = Array.from(new Set(openProducts.map((p) => p.name.trim())));
@@ -129,6 +155,7 @@ export default async function NegosiasiPage({
         ? (p.verifiedBy?.username || "hub")
         : p.user.username,
       sellerRole: isHubListing ? "HUB" : "PETANI",
+      minNegotiationQty: p.minNegotiationQty,
       marketSignal: signal ?? null,
     };
   });
@@ -139,6 +166,7 @@ export default async function NegosiasiPage({
       currentUserRole={userRole}
       negotiations={serializedNegotiations}
       openProducts={serializedProducts}
+      farmerProducts={farmerProducts}
       initialProductId={initialProductId}
     />
   );

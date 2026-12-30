@@ -41,6 +41,11 @@ export default function NegotiationChatPanel({
     );
   }
 
+  const minQty =
+    negotiation.product.minNegotiationQty &&
+    negotiation.product.minNegotiationQty > 0
+      ? negotiation.product.minNegotiationQty
+      : 1;
   const isActive =
     negotiation.status === "OPEN" || negotiation.status === "COUNTERED";
   const hasCheckoutCreated = negotiation.messages.some((m) =>
@@ -277,11 +282,11 @@ export default function NegotiationChatPanel({
             />
             <input
               type="number"
-              min="1"
+              min={minQty}
               max={negotiation.product.stock}
               value={counterQty}
               onChange={(e) => setCounterQty(e.target.value)}
-              placeholder={`Ubah jumlah (opsional, maks ${negotiation.product.stock} ${negotiation.product.unit})`}
+              placeholder={`Ubah jumlah (opsional, ${minQty > 1 ? `min ${minQty}–` : "maks "}${negotiation.product.stock} ${negotiation.product.unit})`}
               className="border border-stone-300 rounded-xl px-3 py-2 outline-none focus:border-[#143628]"
             />
           </div>

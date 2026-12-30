@@ -23,6 +23,7 @@ interface HarvestCollectionSectionProps {
   onCloseAddForm: () => void;
   onMessage: (msg: ToastMessage | null) => void;
   onEditProduct: (product: Product) => void;
+  onConfigureNegotiation: (product: Product) => void;
   onFinishProduct: (target: FinishTarget) => void;
   onDeleteProduct: (target: DeleteTarget) => void;
 }
@@ -36,6 +37,7 @@ export default function HarvestCollectionSection({
   onCloseAddForm,
   onMessage,
   onEditProduct,
+  onConfigureNegotiation,
   onFinishProduct,
   onDeleteProduct,
 }: HarvestCollectionSectionProps) {
@@ -280,46 +282,71 @@ export default function HarvestCollectionSection({
                               Diambil Toko Hub: <strong className="text-stone-800">{item.verifiedBy.name}</strong>
                             </div>
                           )}
+                          {!item.isVerified && item.isNegotiable && item.stock > 0 && (
+                            <div className="pt-1 border-t border-[#E5E2DA] flex items-center justify-between text-[11px] text-emerald-800 font-semibold">
+                              <span>Pasar Negosiasi: Aktif</span>
+                              <span>
+                                Min. {item.minNegotiationQty ?? 1} {item.unit}
+                              </span>
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
 
-                    {/* Action Buttons: 3 Tombol Aksi (Edit Panen, Tandai Habis, Hapus) */}
-                    <div className="p-3.5 pt-2 border-t border-[#E5E2DA]/70 mt-1 flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => onEditProduct(item)}
-                        className="flex-1 py-1.5 text-xs font-semibold text-stone-700 bg-[#F1EFE9] hover:bg-stone-200 rounded-lg transition cursor-pointer text-center"
-                      >
-                        Edit Panen
-                      </button>
-                      {item.stock > 0 && (
+                    {/* Action Buttons */}
+                    <div className="p-3.5 pt-2 border-t border-[#E5E2DA]/70 mt-1 space-y-2">
+                      {!item.isVerified && item.stock > 0 && (
                         <button
                           type="button"
-                          onClick={() => onFinishProduct({ id: item.id, name: item.name })}
-                          className="py-1.5 px-2.5 text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg transition cursor-pointer"
-                          title="Tandai panen selesai / stok habis"
+                          onClick={() => onConfigureNegotiation(item)}
+                          className={`w-full py-1.5 px-3 text-xs font-bold rounded-lg transition cursor-pointer border ${
+                            item.isNegotiable
+                              ? "bg-emerald-50 hover:bg-emerald-100 text-[#143628] border-emerald-200"
+                              : "bg-[#143628] hover:bg-[#0e271d] text-white border-[#143628]"
+                          }`}
                         >
-                          Tandai Habis
+                          {item.isNegotiable
+                            ? `Atur Pasar Nego (Min. ${item.minNegotiationQty ?? 1} ${item.unit})`
+                            : "Masukkan Pasar Negosiasi"}
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onDeleteProduct({
-                            id: item.id,
-                            name: item.name,
-                            hasOrders: Boolean(
-                              (item.soldQuantity && item.soldQuantity > 0) ||
-                              (item.totalEarned && item.totalEarned > 0)
-                            ),
-                          })
-                        }
-                        className="py-1.5 px-2.5 text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 rounded-lg transition cursor-pointer"
-                        title="Hapus data panen"
-                      >
-                        Hapus
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => onEditProduct(item)}
+                          className="flex-1 py-1.5 text-xs font-semibold text-stone-700 bg-[#F1EFE9] hover:bg-stone-200 rounded-lg transition cursor-pointer text-center"
+                        >
+                          Edit Panen
+                        </button>
+                        {item.stock > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => onFinishProduct({ id: item.id, name: item.name })}
+                            className="py-1.5 px-2.5 text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg transition cursor-pointer"
+                            title="Tandai panen selesai / stok habis"
+                          >
+                            Tandai Habis
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onDeleteProduct({
+                              id: item.id,
+                              name: item.name,
+                              hasOrders: Boolean(
+                                (item.soldQuantity && item.soldQuantity > 0) ||
+                                (item.totalEarned && item.totalEarned > 0)
+                              ),
+                            })
+                          }
+                          className="py-1.5 px-2.5 text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100 rounded-lg transition cursor-pointer"
+                          title="Hapus data panen"
+                        >
+                          Hapus
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );

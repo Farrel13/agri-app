@@ -11,6 +11,7 @@ import HarvestCollectionSection from "./_components/HarvestCollectionSection";
 import FinanceReportSection from "./_components/FinanceReportSection";
 import AddExpenseModal from "./_components/AddExpenseModal";
 import EditHarvestModal from "./_components/EditHarvestModal";
+import NegotiationMarketModal from "./_components/NegotiationMarketModal";
 import type {
   DeleteTarget,
   ExpenseItem,
@@ -36,6 +37,7 @@ export default function PetaniClient({
   const [message, setMessage] = useState<ToastMessage | null>(null);
 
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [negotiationProduct, setNegotiationProduct] = useState<Product | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
   const [finishTarget, setFinishTarget] = useState<FinishTarget | null>(null);
 
@@ -177,6 +179,7 @@ export default function PetaniClient({
           onCloseAddForm={() => setShowAddForm(false)}
           onMessage={setMessage}
           onEditProduct={setEditingProduct}
+          onConfigureNegotiation={setNegotiationProduct}
           onFinishProduct={setFinishTarget}
           onDeleteProduct={setDeleteTarget}
         />
@@ -259,6 +262,12 @@ export default function PetaniClient({
       <EditHarvestModal
         product={editingProduct}
         onClose={() => setEditingProduct(null)}
+        onMessage={setMessage}
+      />
+
+      <NegotiationMarketModal
+        product={negotiationProduct}
+        onClose={() => setNegotiationProduct(null)}
         onMessage={setMessage}
       />
     </div>

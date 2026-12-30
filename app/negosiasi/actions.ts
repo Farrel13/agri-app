@@ -118,6 +118,24 @@ export async function startNegotiationAction(input: StartNegotiationInput) {
       };
     }
 
+    if (isDirectFarmer && !product.isNegotiable) {
+      return {
+        success: false,
+        message: `Produk panen "${product.name}" belum dibuka untuk negosiasi oleh petani.`,
+      };
+    }
+
+    const minQty =
+      product.minNegotiationQty && product.minNegotiationQty > 0
+        ? product.minNegotiationQty
+        : 1;
+    if (quantity < minQty) {
+      return {
+        success: false,
+        message: `Minimal pembelian untuk negosiasi "${product.name}" adalah ${minQty} ${product.unit}.`,
+      };
+    }
+
     // Cek apakah sudah ada negosiasi aktif untuk produk & pasangan ini
     const existingOpen = await prisma.negotiation.findFirst({
       where: {
@@ -276,7 +294,11 @@ export async function sendNegotiationCounterAction(input: CounterNegotiationInpu
 
     const negotiation = await prisma.negotiation.findUnique({
       where: { id: negotiationId },
-      include: { product: { select: { name: true, unit: true, stock: true } } },
+      include: {
+        product: {
+          select: { name: true, unit: true, stock: true, minNegotiationQty: true },
+        },
+      },
     });
 
     if (!negotiation) {
@@ -304,6 +326,17 @@ export async function sendNegotiationCounterAction(input: CounterNegotiationInpu
       return {
         success: false,
         message: `Jumlah melebihi stok tersedia (${negotiation.product.stock} ${negotiation.product.unit}).`,
+      };
+    }
+
+    const minQty =
+      negotiation.product.minNegotiationQty && negotiation.product.minNegotiationQty > 0
+        ? negotiation.product.minNegotiationQty
+        : 1;
+    if (parsedQty !== null && parsedQty < minQty) {
+      return {
+        success: false,
+        message: `Minimal pembelian untuk negosiasi produk ini adalah ${minQty} ${negotiation.product.unit}.`,
       };
     }
 
@@ -473,4 +506,114 @@ export async function respondNegotiationAction(
 
 export async function createOrderFromNegotiationAction(negotiationId: string) {
   return executeCheckoutFromNegotiation(negotiationId);
+}
+
+export interface UpdateProductNegotiationSettingsInput {
+  productId: string;
+  isNegotiable: boolean;
+  minNegotiationQty: number | null;
+}
+
+/**
+ * Mengatur apakah produk panen milik Petani bisa dinegosiasikan beserta minimal jumlah belinya.
+ */
+export async function updateProductNegotiationSettingsAction(
+  input: UpdateProductNegotiationSettingsInput
+) {
+  try {
+    const auth = await getAuthorizedNegotiatorSession();
+    if (!auth.ok) {
+      return { success: false, message: auth.message };
+    }
+    const { session } = auth;
+
+    if (session.user.role !== "PETANI") {
+      return {
+        success: false,
+        message: "Pengaturan produk yang dapat dinego hanya tersedia untuk role Petani.",
+      };
+    }
+
+    const rateCheck = await checkServerActionRateLimit(
+      "update_nego_settings",
+      session.user.id,
+      30,
+      60 * 1000
+    );
+    if (!rateCheck.allowed) {
+      return { success: false, message: rateCheck.message };
+    }
+
+    const productId = (input.productId || "").trim();
+    const isNegotiable = Boolean(input.isNegotiable);
+    const parsedMinQty =
+      input.minNegotiationQty !== null &&
+      input.minNegotiationQty !== undefined &&
+      String(input.minNegotiationQty).trim() !== ""
+        ? Math.floor(Number(input.minNegotiationQty))
+        : null;
+
+    if (!productId) {
+      return { success: false, message: "Produk tidak valid." };
+    }
+
+    const product = await prisma.product.findUnique({
+      where: { id: productId },
+      select: {
+        id: true,
+        name: true,
+        unit: true,
+        stock: true,
+        userId: true,
+        isVerified: true,
+      },
+    });
+
+    if (!product || product.userId !== session.user.id || product.isVerified) {
+      return {
+        success: false,
+        message: "Komoditas panen milik Anda tidak ditemukan.",
+      };
+    }
+
+    if (isNegotiable) {
+      if (parsedMinQty === null || !Number.isInteger(parsedMinQty) || parsedMinQty < 1) {
+        return {
+          success: false,
+          message: "Isi minimal beli untuk negosiasi (minimal 1).",
+        };
+      }
+      if (parsedMinQty > product.stock) {
+        return {
+          success: false,
+          message: `Minimal beli (${parsedMinQty} ${product.unit}) tidak boleh melebihi stok tersedia (${product.stock} ${product.unit}).`,
+        };
+      }
+    }
+
+    await prisma.product.update({
+      where: { id: product.id },
+      data: {
+        isNegotiable,
+        minNegotiationQty: isNegotiable ? parsedMinQty : null,
+      },
+    });
+
+    revalidatePath("/negosiasi");
+    revalidatePath("/hub");
+    revalidatePath("/petani");
+
+    return {
+      success: true,
+      message: isNegotiable
+        ? `"${product.name}" dibuka untuk negosiasi (minimal beli ${parsedMinQty} ${product.unit}).`
+        : `Negosiasi untuk "${product.name}" dinonaktifkan.`,
+    };
+  } catch (error) {
+    console.error("Gagal memperbarui pengaturan negosiasi produk:", error);
+    return {
+      success: false,
+      message: "Terjadi kesalahan saat menyimpan pengaturan negosiasi.",
+    };
+  }
 }

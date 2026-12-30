@@ -61,6 +61,11 @@ export default function NegotiationCatalogTab({
           {filteredProducts.map((p) => {
             const signal = p.marketSignal;
             const hasSurge = Boolean(signal && signal.fairSurgePct > 0);
+            const minQty =
+              p.minNegotiationQty && p.minNegotiationQty > 0
+                ? p.minNegotiationQty
+                : null;
+            const stockBelowMin = Boolean(minQty && p.stock < minQty);
             return (
               <div
                 key={p.id}
@@ -100,6 +105,17 @@ export default function NegotiationCatalogTab({
                     </span>
                   </div>
 
+                  {minQty && (
+                    <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1">
+                      <span>
+                        Minimal Beli untuk Nego:{" "}
+                        <strong>
+                          {minQty} {p.unit}
+                        </strong>
+                      </span>
+                    </div>
+                  )}
+
                   {signal && (
                     <div
                       className={`rounded-xl p-2.5 text-[11px] border ${
@@ -130,10 +146,12 @@ export default function NegotiationCatalogTab({
                 <button
                   type="button"
                   onClick={() => onSelectProduct(p)}
-                  disabled={currentUserRole === "ADMIN"}
-                  className="w-full py-2 rounded-xl bg-[#143628] hover:bg-[#0e271d] text-white text-xs font-bold transition cursor-pointer disabled:opacity-50"
+                  disabled={currentUserRole === "ADMIN" || stockBelowMin}
+                  className="w-full py-2 rounded-xl bg-[#143628] hover:bg-[#0e271d] text-white text-xs font-bold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Buka Ruang Negosiasi Langsung
+                  {stockBelowMin
+                    ? `Stok kurang dari min. beli (${minQty} ${p.unit})`
+                    : "Buka Ruang Negosiasi Langsung"}
                 </button>
               </div>
             );

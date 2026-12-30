@@ -43,6 +43,7 @@ export interface SerializedNegotiation {
     priceFarmer: number;
     priceHub: number | null;
     isVerified: boolean;
+    minNegotiationQty: number | null;
   };
   seller: { id: string; name: string; username: string; role: Role };
   buyer: { id: string; name: string; username: string; role: Role };
@@ -61,7 +62,18 @@ export interface OpenNegotiableProduct {
   sellerName: string;
   sellerUsername: string;
   sellerRole: string;
+  minNegotiationQty: number | null;
   marketSignal: SupplyDemandSignal | null;
+}
+
+export interface FarmerOwnProduct {
+  id: string;
+  name: string;
+  unit: string;
+  stock: number;
+  priceFarmer: number;
+  isNegotiable: boolean;
+  minNegotiationQty: number | null;
 }
 
 export interface NegosiasiClientProps {
@@ -69,6 +81,7 @@ export interface NegosiasiClientProps {
   currentUserRole: Role;
   negotiations: SerializedNegotiation[];
   openProducts: OpenNegotiableProduct[];
+  farmerProducts?: FarmerOwnProduct[];
   initialProductId?: string | null;
 }
 

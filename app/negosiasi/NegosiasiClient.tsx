@@ -7,29 +7,34 @@ import {
   sendNegotiationCounterAction,
   respondNegotiationAction,
   createOrderFromNegotiationAction,
+  updateProductNegotiationSettingsAction,
 } from "./actions";
 import type { NegosiasiClientProps, OpenNegotiableProduct } from "./_types";
 import NegotiationListPanel from "./_components/NegotiationListPanel";
 import NegotiationChatPanel from "./_components/NegotiationChatPanel";
 import NegotiationCatalogTab from "./_components/NegotiationCatalogTab";
 import StartNegotiationModal from "./_components/StartNegotiationModal";
+import FarmerNegotiableProductsTab from "./_components/FarmerNegotiableProductsTab";
 
 export default function NegosiasiClient({
   currentUserId,
   currentUserRole,
   negotiations,
   openProducts,
+  farmerProducts = [],
   initialProductId = null,
 }: NegosiasiClientProps) {
   const router = useRouter();
   const matchedInitialProduct = initialProductId
     ? openProducts.find((p) => p.id === initialProductId) ?? null
     : null;
-  const [activeTab, setActiveTab] = useState<"RUANG" | "KATALOG_NEGO">(
+  const [activeTab, setActiveTab] = useState<"RUANG" | "KATALOG_NEGO" | "ATUR_PRODUK">(
     matchedInitialProduct
       ? "KATALOG_NEGO"
       : negotiations.length > 0
       ? "RUANG"
+      : currentUserRole === "PETANI"
+      ? "ATUR_PRODUK"
       : "KATALOG_NEGO"
   );
   const [selectedId, setSelectedId] = useState<string | null>(
@@ -112,6 +117,22 @@ export default function NegosiasiClient({
     }
   };
 
+  const handleSaveFarmerNegotiationSettings = async (payload: {
+    productId: string;
+    isNegotiable: boolean;
+    minNegotiationQty: number | null;
+  }) => {
+    setLoading(true);
+    const res = await updateProductNegotiationSettingsAction(payload);
+    setLoading(false);
+    setToast({ success: res.success, text: res.message });
+    if (res.success) {
+      router.refresh();
+    }
+  };
+
+  const negotiableCount = farmerProducts.filter((p) => p.isNegotiable).length;
+
   return (
     <div className="p-4 max-w-7xl mx-auto space-y-4 font-sans">
       <div className="bg-linear-to-r from-[#143628] to-[#0e271d] text-white rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -152,6 +173,19 @@ export default function NegosiasiClient({
           >
             Mulai Nego Langsung ({openProducts.length})
           </button>
+          {currentUserRole === "PETANI" && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("ATUR_PRODUK")}
+              className={`flex-1 md:flex-initial whitespace-nowrap text-center px-3.5 py-2 rounded-lg transition cursor-pointer ${
+                activeTab === "ATUR_PRODUK"
+                  ? "bg-white text-[#143628] font-bold"
+                  : "text-white/80 hover:text-white"
+              }`}
+            >
+              Atur Produk Nego ({negotiableCount}/{farmerProducts.length})
+            </button>
+          )}
         </div>
       </div>
 
@@ -197,6 +231,14 @@ export default function NegosiasiClient({
           openProducts={openProducts}
           currentUserRole={currentUserRole}
           onSelectProduct={setTargetProduct}
+        />
+      )}
+
+      {activeTab === "ATUR_PRODUK" && currentUserRole === "PETANI" && (
+        <FarmerNegotiableProductsTab
+          products={farmerProducts}
+          loading={loading}
+          onSaveSettings={handleSaveFarmerNegotiationSettings}
         />
       )}
 

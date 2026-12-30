@@ -188,6 +188,10 @@ model Product {
   normalPriceBeforeClearance Int?      // Harga normal terkunci sebelum diskon (anti diskon palsu)
   clearanceActivatedAt       DateTime?
 
+  // Pengaturan Negosiasi oleh Petani
+  isNegotiable      Boolean   @default(false) // Apakah komoditas ini dibuka petani untuk negosiasi
+  minNegotiationQty Int?      // Minimal jumlah beli untuk bisa mengajukan negosiasi (diisi petani)
+
   // Relasi Petani (Penanam)
   userId         String
   user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)

@@ -89,12 +89,22 @@ export default function HubVerifikasiTab({
                     </td>
                     <td className="py-3 px-3 text-right">
                       <div className="inline-flex items-center gap-1.5 justify-end">
-                        <Link
-                          href={`/negosiasi?productId=${encodeURIComponent(item.id)}`}
-                          className="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold px-3 py-2 rounded-xl transition text-xs"
-                        >
-                          Nego
-                        </Link>
+                        {item.isNegotiable && (
+                          <Link
+                            href={`/negosiasi?productId=${encodeURIComponent(item.id)}`}
+                            title={
+                              item.minNegotiationQty
+                                ? `Minimal beli untuk nego: ${item.minNegotiationQty} ${item.unit}`
+                                : "Ajukan negosiasi langsung ke petani"
+                            }
+                            className="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold px-3 py-2 rounded-xl transition text-xs"
+                          >
+                            Nego
+                            {item.minNegotiationQty
+                              ? ` (Min. ${item.minNegotiationQty})`
+                              : ""}
+                          </Link>
+                        )}
                         <button
                           type="button"
                           onClick={() => onVerify(item)}

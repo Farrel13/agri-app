@@ -26,7 +26,13 @@ function StartNegotiationForm({
   onClose: () => void;
   onSubmit: StartNegotiationModalProps["onSubmit"];
 }) {
-  const [offerQty, setOfferQty] = useState(String(Math.min(10, product.stock)));
+  const minQty =
+    product.minNegotiationQty && product.minNegotiationQty > 0
+      ? product.minNegotiationQty
+      : 1;
+  const [offerQty, setOfferQty] = useState(
+    String(Math.min(Math.max(minQty, 1), product.stock))
+  );
   const [offerPrice, setOfferPrice] = useState(
     String(product.marketSignal?.adjustedFairPrice ?? product.displayPrice)
   );
@@ -87,17 +93,22 @@ function StartNegotiationForm({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold text-stone-700 mb-1">
-                Jumlah ({product.unit})
+                Jumlah ({product.unit}){minQty > 1 ? ` · Min. ${minQty}` : ""}
               </label>
               <input
                 type="number"
                 required
-                min="1"
+                min={minQty}
                 max={product.stock}
                 value={offerQty}
                 onChange={(e) => setOfferQty(e.target.value)}
                 className="w-full border border-stone-300 rounded-xl px-3 py-2 font-semibold outline-none focus:border-[#143628]"
               />
+              {minQty > 1 && (
+                <p className="text-[10px] text-emerald-800 mt-1 font-medium">
+                  Minimal beli dari penjual: {minQty} {product.unit} (stok: {product.stock} {product.unit})
+                </p>
+              )}
             </div>
             <div>
               <label className="block font-semibold text-stone-700 mb-1">
