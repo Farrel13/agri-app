@@ -43,18 +43,18 @@ export async function verifyProductAction(formData: FormData) {
       rawOfferPrice !== null && rawOfferPrice !== undefined && String(rawOfferPrice).trim() !== ""
         ? Math.floor(Number(rawOfferPrice))
         : null;
-    const rawPaymentMethod = ((formData.get("paymentMethod") as string) || "TRANSFER_BANK").trim().toUpperCase();
-    const allowedPaymentMethods = new Set(["TRANSFER_BANK", "QRIS", "E_WALLET", "COD"]);
+    const rawPaymentMethod = ((formData.get("paymentMethod") as string) || "QRIS").trim().toUpperCase();
+    const allowedPaymentMethods = new Set(["QRIS", "TRANSFER_BANK", "E_WALLET", "SALDO_PENDAPATAN"]);
     const paymentMethod = allowedPaymentMethods.has(rawPaymentMethod)
       ? rawPaymentMethod
-      : "TRANSFER_BANK";
+      : "QRIS";
     const paymentLabelMap: Record<string, string> = {
-      TRANSFER_BANK: "Transfer Bank",
       QRIS: "QRIS",
+      TRANSFER_BANK: "Transfer Bank",
       E_WALLET: "E-Wallet",
-      COD: "Tunai / COD",
+      SALDO_PENDAPATAN: "Saldo Pendapatan",
     };
-    const paymentLabel = paymentLabelMap[paymentMethod] || "Transfer Bank";
+    const paymentLabel = paymentLabelMap[paymentMethod] || "QRIS";
     const rawQuantity = formData.get("quantity");
     const description = (formData.get("description") as string)?.trim().slice(0, 500) || null;
     const priceJustification = (formData.get("priceJustification") as string | null)?.trim().slice(0, 500) || null;

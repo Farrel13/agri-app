@@ -17,6 +17,7 @@ import HubKeuanganTab from "./_components/HubKeuanganTab";
 import VerifyProductModal from "./_components/VerifyProductModal";
 import EditStoreProductModal from "./_components/EditStoreProductModal";
 import AddExpenseModal from "./_components/AddExpenseModal";
+import { computeFilteredFinancialData } from "./_utils";
 
 export type { HubSalesItem, HubExpenseItem, BenchmarkItem } from "./_types";
 
@@ -36,6 +37,9 @@ export default function HubClient({
   const [deleteExpenseTarget, setDeleteExpenseTarget] = useState<HubExpenseItem | null>(null);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<ToastMessage | null>(null);
+
+  const hubFinancialAll = computeFilteredFinancialData(salesEvents, expenses, "SEMUA", myStoreProducts);
+  const availableHubBalance = Math.max(0, hubFinancialAll.netProfit);
 
   useEffect(() => {
     if (message) {
@@ -181,6 +185,7 @@ export default function HubClient({
       <VerifyProductModal
         product={verifyingProduct}
         benchmarkPrices={benchmarkPrices}
+        availableBalance={availableHubBalance}
         onClose={() => setVerifyingProduct(null)}
         onToast={setMessage}
       />

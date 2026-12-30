@@ -13,9 +13,19 @@ import { verifyProductAction } from "../actions";
 import type { BenchmarkItem, HubProduct, ToastMessage } from "../_types";
 import { findMatchingBenchmark } from "../_utils";
 
+type HubPaymentMethod = "QRIS" | "TRANSFER_BANK" | "E_WALLET" | "SALDO_PENDAPATAN";
+
+const PAYMENT_METHODS: HubPaymentMethod[] = [
+  "QRIS",
+  "TRANSFER_BANK",
+  "E_WALLET",
+  "SALDO_PENDAPATAN",
+];
+
 interface VerifyProductModalProps {
   product: HubProduct | null;
   benchmarkPrices: BenchmarkItem[];
+  availableBalance?: number;
   onClose: () => void;
   onToast: (msg: ToastMessage | null) => void;
 }
@@ -23,6 +33,7 @@ interface VerifyProductModalProps {
 interface VerifyProductFormProps {
   product: HubProduct;
   benchmarkPrices: BenchmarkItem[];
+  availableBalance: number;
   onClose: () => void;
   onToast: (msg: ToastMessage | null) => void;
 }
@@ -30,18 +41,22 @@ interface VerifyProductFormProps {
 function VerifyProductForm({
   product,
   benchmarkPrices,
+  availableBalance,
   onClose,
   onToast,
 }: VerifyProductFormProps) {
   const [verifyQty, setVerifyQty] = useState(product.stock.toString());
   const [offerPriceFarmer, setOfferPriceFarmer] = useState(product.priceFarmer.toString());
   const [verifyPriceHub, setVerifyPriceHub] = useState(product.priceFarmer.toString());
-  const [paymentMethod, setPaymentMethod] = useState<"TRANSFER_BANK" | "QRIS" | "E_WALLET" | "COD">("TRANSFER_BANK");
+  const [paymentMethod, setPaymentMethod] = useState<HubPaymentMethod>("QRIS");
   const [verifyDesc, setVerifyDesc] = useState("");
   const [loading, setLoading] = useState(false);
   const [profitGuardAlert, setProfitGuardAlert] = useState<ProfitGuardResult | null>(null);
 
   const effectiveOfferPrice = Math.max(1, Number(offerPriceFarmer) || 0);
+  const totalPayToFarmer = Math.max(0, Number(verifyQty) || 0) * effectiveOfferPrice;
+  const isInsufficientBalance =
+    paymentMethod === "SALDO_PENDAPATAN" && availableBalance < totalPayToFarmer;
 
   const bench = findMatchingBenchmark(product.name, benchmarkPrices);
   const deviationPreview = evaluatePriceDeviation({
@@ -95,6 +110,7 @@ function VerifyProductForm({
 
   const handleVerify = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isInsufficientBalance) return;
     const evaluation = evaluateListingProfitability({
       unitCost: effectiveOfferPrice,
       sellingPrice: Number(verifyPriceHub) || 0,
@@ -208,40 +224,65 @@ function VerifyProductForm({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label className="block font-semibold text-stone-700 mb-1">
-              Harga Jual Toko (Rp / {product.unit})
-            </label>
-            <input
-              type="number"
-              required
-              min={effectiveOfferPrice}
-              value={verifyPriceHub}
-              onChange={(e) => setVerifyPriceHub(e.target.value)}
-              className="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm font-semibold text-stone-900 outline-none focus:border-[#143628]"
-            />
-          </div>
+        <div>
+          <label className="block font-semibold text-stone-700 mb-1">
+            Harga Jual Toko (Rp / {product.unit})
+          </label>
+          <input
+            type="number"
+            required
+            min={effectiveOfferPrice}
+            value={verifyPriceHub}
+            onChange={(e) => setVerifyPriceHub(e.target.value)}
+            className="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm font-semibold text-stone-900 outline-none focus:border-[#143628]"
+          />
+        </div>
 
-          <div>
-            <label className="block font-semibold text-stone-700 mb-1">
-              Metode Pembayaran ke Petani
+        {/* Metode Pembayaran (sama dengan Dashboard Restoran) */}
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="block font-semibold text-stone-700">
+              Metode Pembayaran
             </label>
-            <select
-              value={paymentMethod}
-              onChange={(e) =>
-                setPaymentMethod(
-                  e.target.value as "TRANSFER_BANK" | "QRIS" | "E_WALLET" | "COD"
-                )
-              }
-              className="w-full border border-stone-300 bg-white rounded-xl px-3 py-2 text-sm font-semibold text-stone-900 outline-none focus:border-[#143628]"
-            >
-              <option value="TRANSFER_BANK">Transfer Bank</option>
-              <option value="QRIS">QRIS</option>
-              <option value="E_WALLET">E-Wallet</option>
-              <option value="COD">Tunai / COD</option>
-            </select>
+            <span className="text-[11px] font-semibold text-[#143628]">
+              Saldo Pendapatan: Rp {availableBalance.toLocaleString("id-ID")}
+            </span>
           </div>
+          <div className="grid grid-cols-2 gap-2">
+            {PAYMENT_METHODS.map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setPaymentMethod(m)}
+                className={`py-2 px-1.5 rounded-xl text-xs font-semibold transition text-center cursor-pointer ${
+                  paymentMethod === m
+                    ? "bg-[#143628] text-white"
+                    : "bg-stone-100 text-stone-600 hover:bg-stone-200"
+                }`}
+              >
+                {m === "QRIS"
+                  ? "QRIS"
+                  : m === "TRANSFER_BANK"
+                  ? "Transfer"
+                  : m === "E_WALLET"
+                  ? "E-Wallet"
+                  : "Saldo Pendapatan"}
+              </button>
+            ))}
+          </div>
+          {paymentMethod === "SALDO_PENDAPATAN" && (
+            <p
+              className={`mt-1.5 text-[11px] rounded-xl px-2.5 py-1.5 border ${
+                isInsufficientBalance
+                  ? "bg-rose-50 text-rose-700 border-rose-200 font-semibold"
+                  : "bg-emerald-50 text-emerald-800 border-emerald-200"
+              }`}
+            >
+              {isInsufficientBalance
+                ? `Saldo pendapatan tidak cukup (kurang Rp ${(totalPayToFarmer - availableBalance).toLocaleString("id-ID")}).`
+                : `Saldo pendapatan cukup. Sisa estimasi setelah beli: Rp ${(availableBalance - totalPayToFarmer).toLocaleString("id-ID")}.`}
+            </p>
+          )}
         </div>
 
         <div>
@@ -326,7 +367,7 @@ function VerifyProductForm({
           </button>
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || isInsufficientBalance}
             className="flex-1 py-2.5 rounded-xl bg-[#143628] hover:bg-[#0e271d] text-white font-semibold transition cursor-pointer disabled:opacity-50"
           >
             {loading ? "Memproses..." : "Beli & Pasang di Etalase"}
@@ -340,6 +381,7 @@ function VerifyProductForm({
 export default function VerifyProductModal({
   product,
   benchmarkPrices,
+  availableBalance = 0,
   onClose,
   onToast,
 }: VerifyProductModalProps) {
@@ -355,6 +397,7 @@ export default function VerifyProductModal({
           key={product.id}
           product={product}
           benchmarkPrices={benchmarkPrices}
+          availableBalance={availableBalance}
           onClose={onClose}
           onToast={onToast}
         />
