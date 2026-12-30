@@ -266,7 +266,7 @@ export default function HubKeuanganTab({
         <div className="bg-white rounded-xl border border-stone-200 shadow-2xs p-4 space-y-3">
           <div className="flex justify-between items-center border-b border-stone-100 pb-2">
             <h3 className="text-sm font-bold text-stone-900 flex items-center gap-1.5">
-              <span className="text-stone-600 font-bold">↓</span> Biaya Operasional Toko Hub
+              <span className="text-stone-600 font-bold">↓</span> Riwayat Pembelian Panen &amp; Biaya Operasional
             </h3>
             <span className="text-xs text-stone-600 font-medium">
               {filteredFinancialData.manualExpenses.length} catatan

@@ -103,12 +103,54 @@ export async function verifyProductAction(formData: FormData) {
       }
 
       const agreedPurchasePrice = parsedOfferPrice ?? source.priceFarmer;
+      const totalPurchaseAmount = buyQuantity * agreedPurchasePrice;
 
       // Validasi harga jual Hub tidak boleh di bawah harga beli ke petani (saat pembelian awal)
       if (priceHub < agreedPurchasePrice) {
         throw new Error(
           `PRICE_TOO_LOW:Harga jual toko tidak boleh lebih rendah dari harga beli ke petani (Rp ${agreedPurchasePrice.toLocaleString("id-ID")}).`
         );
+      }
+
+      // Validasi kecukupan Saldo Pendapatan di server jika pedagang membayar pakai Saldo Pendapatan
+      if (paymentMethod === "SALDO_PENDAPATAN") {
+        const [paidOrders, existingExpenses] = await Promise.all([
+          tx.order.findMany({
+            where: {
+              hubId: session.user.id,
+              status: { in: ["DIPROSES_HUB", "DIKIRIM", "SELESAI"] },
+            },
+            include: {
+              items: {
+                include: {
+                  product: {
+                    select: { originPriceFarmer: true, priceFarmer: true },
+                  },
+                },
+              },
+            },
+          }),
+          tx.expense.aggregate({
+            where: { userId: session.user.id },
+            _sum: { amount: true },
+          }),
+        ]);
+
+        let totalGrossMargin = 0;
+        for (const ord of paidOrders) {
+          for (const it of ord.items) {
+            const farmerUnit = it.product.originPriceFarmer ?? it.product.priceFarmer;
+            totalGrossMargin += it.subtotal - farmerUnit * it.quantity;
+          }
+        }
+        const totalRecordedExpenses = existingExpenses._sum.amount ?? 0;
+        const availableBalance = Math.max(0, totalGrossMargin - totalRecordedExpenses);
+
+        if (availableBalance < totalPurchaseAmount) {
+          throw new Error(
+            `SALDO_TIDAK_CUKUP:Saldo pendapatan tidak mencukupi (tersedia Rp ${availableBalance.toLocaleString("id-ID")}, dibutuhkan Rp ${totalPurchaseAmount.toLocaleString("id-ID")}).`
+          );
+        }
       }
 
       // Evaluasi Asymmetric Tolerance Band + Sinyal Supply-Demand terhadap HET Konsumen BPS/Bapanas
@@ -268,6 +310,19 @@ export async function verifyProductAction(formData: FormData) {
         });
         targetHubProductId = createdHub.id;
       }
+
+      // 3b. Catat riwayat pembelian panen ke buku kas/pengeluaran Hub agar muncul di Laporan Keuangan & memotong Saldo Pendapatan
+      await tx.expense.create({
+        data: {
+          userId: session.user.id,
+          productId: targetHubProductId,
+          title: `Beli Panen: ${source.name} (${buyQuantity} ${source.unit})`,
+          category: "BELI_PANEN",
+          amount: totalPurchaseAmount,
+          notes: `Dari petani ${source.user?.name || "Mitra Tani"} @ Rp ${agreedPurchasePrice.toLocaleString("id-ID")}/${source.unit} · Metode: ${paymentLabel}`,
+          date: new Date(),
+        },
+      });
 
       // Catat Jejak Audit Harga Permanen (Append-Only)
       await recordPriceAuditLog(tx, {

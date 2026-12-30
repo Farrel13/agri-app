@@ -96,6 +96,7 @@ export function computeFilteredFinancialData(
 }
 
 export function formatExpenseCategory(category: string): string {
+  if (category === "BELI_PANEN") return "Beli Panen Petani";
   if (category === "LOGISTIK") return "Logistik / Bensin";
   if (category === "OPERASIONAL") return "Operasional Toko";
   return category;
