@@ -60,7 +60,23 @@ export interface CartItem {
   quantity: number;
 }
 
-export type RestoranTab = "KATALOG" | "KEUANGAN";
+export interface FarmerHarvestProduct {
+  id: string;
+  name: string;
+  description?: string | null;
+  stock: number;
+  unit: string;
+  priceFarmer: number;
+  imageUrl?: string | null;
+  user: {
+    id: string;
+    name: string | null;
+    city?: string | null;
+    province?: string | null;
+  };
+}
+
+export type RestoranTab = "KATALOG" | "PETANI" | "KEUANGAN";
 
 export type ProductSortBy =
   | "DEFAULT"
@@ -82,6 +98,7 @@ export interface ToastMessage {
 
 export interface RestoranClientProps {
   products: Product[];
+  farmerProducts?: FarmerHarvestProduct[];
   userAddresses: Address[];
   benchmarkPrices?: BenchmarkItem[];
   financialData: RestoranFinancialPayload;

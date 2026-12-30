@@ -18,41 +18,87 @@ export default async function DashboardRestoran() {
     redirect("/");
   }
 
-  // Ambil produk yang sudah diverifikasi oleh Hub (yang tidak diblokir) dan stoknya masih > 0
-  const rawCatalog = await prisma.product.findMany({
-    where: {
-      isVerified: true,
-      stock: { gt: 0 },
-      verifiedBy: { isBlocked: false },
-    },
-    include: {
-      user: {
-        select: { id: true, name: true }, // Asal Petani
+  // Ambil produk terverifikasi Hub dan panen langsung Petani secara paralel
+  const [rawCatalog, rawFarmerProducts] = await Promise.all([
+    prisma.product.findMany({
+      where: {
+        isVerified: true,
+        stock: { gt: 0 },
+        verifiedBy: { isBlocked: false },
       },
-      verifiedBy: {
-        select: {
-          id: true,
-          name: true, // Toko Pedagang (Hub)
-          addresses: {
-            select: {
-              city: true,
-              province: true,
-              isPrimary: true,
+      include: {
+        user: {
+          select: { id: true, name: true }, // Asal Petani
+        },
+        verifiedBy: {
+          select: {
+            id: true,
+            name: true, // Toko Pedagang (Hub)
+            addresses: {
+              select: {
+                city: true,
+                province: true,
+                isPrimary: true,
+              },
+              orderBy: { isPrimary: "desc" },
+              take: 1,
             },
-            orderBy: { isPrimary: "desc" },
-            take: 1,
+          },
+        },
+        reviews: {
+          select: {
+            id: true,
+            rating: true,
+            comment: true,
           },
         },
       },
-      reviews: {
-        select: {
-          id: true,
-          rating: true,
-          comment: true,
+      orderBy: { updatedAt: "desc" },
+    }),
+    prisma.product.findMany({
+      where: {
+        isVerified: false,
+        stock: { gt: 0 },
+        user: { isBlocked: false },
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            addresses: {
+              select: {
+                city: true,
+                province: true,
+                isPrimary: true,
+              },
+              orderBy: { isPrimary: "desc" },
+              take: 1,
+            },
+          },
         },
       },
-    },
-    orderBy: { updatedAt: "desc" },
+      orderBy: { updatedAt: "desc" },
+    }),
+  ]);
+
+  const farmerProducts = rawFarmerProducts.map((p) => {
+    const farmerAddr = p.user?.addresses?.[0] ?? null;
+    return {
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      stock: p.stock,
+      unit: p.unit,
+      priceFarmer: p.priceFarmer,
+      imageUrl: p.imageUrl,
+      user: {
+        id: p.user.id,
+        name: p.user.name,
+        city: farmerAddr?.city ?? null,
+        province: farmerAddr?.province ?? null,
+      },
+    };
   });
 
   const catalog = rawCatalog.map((p) => {
@@ -103,6 +149,7 @@ export default async function DashboardRestoran() {
   return (
     <RestoranClient
       products={catalog}
+      farmerProducts={farmerProducts}
       userAddresses={addresses}
       benchmarkPrices={benchmarks}
       financialData={financialData}

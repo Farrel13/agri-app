@@ -51,8 +51,6 @@ export interface Product {
   isClearance?: boolean;
   clearanceNote?: string | null;
   normalPriceBeforeClearance?: number | null;
-  isNegotiable?: boolean;
-  minNegotiationQty?: number | null;
   imageUrl?: string | null;
   imageExpiresAt?: Date | string | null;
   createdAt: Date | string;

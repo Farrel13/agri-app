@@ -108,8 +108,11 @@ export async function placeOrderAction(payload: PlaceOrderPayload): Promise<Plac
 
     const productMap = new Map(dbProducts.map((p) => [p.id, p]));
 
-    // Kelompokkan item berdasarkan Hub pemilik produk (Multi-Vendor Split Order)
-    const itemsByHub = new Map<string, { product: typeof dbProducts[0]; quantity: number }[]>();
+    // Kelompokkan item berdasarkan Penjual (Toko Hub atau Petani Langsung)
+    const itemsBySeller = new Map<
+      string,
+      { isDirectFarmer: boolean; items: { product: typeof dbProducts[0]; quantity: number }[] }
+    >();
 
     const defaultHub = await prisma.user.findFirst({ where: { role: "HUB" } });
 
@@ -127,29 +130,30 @@ export async function placeOrderAction(payload: PlaceOrderPayload): Promise<Plac
         throw new Error(`Stok untuk "${product.name}" tidak mencukupi (tersisa ${product.stock} ${product.unit}).`);
       }
 
-      const hubId = product.verifiedById || defaultHub?.id;
-      if (!hubId) {
-        throw new Error(`Produk "${product.name}" belum memiliki toko Hub yang ditunjuk.`);
+      const isDirectFarmer = !product.isVerified && !product.verifiedById;
+      const sellerId = isDirectFarmer ? product.userId : (product.verifiedById || defaultHub?.id);
+      if (!sellerId) {
+        throw new Error(`Produk "${product.name}" belum memiliki penjual yang valid.`);
       }
 
-      if (!itemsByHub.has(hubId)) {
-        itemsByHub.set(hubId, []);
+      if (!itemsBySeller.has(sellerId)) {
+        itemsBySeller.set(sellerId, { isDirectFarmer, items: [] });
       }
-      itemsByHub.get(hubId)!.push({ product, quantity: item.quantity });
+      itemsBySeller.get(sellerId)!.items.push({ product, quantity: item.quantity });
     }
 
     const createdOrderNumbers: string[] = [];
     const isBalancePayment = paymentMethod === "SALDO_PENDAPATAN";
     let grandTotalAllHubs = 0;
-    for (const [, hubItems] of itemsByHub.entries()) {
+    for (const [, sellerGroup] of itemsBySeller.entries()) {
       let sub = 0;
-      for (const { product, quantity } of hubItems) {
+      for (const { product, quantity } of sellerGroup.items) {
         sub += (product.priceHub || product.priceFarmer) * quantity;
       }
       grandTotalAllHubs += sub + 15000;
     }
 
-    // Eksekusi transaksi database: Buat pesanan per Hub secara independen
+    // Eksekusi transaksi database: Buat pesanan per Penjual secara independen
     await prisma.$transaction(async (tx) => {
       if (isBalancePayment) {
         const balance = await lockAndGetRestaurantBalance(tx, session.user.id);
@@ -160,16 +164,17 @@ export async function placeOrderAction(payload: PlaceOrderPayload): Promise<Plac
         }
       }
 
-      let hubIndex = 1;
+      let sellerIndex = 1;
       const paidAtNow = new Date();
 
-      for (const [hubId, hubItems] of itemsByHub.entries()) {
-        const orderNumber = `ORD-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}${itemsByHub.size > 1 ? `-${hubIndex++}` : ""}`;
-        const deliveryFee = 15000; // Ongkir per hub
+      for (const [sellerId, sellerGroup] of itemsBySeller.entries()) {
+        const { isDirectFarmer, items: sellerItems } = sellerGroup;
+        const orderNumber = `ORD-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}${itemsBySeller.size > 1 ? `-${sellerIndex++}` : ""}`;
+        const deliveryFee = 15000; // Ongkir per penjual
         let totalAmount = 0;
         const orderItemsData = [];
 
-        for (const { product, quantity } of hubItems) {
+        for (const { product, quantity } of sellerItems) {
           const price = product.priceHub || product.priceFarmer;
           const subtotal = price * quantity;
           totalAmount += subtotal;
@@ -203,13 +208,17 @@ export async function placeOrderAction(payload: PlaceOrderPayload): Promise<Plac
           data: {
             orderNumber,
             buyerId: session.user.id,
-            hubId: hubId,
+            hubId: sellerId,
             addressId: finalAddressId,
             totalAmount,
             deliveryFee,
             finalAmount,
             status: isBalancePayment ? "DIPROSES_HUB" : "MENUNGGU_PEMBAYARAN",
-            notes: notes || "Pesanan bahan baku restoran segar.",
+            notes:
+              notes ||
+              (isDirectFarmer
+                ? "Pembelian panen langsung dari Petani oleh Restoran."
+                : "Pesanan bahan baku restoran segar."),
             items: {
               create: orderItemsData,
             },
@@ -224,18 +233,26 @@ export async function placeOrderAction(payload: PlaceOrderPayload): Promise<Plac
           },
         });
 
-        // Kirim notifikasi ke Hub
+        // Kirim notifikasi ke Penjual (Petani langsung atau Toko Hub)
         await tx.notification.create({
           data: {
-            userId: hubId,
-            title: isBalancePayment
+            userId: sellerId,
+            title: isDirectFarmer
+              ? isBalancePayment
+                ? `Panen Dibeli Langsung Restoran #${orderNumber} (LUNAS) 🌾`
+                : `Pesanan Langsung Restoran #${orderNumber} Masuk 🌾`
+              : isBalancePayment
               ? `Pesanan Baru #${orderNumber} (LUNAS) 📦`
               : `Pesanan Baru #${orderNumber} Masuk 📦`,
-            message: isBalancePayment
+            message: isDirectFarmer
+              ? isBalancePayment
+                ? `Restoran ${session.user.name} membeli hasil panen Anda secara langsung senilai Rp ${finalAmount.toLocaleString("id-ID")} (LUNAS via Saldo Pendapatan).`
+                : `Restoran ${session.user.name} memesan hasil panen Anda secara langsung senilai Rp ${finalAmount.toLocaleString("id-ID")} (Menunggu Pembayaran).`
+              : isBalancePayment
               ? `Restoran ${session.user.name} membuat dan membayar pesanan senilai Rp ${finalAmount.toLocaleString("id-ID")} via Saldo Pendapatan. Mohon siapkan barang.`
               : `Restoran ${session.user.name} membuat pesanan baru senilai Rp ${finalAmount.toLocaleString("id-ID")} (Menunggu Pembayaran).`,
             type: "PESANAN_BARU",
-            linkUrl: "/hub/pesanan",
+            linkUrl: isDirectFarmer ? "/petani" : "/hub/pesanan",
           },
         });
 
@@ -247,6 +264,7 @@ export async function placeOrderAction(payload: PlaceOrderPayload): Promise<Plac
     revalidatePath("/restoran/keuangan");
     revalidatePath("/restoran/pesanan");
     revalidatePath("/hub/pesanan");
+    revalidatePath("/petani");
 
     const message = isBalancePayment
       ? createdOrderNumbers.length > 1
@@ -369,7 +387,7 @@ export async function simulatePaymentAction(
           title: "Pembayaran Diterima! Siap Diproses 💰",
           message: `Pembayaran pesanan #${order.orderNumber} dari ${session.user.name} telah LUNAS via ${method === "SALDO_PENDAPATAN" ? "Saldo Pendapatan Restoran" : method}. Mohon siapkan barang.`,
           type: "PESANAN_BARU",
-          linkUrl: "/hub/pesanan",
+          linkUrl: order.hub?.role === "PETANI" ? "/petani" : "/hub/pesanan",
         },
       });
     });
@@ -378,6 +396,7 @@ export async function simulatePaymentAction(
     revalidatePath("/restoran/keuangan");
     revalidatePath("/restoran/pesanan");
     revalidatePath("/hub/pesanan");
+    revalidatePath("/petani");
 
     return {
       success: true,

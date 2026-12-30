@@ -24,11 +24,13 @@ import CatalogFiltersBar from "./_components/katalog/CatalogFiltersBar";
 import CatalogProductGrid from "./_components/katalog/CatalogProductGrid";
 import CartCheckoutPanel from "./_components/katalog/CartCheckoutPanel";
 import AddAddressModal from "./_components/katalog/AddAddressModal";
+import DirectFarmerMarketSection from "./_components/katalog/DirectFarmerMarketSection";
 
 export type { BenchmarkItem } from "./_types";
 
 export default function RestoranClient({
   products,
+  farmerProducts = [],
   userAddresses,
   benchmarkPrices = [],
   financialData,
@@ -223,6 +225,40 @@ export default function RestoranClient({
     }
   };
 
+  const handleDirectFarmerOrder = async (payload: {
+    productId: string;
+    quantity: number;
+    addressId: string;
+    paymentMethod: PaymentMethod;
+    notes: string;
+  }) => {
+    setLoading(true);
+    setMessage(null);
+
+    const res = await placeOrderAction({
+      items: [{ productId: payload.productId, quantity: payload.quantity }],
+      addressId: payload.addressId || undefined,
+      paymentMethod: payload.paymentMethod,
+      notes: payload.notes.trim() || undefined,
+    });
+
+    setLoading(false);
+    if (res.success) {
+      setMessage({
+        type: "success",
+        text: res.message || "Pesanan langsung ke petani berhasil dibuat!",
+      });
+      router.refresh();
+      return true;
+    } else {
+      setMessage({
+        type: "error",
+        text: res.message || "Gagal membuat pesanan ke petani.",
+      });
+      return false;
+    }
+  };
+
   const handleCreateAddress = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSavingAddress(true);
@@ -284,11 +320,15 @@ export default function RestoranClient({
             <h1 className="font-serif text-xl sm:text-2xl font-semibold text-stone-900 tracking-tight">
               {activeTab === "KATALOG"
                 ? "Katalog Bahan Baku"
+                : activeTab === "PETANI"
+                ? "Transaksi Langsung dengan Petani"
                 : "Laporan Keuangan & Hitungan Menu Restoran"}
             </h1>
             <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
               {activeTab === "KATALOG"
                 ? "Produk pangan segar terverifikasi dari Toko Hub mitra."
+                : activeTab === "PETANI"
+                ? "Beli hasil panen segar langsung dari petani tanpa menunggu pedagang Hub."
                 : "Hitung pengeluaran per menu hingga menjadi pendapatan dan pantau laba bersih restoran."}
             </p>
           </div>
@@ -304,6 +344,17 @@ export default function RestoranClient({
                 }`}
               >
                 Katalog Bahan
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("PETANI")}
+                className={`flex-1 sm:flex-initial whitespace-nowrap text-center px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                  activeTab === "PETANI"
+                    ? "bg-white text-[#143628] font-bold shadow-2xs"
+                    : "text-stone-600 hover:text-stone-900"
+                }`}
+              >
+                Transaksi Petani ({farmerProducts.length})
               </button>
               <button
                 type="button"
@@ -353,6 +404,17 @@ export default function RestoranClient({
             ingredients={financialData.ingredients}
             menuIngredientUsages={financialData.menuIngredientUsages}
             onNotify={setMessage}
+          />
+        ) : activeTab === "PETANI" ? (
+          <DirectFarmerMarketSection
+            farmerProducts={farmerProducts}
+            addresses={addresses}
+            selectedAddressId={selectedAddressId}
+            availableRevenueBalance={availableRevenueBalance}
+            loading={loading}
+            onSelectAddress={setSelectedAddressId}
+            onOpenAddressModal={() => setShowAddressModal(true)}
+            onPlaceDirectOrder={handleDirectFarmerOrder}
           />
         ) : (
           <div className="flex flex-col lg:flex-row gap-6 items-start">

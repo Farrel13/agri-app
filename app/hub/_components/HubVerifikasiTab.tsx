@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import type { BenchmarkItem, HubProduct } from "../_types";
 import { findMatchingBenchmark } from "../_utils";
 
@@ -88,31 +87,13 @@ export default function HubVerifikasiTab({
                       Rp {item.priceFarmer.toLocaleString("id-ID")}/{item.unit}
                     </td>
                     <td className="py-3 px-3 text-right">
-                      <div className="inline-flex items-center gap-1.5 justify-end">
-                        {item.isNegotiable && (
-                          <Link
-                            href={`/negosiasi?productId=${encodeURIComponent(item.id)}`}
-                            title={
-                              item.minNegotiationQty
-                                ? `Minimal beli untuk nego: ${item.minNegotiationQty} ${item.unit}`
-                                : "Ajukan negosiasi langsung ke petani"
-                            }
-                            className="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold px-3 py-2 rounded-xl transition text-xs"
-                          >
-                            Nego
-                            {item.minNegotiationQty
-                              ? ` (Min. ${item.minNegotiationQty})`
-                              : ""}
-                          </Link>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => onVerify(item)}
-                          className="bg-[#143628] hover:bg-[#0e271d] text-white font-semibold px-4 py-2 rounded-xl transition cursor-pointer text-xs shadow-2xs"
-                        >
-                          Verifikasi &amp; Beli
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onVerify(item)}
+                        className="bg-[#143628] hover:bg-[#0e271d] text-white font-semibold px-4 py-2 rounded-xl transition cursor-pointer text-xs shadow-2xs"
+                      >
+                        Verifikasi &amp; Beli
+                      </button>
                     </td>
                   </tr>
                 );

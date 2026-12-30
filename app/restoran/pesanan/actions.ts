@@ -90,6 +90,7 @@ export async function completeOrderAction(formData: FormData) {
     revalidatePath("/restoran/keuangan");
     revalidatePath("/restoran/pesanan");
     revalidatePath("/hub/pesanan");
+    revalidatePath("/petani");
     return {
       success: true,
       message:
