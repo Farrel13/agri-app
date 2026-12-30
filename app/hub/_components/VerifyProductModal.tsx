@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import ModalDialog from "@/components/ModalDialog";
 import ProfitGuardAlert from "@/components/ProfitGuardAlert";
@@ -45,6 +46,7 @@ function VerifyProductForm({
   onClose,
   onToast,
 }: VerifyProductFormProps) {
+  const router = useRouter();
   const [verifyQty, setVerifyQty] = useState(product.stock.toString());
   const [offerPriceFarmer, setOfferPriceFarmer] = useState(product.priceFarmer.toString());
   const [verifyPriceHub, setVerifyPriceHub] = useState(product.priceFarmer.toString());
@@ -93,6 +95,7 @@ function VerifyProductForm({
 
       if (res.success) {
         onToast({ type: "success", text: res.message });
+        router.refresh();
         onClose();
       } else {
         onToast({ type: "error", text: res.message });
