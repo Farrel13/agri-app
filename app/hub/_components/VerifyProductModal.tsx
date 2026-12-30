@@ -36,8 +36,6 @@ function VerifyProductForm({
   const [verifyQty, setVerifyQty] = useState(product.stock.toString());
   const [verifyPriceHub, setVerifyPriceHub] = useState(product.priceFarmer.toString());
   const [verifyDesc, setVerifyDesc] = useState("");
-  const [priceJustification, setPriceJustification] = useState("");
-  const [proofFile, setProofFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [profitGuardAlert, setProfitGuardAlert] = useState<ProfitGuardResult | null>(null);
 
@@ -48,14 +46,11 @@ function VerifyProductForm({
     benchmarkSource: bench?.source ?? null,
     category: bench?.category ?? null,
     isClearance: false,
-    justification: priceJustification,
   });
   const hppPreview = evaluateHppMarkupGuard({
     sellingPrice: Number(verifyPriceHub) || 0,
     hppPokok: product.priceFarmer,
     isClearance: false,
-    justification: priceJustification,
-    proofUrl: proofFile ? "attached" : null,
     roleLabel: "Toko Hub",
   });
 
@@ -72,12 +67,6 @@ function VerifyProductForm({
       formData.set("quantity", verifyQty);
       formData.set("priceHub", finalPriceHub);
       formData.set("description", verifyDesc);
-      if (priceJustification.trim()) {
-        formData.set("priceJustification", priceJustification.trim());
-      }
-      if (proofFile) {
-        formData.set("priceProof", proofFile);
-      }
 
       const res = await verifyProductAction(formData);
 
@@ -243,43 +232,20 @@ function VerifyProductForm({
           </div>
         )}
 
-        {/* Peringatan Batas Toleransi Deviasi & HPP Pokok (>25% WAJIB Bukti Kuat + Notif Admin) */}
-        {(deviationPreview.requiresJustification || hppPreview.exceeds25Pct) && (
-          <div className="rounded-xl border border-rose-300 bg-rose-50 p-3 space-y-2">
-            <p className="text-[11px] font-bold text-rose-900">
-              🚨{" "}
+        {/* Alert singkat peringatan margin tinggi / deviasi harga (non-blocking) */}
+        {(hppPreview.exceeds25Pct ||
+          (deviationPreview.deviationPercent !== null &&
+            deviationPreview.deviationPercent > deviationPreview.band.upperPct)) && (
+          <div
+            role="alert"
+            className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] text-amber-900 flex items-center gap-2"
+          >
+            <span aria-hidden="true">⚠️</span>
+            <span>
               {hppPreview.exceeds25Pct
-                ? `Margin +${hppPreview.hppMarkupPct}% melebihi batas +25% dari HPP Modal Petani`
-                : `Deviasi +${deviationPreview.deviationPercent}% di atas HET ${bench?.source}`}
-            </p>
-            <p className="text-[11px] text-rose-800">
-              Harga langsung aktif secara mandiri, namun{" "}
-              {hppPreview.exceeds25Pct
-                ? "WAJIB mengisi justifikasi (min. 15 karakter) dan mengunggah foto/nota bukti kuat."
-                : "wajib mengisi justifikasi (min. 10 karakter)."}{" "}
-              Notifikasi pengawasan otomatis dikirim ke Dashboard Admin; manipulasi harga dapat dikenakan pemblokiran akun &amp; toko.
-            </p>
-            <input
-              type="text"
-              required
-              minLength={hppPreview.exceeds25Pct ? 15 : 10}
-              value={priceJustification}
-              onChange={(e) => setPriceJustification(e.target.value)}
-              placeholder="cth: Biaya sortir, pengemasan dingin, dan ongkir antar daerah naik"
-              className="w-full border border-rose-300 bg-white rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-rose-600"
-            />
-            <div>
-              <label className="block text-[11px] font-semibold text-rose-900 mb-1">
-                Unggah Bukti Nota / Ongkir ({hppPreview.exceeds25Pct ? "Wajib" : "Opsional"})
-              </label>
-              <input
-                type="file"
-                required={hppPreview.exceeds25Pct}
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-                className="w-full text-[11px] text-stone-600 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:bg-rose-200/80 file:text-rose-900 cursor-pointer"
-              />
-            </div>
+                ? `Perhatian: Margin +${hppPreview.hppMarkupPct}% di atas batas wajar (+${hppPreview.effectiveThresholdPct}%). Anda tetap dapat melanjutkan pembelian.`
+                : `Perhatian: Harga +${deviationPreview.deviationPercent}% di atas acuan ${bench?.source}. Anda tetap dapat melanjutkan pembelian.`}
+            </span>
           </div>
         )}
 
