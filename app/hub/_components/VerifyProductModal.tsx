@@ -34,10 +34,14 @@ function VerifyProductForm({
   onToast,
 }: VerifyProductFormProps) {
   const [verifyQty, setVerifyQty] = useState(product.stock.toString());
+  const [offerPriceFarmer, setOfferPriceFarmer] = useState(product.priceFarmer.toString());
   const [verifyPriceHub, setVerifyPriceHub] = useState(product.priceFarmer.toString());
+  const [paymentMethod, setPaymentMethod] = useState<"TRANSFER_BANK" | "QRIS" | "E_WALLET" | "COD">("TRANSFER_BANK");
   const [verifyDesc, setVerifyDesc] = useState("");
   const [loading, setLoading] = useState(false);
   const [profitGuardAlert, setProfitGuardAlert] = useState<ProfitGuardResult | null>(null);
+
+  const effectiveOfferPrice = Math.max(1, Number(offerPriceFarmer) || 0);
 
   const bench = findMatchingBenchmark(product.name, benchmarkPrices);
   const deviationPreview = evaluatePriceDeviation({
@@ -49,7 +53,7 @@ function VerifyProductForm({
   });
   const hppPreview = evaluateHppMarkupGuard({
     sellingPrice: Number(verifyPriceHub) || 0,
-    hppPokok: product.priceFarmer,
+    hppPokok: effectiveOfferPrice,
     isClearance: false,
     roleLabel: "Toko Hub",
   });
@@ -65,7 +69,9 @@ function VerifyProductForm({
       const formData = new FormData();
       formData.set("productId", product.id);
       formData.set("quantity", verifyQty);
+      formData.set("offerPriceFarmer", offerPriceFarmer);
       formData.set("priceHub", finalPriceHub);
+      formData.set("paymentMethod", paymentMethod);
       formData.set("description", verifyDesc);
 
       const res = await verifyProductAction(formData);
@@ -90,7 +96,7 @@ function VerifyProductForm({
   const handleVerify = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const evaluation = evaluateListingProfitability({
-      unitCost: product.priceFarmer,
+      unitCost: effectiveOfferPrice,
       sellingPrice: Number(verifyPriceHub) || 0,
       estimatedOpsPct: 10,
       targetNetMarginPct: 25,
@@ -182,16 +188,59 @@ function VerifyProductForm({
 
           <div>
             <label className="block font-semibold text-stone-700 mb-1">
+              Penawaran Harga ke Petani (Rp / {product.unit})
+            </label>
+            <input
+              type="number"
+              required
+              min="1"
+              value={offerPriceFarmer}
+              onChange={(e) => setOfferPriceFarmer(e.target.value)}
+              className="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm font-semibold text-stone-900 outline-none focus:border-[#143628]"
+            />
+            {Number(offerPriceFarmer) > 0 && Number(offerPriceFarmer) !== product.priceFarmer && (
+              <p className="text-[10px] text-amber-800 mt-0.5 font-medium">
+                {Number(offerPriceFarmer) < product.priceFarmer
+                  ? `Lebih rendah Rp ${(product.priceFarmer - Number(offerPriceFarmer)).toLocaleString("id-ID")} dari harga petani`
+                  : `Lebih tinggi Rp ${(Number(offerPriceFarmer) - product.priceFarmer).toLocaleString("id-ID")} dari harga petani`}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block font-semibold text-stone-700 mb-1">
               Harga Jual Toko (Rp / {product.unit})
             </label>
             <input
               type="number"
               required
-              min={product.priceFarmer}
+              min={effectiveOfferPrice}
               value={verifyPriceHub}
               onChange={(e) => setVerifyPriceHub(e.target.value)}
               className="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm font-semibold text-stone-900 outline-none focus:border-[#143628]"
             />
+          </div>
+
+          <div>
+            <label className="block font-semibold text-stone-700 mb-1">
+              Metode Pembayaran ke Petani
+            </label>
+            <select
+              value={paymentMethod}
+              onChange={(e) =>
+                setPaymentMethod(
+                  e.target.value as "TRANSFER_BANK" | "QRIS" | "E_WALLET" | "COD"
+                )
+              }
+              className="w-full border border-stone-300 bg-white rounded-xl px-3 py-2 text-sm font-semibold text-stone-900 outline-none focus:border-[#143628]"
+            >
+              <option value="TRANSFER_BANK">Transfer Bank</option>
+              <option value="QRIS">QRIS</option>
+              <option value="E_WALLET">E-Wallet</option>
+              <option value="COD">Tunai / COD</option>
+            </select>
           </div>
         </div>
 
@@ -209,24 +258,24 @@ function VerifyProductForm({
         </div>
 
         {/* Simulasi Margin & Status Toleransi */}
-        {Number(verifyQty) > 0 && Number(verifyPriceHub) >= product.priceFarmer && (
+        {Number(verifyQty) > 0 && Number(verifyPriceHub) >= effectiveOfferPrice && (
           <div className="bg-[#EBF1EC] border border-[#C5D7CA] rounded-xl p-3 space-y-1">
             <div className="flex justify-between text-stone-600">
-              <span>Harga Asal Petani (Akan Dikunci Read-Only):</span>
+              <span>Harga Beli / Penawaran ke Petani:</span>
               <span className="font-semibold text-stone-900">
-                Rp {product.priceFarmer.toLocaleString("id-ID")} / {product.unit}
+                Rp {effectiveOfferPrice.toLocaleString("id-ID")} / {product.unit}
               </span>
             </div>
             <div className="flex justify-between text-stone-600">
               <span>Total Bayar ke Petani:</span>
               <span className="font-semibold text-stone-900">
-                Rp {(Number(verifyQty) * product.priceFarmer).toLocaleString("id-ID")}
+                Rp {(Number(verifyQty) * effectiveOfferPrice).toLocaleString("id-ID")}
               </span>
             </div>
             <div className="flex justify-between text-[#143628] font-bold">
               <span>Estimasi Laba Kotor Toko:</span>
               <span>
-                +Rp {(Number(verifyQty) * (Number(verifyPriceHub) - product.priceFarmer)).toLocaleString("id-ID")}
+                +Rp {(Number(verifyQty) * (Number(verifyPriceHub) - effectiveOfferPrice)).toLocaleString("id-ID")}
               </span>
             </div>
           </div>

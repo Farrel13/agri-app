@@ -38,6 +38,23 @@ export async function verifyProductAction(formData: FormData) {
 
     const productId = formData.get("productId") as string;
     const priceHub = Math.floor(Number(formData.get("priceHub")));
+    const rawOfferPrice = formData.get("offerPriceFarmer");
+    const parsedOfferPrice =
+      rawOfferPrice !== null && rawOfferPrice !== undefined && String(rawOfferPrice).trim() !== ""
+        ? Math.floor(Number(rawOfferPrice))
+        : null;
+    const rawPaymentMethod = ((formData.get("paymentMethod") as string) || "TRANSFER_BANK").trim().toUpperCase();
+    const allowedPaymentMethods = new Set(["TRANSFER_BANK", "QRIS", "E_WALLET", "COD"]);
+    const paymentMethod = allowedPaymentMethods.has(rawPaymentMethod)
+      ? rawPaymentMethod
+      : "TRANSFER_BANK";
+    const paymentLabelMap: Record<string, string> = {
+      TRANSFER_BANK: "Transfer Bank",
+      QRIS: "QRIS",
+      E_WALLET: "E-Wallet",
+      COD: "Tunai / COD",
+    };
+    const paymentLabel = paymentLabelMap[paymentMethod] || "Transfer Bank";
     const rawQuantity = formData.get("quantity");
     const description = (formData.get("description") as string)?.trim().slice(0, 500) || null;
     const priceJustification = (formData.get("priceJustification") as string | null)?.trim().slice(0, 500) || null;
@@ -45,6 +62,13 @@ export async function verifyProductAction(formData: FormData) {
 
     if (!productId || isNaN(priceHub) || priceHub <= 0 || priceHub > 1_000_000_000) {
       return { success: false, message: "Harga jual toko harus diisi dengan benar (maks Rp 1 Miliar)." };
+    }
+
+    if (
+      parsedOfferPrice !== null &&
+      (isNaN(parsedOfferPrice) || parsedOfferPrice <= 0 || parsedOfferPrice > 1_000_000_000)
+    ) {
+      return { success: false, message: "Penawaran harga ke petani harus berupa angka positif yang valid." };
     }
 
     const uploadedProof = await parseUploadedImageDataUri(proofFile, 1.5 * 1024 * 1024);
@@ -78,10 +102,12 @@ export async function verifyProductAction(formData: FormData) {
         throw new Error("ALREADY_VERIFIED:Produk ini sudah diverifikasi oleh toko Hub lain.");
       }
 
-      // Validasi harga jual Hub tidak boleh di bawah harga modal petani (saat pembelian awal)
-      if (priceHub < source.priceFarmer) {
+      const agreedPurchasePrice = parsedOfferPrice ?? source.priceFarmer;
+
+      // Validasi harga jual Hub tidak boleh di bawah harga beli ke petani (saat pembelian awal)
+      if (priceHub < agreedPurchasePrice) {
         throw new Error(
-          `PRICE_TOO_LOW:Harga jual toko tidak boleh lebih rendah dari modal beli petani (Rp ${source.priceFarmer.toLocaleString("id-ID")}).`
+          `PRICE_TOO_LOW:Harga jual toko tidak boleh lebih rendah dari harga beli ke petani (Rp ${agreedPurchasePrice.toLocaleString("id-ID")}).`
         );
       }
 
@@ -111,7 +137,7 @@ export async function verifyProductAction(formData: FormData) {
       // Evaluasi Celah HPP Pokok Hub (memperhitungkan kenaikan wajar supply-demand)
       const hppCheck = evaluateHppMarkupGuard({
         sellingPrice: priceHub,
-        hppPokok: source.priceFarmer,
+        hppPokok: agreedPurchasePrice,
         isClearance: false,
         justification: priceJustification,
         proofUrl,
@@ -192,7 +218,7 @@ export async function verifyProductAction(formData: FormData) {
           existingHubProduct.stock,
           currentOrigin,
           buyQuantity,
-          source.priceFarmer
+          agreedPurchasePrice
         );
         previousHubPrice = existingHubProduct.priceHub;
 
@@ -218,7 +244,7 @@ export async function verifyProductAction(formData: FormData) {
         targetHubProductId = updatedHub.id;
       } else {
         // Penguncian Harga Asal (Immutable Origin Price) langsung dari transaksi pembelian petani
-        lockedOriginPrice = source.priceFarmer;
+        lockedOriginPrice = agreedPurchasePrice;
         const createdHub = await tx.product.create({
           data: {
             name: source.name,
@@ -256,7 +282,9 @@ export async function verifyProductAction(formData: FormData) {
         deviationPercent: finalDeviationPct,
         isClearance: false,
         reviewStatus: finalReviewStatus,
-        reason: priceJustification || `Penetapan harga etalase Hub (modal asal terkunci Rp ${lockedOriginPrice.toLocaleString("id-ID")})`,
+        reason:
+          priceJustification ||
+          `Penetapan harga etalase Hub (harga beli ke petani Rp ${agreedPurchasePrice.toLocaleString("id-ID")}, pembayaran ${paymentLabel})`,
         proofUrl,
         actorId: session.user.id,
         actorRole: "HUB",
@@ -281,7 +309,7 @@ export async function verifyProductAction(formData: FormData) {
         data: {
           userId: source.userId,
           title: `Panen Dibeli Toko Hub! 🛒`,
-          message: `Toko Hub '${session.user.name}' membeli ${buyQuantity} ${source.unit} komoditas "${source.name}" (Total: Rp ${(buyQuantity * source.priceFarmer).toLocaleString("id-ID")}).`,
+          message: `Toko Hub '${session.user.name}' membeli ${buyQuantity} ${source.unit} komoditas "${source.name}" @ Rp ${agreedPurchasePrice.toLocaleString("id-ID")}/${source.unit} (Total: Rp ${(buyQuantity * agreedPurchasePrice).toLocaleString("id-ID")}) dengan metode ${paymentLabel}.`,
           type: "PANEN_TERVERIFIKASI",
           linkUrl: "/petani",
         },
