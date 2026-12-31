@@ -60,13 +60,13 @@ export async function verifyProductAction(formData: FormData) {
     const priceJustification = (formData.get("priceJustification") as string | null)?.trim().slice(0, 500) || null;
     const proofFile = formData.get("priceProof") as File | null;
 
-    if (!productId || isNaN(priceHub) || priceHub <= 0 || priceHub > 1_000_000_000) {
-      return { success: false, message: "Harga jual toko harus diisi dengan benar (maks Rp 1 Miliar)." };
+    if (!productId || isNaN(priceHub) || priceHub <= 0 || priceHub > 2_000_000_000) {
+      return { success: false, message: "Harga jual toko harus berupa angka positif yang valid." };
     }
 
     if (
       parsedOfferPrice !== null &&
-      (isNaN(parsedOfferPrice) || parsedOfferPrice <= 0 || parsedOfferPrice > 1_000_000_000)
+      (isNaN(parsedOfferPrice) || parsedOfferPrice <= 0 || parsedOfferPrice > 2_000_000_000)
     ) {
       return { success: false, message: "Penawaran harga ke petani harus berupa angka positif yang valid." };
     }
@@ -104,13 +104,6 @@ export async function verifyProductAction(formData: FormData) {
 
       const agreedPurchasePrice = parsedOfferPrice ?? source.priceFarmer;
       const totalPurchaseAmount = buyQuantity * agreedPurchasePrice;
-
-      // Validasi harga jual Hub tidak boleh di bawah harga beli ke petani (saat pembelian awal)
-      if (priceHub < agreedPurchasePrice) {
-        throw new Error(
-          `PRICE_TOO_LOW:Harga jual toko tidak boleh lebih rendah dari harga beli ke petani (Rp ${agreedPurchasePrice.toLocaleString("id-ID")}).`
-        );
-      }
 
       // Validasi kecukupan Saldo Pendapatan di server jika pedagang membayar pakai Saldo Pendapatan
       if (paymentMethod === "SALDO_PENDAPATAN") {
@@ -395,10 +388,7 @@ export async function verifyProductAction(formData: FormData) {
     revalidatePath("/admin");
     return {
       success: true,
-      message:
-        result.reviewStatus === "PENDING_REVIEW"
-          ? `Berhasil membeli ${result.quantity} ${result.unit} "${result.productName}"! ${result.warningMessage || "Harga masuk antrean verifikasi admin."}`
-          : `Berhasil membeli ${result.quantity} ${result.unit} "${result.productName}" dan memajangnya di etalase tokomu!`,
+      message: `Berhasil membeli ${result.quantity} ${result.unit} "${result.productName}" dan memajangnya di etalase tokomu!`,
     };
   } catch (error: unknown) {
     const rawMessage = (error as { message?: string })?.message || "";

@@ -4,11 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import ModalDialog from "@/components/ModalDialog";
-import ProfitGuardAlert from "@/components/ProfitGuardAlert";
-import {
-  evaluateListingProfitability,
-  type ProfitGuardResult,
-} from "@/lib/profit-guard";
 import { evaluateHppMarkupGuard, evaluatePriceDeviation } from "@/lib/price-mitigation";
 import { verifyProductAction } from "../actions";
 import type { BenchmarkItem, HubProduct, ToastMessage } from "../_types";
@@ -53,41 +48,129 @@ function VerifyProductForm({
   const [paymentMethod, setPaymentMethod] = useState<HubPaymentMethod>("QRIS");
   const [verifyDesc, setVerifyDesc] = useState("");
   const [loading, setLoading] = useState(false);
-  const [profitGuardAlert, setProfitGuardAlert] = useState<ProfitGuardResult | null>(null);
 
   const effectiveOfferPrice = Math.max(1, Number(offerPriceFarmer) || 0);
-  const totalPayToFarmer = Math.max(0, Number(verifyQty) || 0) * effectiveOfferPrice;
+  const enteredSellingPrice = Math.max(0, Number(verifyPriceHub) || 0);
+  const buyQtyNum = Math.max(0, Number(verifyQty) || 0);
+  const totalPayToFarmer = buyQtyNum * effectiveOfferPrice;
+  const grossPerUnit = enteredSellingPrice - effectiveOfferPrice;
+  const grossProfitTotal = buyQtyNum * grossPerUnit;
+  const marginPct =
+    effectiveOfferPrice > 0
+      ? Math.round((grossPerUnit / effectiveOfferPrice) * 1000) / 10
+      : 0;
   const isInsufficientBalance =
     paymentMethod === "SALDO_PENDAPATAN" && availableBalance < totalPayToFarmer;
 
   const bench = findMatchingBenchmark(product.name, benchmarkPrices);
   const deviationPreview = evaluatePriceDeviation({
-    price: Number(verifyPriceHub) || 0,
+    price: enteredSellingPrice,
     benchmarkPrice: bench?.priceConsumer ?? null,
     benchmarkSource: bench?.source ?? null,
     category: bench?.category ?? null,
     isClearance: false,
   });
   const hppPreview = evaluateHppMarkupGuard({
-    sellingPrice: Number(verifyPriceHub) || 0,
+    sellingPrice: enteredSellingPrice,
     hppPokok: effectiveOfferPrice,
     isClearance: false,
     roleLabel: "Toko Hub",
   });
 
-  const executeVerify = async (overridePriceHub?: number) => {
-    const finalPriceHub =
-      overridePriceHub !== undefined ? String(overridePriceHub) : verifyPriceHub;
+  const getDynamicPriceAlert = (): {
+    tone: "rose" | "amber" | "sky" | "emerald";
+    icon: string;
+    message: string;
+  } | null => {
+    if (enteredSellingPrice <= 0) return null;
+
+    const priceText = `Rp ${enteredSellingPrice.toLocaleString("id-ID")}`;
+    const offerText = `Rp ${effectiveOfferPrice.toLocaleString("id-ID")}`;
+    const deviationPct = deviationPreview.deviationPercent;
+    const isAboveBenchmark =
+      deviationPct !== null && deviationPct > deviationPreview.band.upperPct;
+    const isBelowBenchmark =
+      deviationPct !== null && deviationPct < -deviationPreview.band.lowerPct;
+
+    if (enteredSellingPrice < effectiveOfferPrice) {
+      return {
+        tone: "rose",
+        icon: "⚠️",
+        message: `Harga jual ${priceText} lebih rendah Rp ${Math.abs(grossPerUnit).toLocaleString("id-ID")} (${marginPct}%) dari harga beli ke petani (${offerText}). Estimasi transaksi rugi, namun Anda tetap dapat melanjutkan pembelian.`,
+      };
+    }
+
+    if (enteredSellingPrice === effectiveOfferPrice) {
+      return {
+        tone: "amber",
+        icon: "ℹ️",
+        message: `Harga jual ${priceText} sama dengan harga beli ke petani (margin 0% / impas). Anda tetap dapat melanjutkan pembelian.`,
+      };
+    }
+
+    if (hppPreview.exceeds25Pct && isAboveBenchmark) {
+      return {
+        tone: "amber",
+        icon: "⚠️",
+        message: `Harga jual ${priceText} memiliki margin +${marginPct}% (+Rp ${grossPerUnit.toLocaleString("id-ID")}/${product.unit}) dan +${deviationPct}% di atas acuan ${bench?.source}. Anda tetap dapat melanjutkan pembelian.`,
+      };
+    }
+
+    if (hppPreview.exceeds25Pct) {
+      return {
+        tone: "amber",
+        icon: "⚠️",
+        message: `Harga jual ${priceText} memiliki margin tinggi +${marginPct}% (+Rp ${grossPerUnit.toLocaleString("id-ID")}/${product.unit}) dari harga beli ${offerText}. Anda tetap dapat melanjutkan pembelian.`,
+      };
+    }
+
+    if (isAboveBenchmark) {
+      return {
+        tone: "amber",
+        icon: "⚠️",
+        message: `Harga jual ${priceText} berada +${deviationPct}% di atas acuan ${bench?.source} (Rp ${bench?.priceConsumer.toLocaleString("id-ID")}). Anda tetap dapat melanjutkan pembelian.`,
+      };
+    }
+
+    if (marginPct < 10) {
+      return {
+        tone: "amber",
+        icon: "ℹ️",
+        message: `Harga jual ${priceText} menghasilkan margin tipis +${marginPct}% (+Rp ${grossPerUnit.toLocaleString("id-ID")}/${product.unit}). Anda tetap dapat melanjutkan pembelian.`,
+      };
+    }
+
+    if (isBelowBenchmark) {
+      return {
+        tone: "sky",
+        icon: "ℹ️",
+        message: `Harga jual ${priceText} menghasilkan margin +${marginPct}% dan berada ${deviationPct}% di bawah acuan ${bench?.source} (Rp ${bench?.priceConsumer.toLocaleString("id-ID")}). Anda tetap dapat melanjutkan pembelian.`,
+      };
+    }
+
+    return {
+      tone: "emerald",
+      icon: "✅",
+      message: `Harga jual ${priceText} menghasilkan margin +${marginPct}% (+Rp ${grossPerUnit.toLocaleString("id-ID")}/${product.unit})${
+        bench && deviationPct !== null
+          ? ` (${deviationPct >= 0 ? "+" : ""}${deviationPct}% dari acuan ${bench.source})`
+          : ""
+      }.`,
+    };
+  };
+
+  const dynamicPriceAlert = getDynamicPriceAlert();
+
+  const executeVerify = async () => {
     try {
       setLoading(true);
-      setProfitGuardAlert(null);
       onToast(null);
 
       const formData = new FormData();
       formData.set("productId", product.id);
       formData.set("quantity", verifyQty);
       formData.set("offerPriceFarmer", offerPriceFarmer);
-      formData.set("priceHub", finalPriceHub);
+      formData.set("priceHub", verifyPriceHub);
       formData.set("paymentMethod", paymentMethod);
       formData.set("description", verifyDesc);
 
@@ -114,17 +197,6 @@ function VerifyProductForm({
   const handleVerify = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isInsufficientBalance) return;
-    const evaluation = evaluateListingProfitability({
-      unitCost: effectiveOfferPrice,
-      sellingPrice: Number(verifyPriceHub) || 0,
-      estimatedOpsPct: 10,
-      targetNetMarginPct: 25,
-      unitLabel: product.unit,
-    });
-    if (evaluation.needsAdjustment) {
-      setProfitGuardAlert(evaluation);
-      return;
-    }
     await executeVerify();
   };
 
@@ -234,7 +306,7 @@ function VerifyProductForm({
           <input
             type="number"
             required
-            min={effectiveOfferPrice}
+            min="1"
             value={verifyPriceHub}
             onChange={(e) => setVerifyPriceHub(e.target.value)}
             className="w-full border border-stone-300 rounded-xl px-3 py-2 text-sm font-semibold text-stone-900 outline-none focus:border-[#143628]"
@@ -301,8 +373,8 @@ function VerifyProductForm({
           />
         </div>
 
-        {/* Simulasi Margin & Status Toleransi */}
-        {Number(verifyQty) > 0 && Number(verifyPriceHub) >= effectiveOfferPrice && (
+        {/* Simulasi Margin */}
+        {buyQtyNum > 0 && enteredSellingPrice > 0 && (
           <div className="bg-[#EBF1EC] border border-[#C5D7CA] rounded-xl p-3 space-y-1">
             <div className="flex justify-between text-stone-600">
               <span>Harga Beli / Penawaran ke Petani:</span>
@@ -313,51 +385,44 @@ function VerifyProductForm({
             <div className="flex justify-between text-stone-600">
               <span>Total Bayar ke Petani:</span>
               <span className="font-semibold text-stone-900">
-                Rp {(Number(verifyQty) * effectiveOfferPrice).toLocaleString("id-ID")}
+                Rp {totalPayToFarmer.toLocaleString("id-ID")}
               </span>
             </div>
-            <div className="flex justify-between text-[#143628] font-bold">
-              <span>Estimasi Laba Kotor Toko:</span>
+            <div
+              className={`flex justify-between font-bold ${
+                grossProfitTotal < 0 ? "text-rose-700" : "text-[#143628]"
+              }`}
+            >
               <span>
-                +Rp {(Number(verifyQty) * (Number(verifyPriceHub) - effectiveOfferPrice)).toLocaleString("id-ID")}
+                {grossProfitTotal < 0
+                  ? "Estimasi Selisih (Rugi):"
+                  : "Estimasi Laba Kotor Toko:"}
+              </span>
+              <span>
+                {grossProfitTotal >= 0 ? "+" : "-"}Rp{" "}
+                {Math.abs(grossProfitTotal).toLocaleString("id-ID")}
               </span>
             </div>
           </div>
         )}
 
-        {/* Alert singkat peringatan margin tinggi / deviasi harga (non-blocking) */}
-        {(hppPreview.exceeds25Pct ||
-          (deviationPreview.deviationPercent !== null &&
-            deviationPreview.deviationPercent > deviationPreview.band.upperPct)) && (
+        {/* Alert dinamis sesuai harga jual yang dimasukkan (non-blocking, tanpa batas harga) */}
+        {dynamicPriceAlert && (
           <div
             role="alert"
-            className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] text-amber-900 flex items-center gap-2"
+            className={`rounded-xl border px-3 py-2 text-[11px] flex items-center gap-2 ${
+              dynamicPriceAlert.tone === "rose"
+                ? "border-rose-300 bg-rose-50 text-rose-900"
+                : dynamicPriceAlert.tone === "amber"
+                ? "border-amber-300 bg-amber-50 text-amber-900"
+                : dynamicPriceAlert.tone === "sky"
+                ? "border-sky-300 bg-sky-50 text-sky-900"
+                : "border-emerald-300 bg-emerald-50 text-emerald-900"
+            }`}
           >
-            <span aria-hidden="true">⚠️</span>
-            <span>
-              {hppPreview.exceeds25Pct
-                ? `Perhatian: Margin +${hppPreview.hppMarkupPct}% di atas batas wajar (+${hppPreview.effectiveThresholdPct}%). Anda tetap dapat melanjutkan pembelian.`
-                : `Perhatian: Harga +${deviationPreview.deviationPercent}% di atas acuan ${bench?.source}. Anda tetap dapat melanjutkan pembelian.`}
-            </span>
+            <span aria-hidden="true">{dynamicPriceAlert.icon}</span>
+            <span>{dynamicPriceAlert.message}</span>
           </div>
-        )}
-
-        {profitGuardAlert && (
-          <ProfitGuardAlert
-            evaluation={profitGuardAlert}
-            loading={loading}
-            onUseRecommendedAndSubmit={() => {
-              const rec = profitGuardAlert.recommendedPrice;
-              setVerifyPriceHub(rec.toString());
-              executeVerify(rec);
-            }}
-            onApplyRecommendedOnly={() => {
-              setVerifyPriceHub(profitGuardAlert.recommendedPrice.toString());
-              setProfitGuardAlert(null);
-            }}
-            onKeepCurrentAndSubmit={() => executeVerify()}
-            onDismiss={() => setProfitGuardAlert(null)}
-          />
         )}
 
         <div className="flex gap-2.5 pt-2 border-t border-stone-100">
