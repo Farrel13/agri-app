@@ -264,6 +264,11 @@ export default function FinanceReportSection({
                     <tr key={p.id} className="hover:bg-stone-50/70 transition">
                       <td className="p-2.5">
                         <div className="font-bold text-stone-900">{p.name}</div>
+                        {p.isVerified && p.verifiedBy && (
+                          <span className="text-[10px] text-[#143628] bg-[#EBF1EC] px-1.5 py-0.5 rounded border border-[#C5D7CA] inline-block mt-0.5 mr-1 font-semibold">
+                            Dibeli {p.verifiedBy.name || "Toko Hub"}
+                          </span>
+                        )}
                         {bench && (
                           <span className="text-[10px] text-sky-900 bg-sky-50 px-1.5 py-0.5 rounded border border-sky-200 inline-block mt-0.5">
                             Acuan {bench.source}: Rp {bench.priceFarmer.toLocaleString("id-ID")}/
@@ -272,12 +277,25 @@ export default function FinanceReportSection({
                         )}
                       </td>
                       <td className="p-2.5 text-center">
-                        <div className="font-semibold text-stone-800">
-                          {soldQty} / {p.stock + soldQty} {p.unit}
-                        </div>
-                        <span className="text-[10px] text-stone-600">
-                          Sisa: {p.stock} {p.unit}
-                        </span>
+                        {p.isVerified ? (
+                          <>
+                            <div className="font-semibold text-[#143628]">
+                              {soldQty} {p.unit} terjual
+                            </div>
+                            <span className="text-[10px] text-stone-600">
+                              Stok Etalase Hub: {p.stock} {p.unit}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <div className="font-semibold text-stone-800">
+                              {soldQty} / {p.stock + soldQty} {p.unit}
+                            </div>
+                            <span className="text-[10px] text-stone-600">
+                              Sisa: {p.stock} {p.unit}
+                            </span>
+                          </>
+                        )}
                       </td>
                       <td className="p-2.5 text-right">
                         <div className="font-semibold text-stone-800">
@@ -386,7 +404,7 @@ export default function FinanceReportSection({
                         month: "short",
                         year: "numeric",
                       })}{" "}
-                      • No: {inc.orderNumber}
+                      • {inc.orderNumber} • @ Rp {inc.pricePerUnit.toLocaleString("id-ID")}/{inc.unit}
                     </div>
                     {inc.costAuto > 0 && (
                       <div className="text-[11px] text-stone-600">

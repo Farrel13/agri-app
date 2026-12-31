@@ -28,7 +28,16 @@ export default async function DashboardPetani() {
           select: { id: true, name: true, username: true },
         },
         expenses: {
-          select: { id: true, title: true, amount: true, category: true, date: true },
+          select: {
+            id: true,
+            title: true,
+            amount: true,
+            category: true,
+            notes: true,
+            date: true,
+            user: { select: { id: true, name: true, username: true } },
+          },
+          orderBy: { date: "desc" },
         },
         orderItems: {
           include: {
@@ -73,42 +82,116 @@ export default async function DashboardPetani() {
   ]);
 
   // 1. Kumpulkan riwayat pemasukan secara murni tanpa mutasi
-  // Catatan: saat Toko Hub membeli panen petani (verifyProductAction), dibuat record produk isVerified=true.
-  // Oleh karena itu, pemasukan petani berasal dari:
-  // (a) pesanan restoran yang sudah terbayar/diproses pada produk petani, PLUS
-  // (b) sisa stok yang sudah dibeli putus oleh Toko Hub (isVerified=true & stock > 0) agar tidak dianggap Rp 0 / rugi minus.
+  // Pemasukan petani berasal dari:
+  // (a) Riwayat pembelian langsung oleh Pedagang/Toko Hub (tercatat di Expense kategori "BELI_PANEN" pada produk Hub milik petani),
+  // (b) Pesanan restoran langsung pada listing petani (atau produk lama sebelum pencatatan BELI_PANEN),
+  // (c) Fallback stok terverifikasi lama yang belum memiliki catatan BELI_PANEN agar data lama tetap akurat.
   const PAID_ORDER_STATUSES = new Set(["DIPROSES_HUB", "DIKIRIM", "SELESAI"]);
+
+  const parseHubPurchaseQty = (
+    title: string,
+    amount: number,
+    fallbackUnitPrice: number
+  ): number => {
+    const match = title.match(/\((\d+)\s+[^)]+\)\s*$/);
+    if (match) {
+      const parsed = Number(match[1]);
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    }
+    return fallbackUnitPrice > 0 ? Math.max(1, Math.round(amount / fallbackUnitPrice)) : 0;
+  };
+
+  const extractPaymentLabel = (notes: string | null): string | null => {
+    if (!notes) return null;
+    const match = notes.match(/Metode:\s*([^·\n]+)/i);
+    return match ? match[1].trim() : null;
+  };
 
   const incomeEvents = rawProducts.flatMap((p) => {
     const unitSellPrice = p.originPriceFarmer ?? p.priceFarmer;
     const unitCost = p.costFarmer || 0;
+    const paidOrderItems = p.orderItems.filter(
+      (item) => item.order && PAID_ORDER_STATUSES.has(item.order.status)
+    );
+    const orderedSoldQty = paidOrderItems.reduce((sum, item) => sum + item.quantity, 0);
+    const hubPurchaseExpenses = p.expenses.filter((e) => e.category === "BELI_PANEN");
 
-    const orderIncomes = p.orderItems
-      .filter((item) => item.order && PAID_ORDER_STATUSES.has(item.order.status))
-      .map((item) => {
-        const itemRevenue = item.quantity * unitSellPrice;
-        const itemCost = item.quantity * unitCost;
+    if (hubPurchaseExpenses.length > 0) {
+      let recordedQty = 0;
+      const events = hubPurchaseExpenses.map((exp) => {
+        const qty = parseHubPurchaseQty(exp.title, exp.amount, unitSellPrice);
+        recordedQty += qty;
+        const effectiveUnitPrice = qty > 0 ? Math.round(exp.amount / qty) : unitSellPrice;
+        const itemCost = qty * unitCost;
+        const buyerName = exp.user?.name || p.verifiedBy?.name || "Toko Hub";
+        const paymentLabel = extractPaymentLabel(exp.notes);
+
         return {
-          id: item.id,
-          orderNumber: item.order.orderNumber,
+          id: `hub-exp-${exp.id}`,
+          orderNumber: paymentLabel
+            ? `Pembelian ${buyerName} · ${paymentLabel}`
+            : `Pembelian ${buyerName}`,
           productName: p.name,
-          quantity: item.quantity,
+          quantity: qty,
+          unit: p.unit,
+          pricePerUnit: effectiveUnitPrice,
+          costPerUnit: unitCost,
+          revenue: exp.amount,
+          costAuto: itemCost,
+          net: exp.amount - itemCost,
+          date: exp.date,
+        };
+      });
+
+      // Jika ada sisa kuantitas lama (sebelum fitur pencatatan BELI_PANEN), tambahkan tanpa double-counting
+      const legacyTrackedQty =
+        orderedSoldQty + (p.isVerified && p.verifiedById && p.stock > 0 ? p.stock : 0);
+      const legacyRemainderQty = Math.max(0, legacyTrackedQty - recordedQty);
+      if (legacyRemainderQty > 0) {
+        const legacyRevenue = legacyRemainderQty * unitSellPrice;
+        const legacyCost = legacyRemainderQty * unitCost;
+        events.push({
+          id: `hub-legacy-${p.id}`,
+          orderNumber: `Pembelian ${p.verifiedBy?.name || "Toko Hub"}`,
+          productName: p.name,
+          quantity: legacyRemainderQty,
           unit: p.unit,
           pricePerUnit: unitSellPrice,
           costPerUnit: unitCost,
-          revenue: itemRevenue,
-          costAuto: itemCost,
-          net: itemRevenue - itemCost,
-          date: item.order.createdAt,
-        };
-      });
+          revenue: legacyRevenue,
+          costAuto: legacyCost,
+          net: legacyRevenue - legacyCost,
+          date: p.createdAt,
+        });
+      }
+
+      return events;
+    }
+
+    const orderIncomes = paidOrderItems.map((item) => {
+      const itemRevenue = item.quantity * unitSellPrice;
+      const itemCost = item.quantity * unitCost;
+      return {
+        id: item.id,
+        orderNumber: item.order.orderNumber,
+        productName: p.name,
+        quantity: item.quantity,
+        unit: p.unit,
+        pricePerUnit: unitSellPrice,
+        costPerUnit: unitCost,
+        revenue: itemRevenue,
+        costAuto: itemCost,
+        net: itemRevenue - itemCost,
+        date: item.order.createdAt,
+      };
+    });
 
     if (p.isVerified && p.verifiedById && p.stock > 0) {
       const hubBoughtRevenue = p.stock * unitSellPrice;
       const hubBoughtCost = p.stock * unitCost;
       orderIncomes.push({
         id: `hub-buy-${p.id}`,
-        orderNumber: `HUB-${p.verifiedBy?.username?.toUpperCase() || "VERIF"}`,
+        orderNumber: `Pembelian ${p.verifiedBy?.name || "Toko Hub"}`,
         productName: p.name,
         quantity: p.stock,
         unit: p.unit,
@@ -117,7 +200,7 @@ export default async function DashboardPetani() {
         revenue: hubBoughtRevenue,
         costAuto: hubBoughtCost,
         net: hubBoughtRevenue - hubBoughtCost,
-        date: p.createdAt,
+        date: p.updatedAt || p.createdAt,
       });
     }
 
@@ -130,14 +213,35 @@ export default async function DashboardPetani() {
   // 2. Olah daftar produk secara murni
   const products = rawProducts.map((p) => {
     const unitSellPrice = p.originPriceFarmer ?? p.priceFarmer;
+    const unitCost = p.costFarmer || 0;
     const validItems = p.orderItems.filter(
       (item) => item.order && PAID_ORDER_STATUSES.has(item.order.status)
     );
     const orderedSoldQty = validItems.reduce((sum, item) => sum + item.quantity, 0);
-    const hubBoughtQty = p.isVerified && p.verifiedById && p.stock > 0 ? p.stock : 0;
-    const productSoldQty = orderedSoldQty + hubBoughtQty;
-    const productEarned = productSoldQty * unitSellPrice;
-    const productAutoCost = productSoldQty * (p.costFarmer || 0);
+    const hubPurchaseExpenses = p.expenses.filter((e) => e.category === "BELI_PANEN");
+
+    let productSoldQty = 0;
+    let productEarned = 0;
+
+    if (hubPurchaseExpenses.length > 0) {
+      const recordedQty = hubPurchaseExpenses.reduce(
+        (sum, exp) => sum + parseHubPurchaseQty(exp.title, exp.amount, unitSellPrice),
+        0
+      );
+      const recordedRevenue = hubPurchaseExpenses.reduce((sum, exp) => sum + exp.amount, 0);
+      const legacyTrackedQty =
+        orderedSoldQty + (p.isVerified && p.verifiedById && p.stock > 0 ? p.stock : 0);
+      const legacyRemainderQty = Math.max(0, legacyTrackedQty - recordedQty);
+
+      productSoldQty = recordedQty + legacyRemainderQty;
+      productEarned = recordedRevenue + legacyRemainderQty * unitSellPrice;
+    } else {
+      const hubBoughtQty = p.isVerified && p.verifiedById && p.stock > 0 ? p.stock : 0;
+      productSoldQty = orderedSoldQty + hubBoughtQty;
+      productEarned = productSoldQty * unitSellPrice;
+    }
+
+    const productAutoCost = productSoldQty * unitCost;
 
     const avgRating =
       p.reviews.length > 0
